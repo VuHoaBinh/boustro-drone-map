@@ -1,0 +1,229 @@
+% Phần báo cáo của TV4: T05 (ghi chú dữ liệu), T36 (thực nghiệm), T39 (ruộng thực tế)
+% Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
+% Các hình trong figures/ và file results/benchmark.csv được sinh khi chạy TV4_thuc_nghiem.ipynb.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{3em} % cho phép giãn dòng khi có tên file dài
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
+\newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
+
+\title{\textbf{Dữ liệu, thực nghiệm và ruộng thực tế}\\[2pt]
+\large Phần của TV4 -- T05, T36, T39}
+\author{Nhóm II -- Chủ đề 5: Boustrophedon decomposition \& CCPP như bài toán GTSP}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Phạm vi.} Tài liệu mô tả dữ liệu dùng để thử (mục~\ref{sec:dulieu}), thiết lập và
+kết quả thực nghiệm (mục~\ref{sec:thucnghiem}), và kết quả trên một thửa ruộng thật
+(mục~\ref{sec:ruong}). Mã nguồn nằm ngay trong notebook \texttt{TV4\_thuc\_nghiem.ipynb}; mọi số liệu lấy
+từ notebook đó; kết quả thô ở \texttt{results/benchmark.csv}.
+
+%=========================================================
+\section{Dữ liệu (T05)}\label{sec:dulieu}
+\paragraph{Repo ethz-asl/polygon\_coverage\_planning~\cite{ethz}.} Đây là mã nguồn mở đi kèm bài
+báo của \Bah{} và cộng sự~\cite{bahnemann}, viết bằng C++ cho ROS.
+\begin{itemize}
+  \item \textbf{Định dạng}: file YAML gồm \texttt{hull.points} (viền ngoài) và danh sách
+        \texttt{holes[].points} (các lỗ). Mỗi điểm có dạng \texttt{\{x, y, z\}}, với \texttt{z} là
+        độ cao bay cố định.
+  \item \textbf{Dữ liệu mẫu}: một số vùng mẫu trong thư mục \path{cfg/polygons/} của gói \path{polygon_coverage_ros}.
+        Nhóm dùng \path{example_polygon_epfl_simple.yaml}: hình vuông $100\times100$\,m có 2 lỗ.
+  \item \textbf{Bộ benchmark của bài báo} (320 vùng 1\,ha, 0--15 vật cản, sinh từ bộ ảnh mái nhà
+        của EPFL) \emph{không có} trong repo; nhóm cũng không tìm được nơi tải. Vì vậy nhóm tự sinh
+        dữ liệu (bên dưới).
+  \item \textbf{Các lựa chọn của planner}: phân rã boustrophedon hoặc hình thang; tuỳ chọn quét
+        một hướng (\texttt{sweep\_single\_direction}); bộ giải GTSP memetic của Gutin và
+        Karapetyan~\cite{gutin}.
+\end{itemize}
+\emph{Ghi chú: task T05 còn nhắc tới ``Survey CPP 2026''. Tài liệu này chưa xác định được bài đó;
+nhóm cần bổ sung.}
+
+\paragraph{Bộ sinh vùng ngẫu nhiên (T21).}
+\begin{itemize}
+  \item \textbf{Viền ngoài} là \tn{đa giác hình sao}{star-shaped polygon}, tức có một điểm nhìn
+        thấy được mọi điểm của đa giác. Cách sinh: lấy ngẫu nhiên các góc quanh tâm, sắp xếp, rồi gán
+        cho mỗi góc một bán kính ngẫu nhiên. Đi theo thứ tự góc thì các cạnh không cắt nhau, nên đa
+        giác luôn hợp lệ.
+  \item \textbf{Lỗ} là đa giác lồi nhỏ, đặt bằng \tn{lấy mẫu loại bỏ}{rejection sampling}: sinh
+        thử, và bỏ đi nếu lỗ không nằm hẳn trong vùng hoặc nằm quá gần lỗ khác.
+  \item \textbf{Seed} (hạt giống ngẫu nhiên) cố định, nên kết quả \emph{tái lập được}.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figures/tv4_vung_ngau_nhien.png}
+\caption{Sáu vùng do bộ sinh tạo ra, từ 0 tới 8 lỗ.}\label{fig:sinh}
+\end{figure}
+
+%=========================================================
+\section{Thực nghiệm (T36)}\label{sec:thucnghiem}
+\subsection{Thiết lập}
+\begin{itemize}
+  \item \textbf{Dữ liệu}: 30 vùng ngẫu nhiên cỡ khoảng $100\times100$, với số lỗ
+        $h\in\{0,1,2,4,6,8\}$ và 5 seed cho mỗi mức.
+  \item \textbf{Tham số}: khoảng cách lượt quét $d=5\%$ kích thước vùng. Điểm nhà là đỉnh đầu
+        tiên của viền ngoài.
+  \item \textbf{Phương pháp} (Bảng~\ref{tab:pp}): cả ba dùng \emph{cùng một} phép phân rã, theo
+        hướng có bề rộng nhỏ nhất của cả vùng. Như vậy khác biệt chỉ đến từ cách chọn hướng quét và
+        thứ tự ô.
+  \item \textbf{Chỉ số}:
+        \begin{itemize}
+          \item độ dài đường bay, và riêng phần đường nối;
+          \item số lần quay (đổi hướng quá $10^\circ$);
+          \item \tn{độ phủ}{coverage}: phần trăm diện tích nằm trong vệt quét;
+          \item \tn{độ chồng}{overlap}: phần trăm diện tích bị quét từ hai lần trở lên;
+          \item thời gian lập kế hoạch.
+        \end{itemize}
+  \item \textbf{Máy}: máy tính cá nhân Windows 11, Python 3.12. Thời gian chỉ dùng để so tương đối.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Ba phương pháp được so sánh.}\label{tab:pp}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+Tên & Hướng quét & Thứ tự ô \\ \midrule
+\texttt{one\_dir} & một hướng cho cả vùng & duyệt sâu (DFS) trên đồ thị kề, như Choset \\
+\texttt{tsp} & một hướng & láng giềng gần nhất + 2-opt, rồi chọn điểm vào/ra tối ưu \\
+\texttt{gtsp} & mọi hướng hợp lệ của từng ô & GTSP, giải bằng LNS (phần của TV3) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Kết quả}
+\begin{table}[H]\centering\small
+\caption{Trung bình trên 5 vùng cho mỗi mức số lỗ. ``Giảm'' là phần trăm độ dài GTSP ngắn hơn
+phương pháp tương ứng.}\label{tab:kq}
+\begin{tabular}{@{}rrr|rrr|rr|rr|rr@{}}
+\toprule
+Lỗ & Ô & $n$ & \multicolumn{3}{c|}{Độ dài} & \multicolumn{2}{c|}{GTSP giảm so với} &
+  \multicolumn{2}{c|}{Số lần quay} & Phủ & $t$ (s) \\
+ & & & one\_dir & tsp & gtsp & one\_dir & tsp & one\_dir & gtsp & gtsp (\%) & gtsp \\ \midrule
+0 & 3,4  & 14 & 1416 & 1403 & 1365 & 3,6\%  & 2,7\% & 40  & 57  & 99,80 & 0,2 \\
+1 & 6,4  & 20 & 1472 & 1425 & 1381 & 6,1\%  & 3,1\% & 48  & 67  & 99,76 & 0,3 \\
+2 & 9,4  & 24 & 1486 & 1481 & 1387 & 6,5\%  & 6,3\% & 57  & 86  & 99,78 & 0,4 \\
+4 & 15,8 & 36 & 1687 & 1666 & 1557 & 7,6\%  & 6,5\% & 78  & 95  & 99,77 & 0,8 \\
+6 & 20,2 & 45 & 1710 & 1680 & 1549 & 9,5\%  & 7,9\% & 94  & 103 & 99,78 & 1,2 \\
+8 & 27,8 & 54 & 1944 & 1929 & 1746 & 10,2\% & 9,5\% & 116 & 140 & 99,87 & 2,2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv4_bieu_do.png}
+\caption{Trái: độ dài so với \texttt{one\_dir}. Giữa: thời gian theo số đỉnh $n$. Phải: số ô
+theo số đỉnh (màu theo số lỗ).}\label{fig:bieudo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv4_vi_du_duong_bay.png}
+\caption{Một vùng 8 lỗ. Nét liền: lượt quét; nét đứt đỏ: đường nối; tam giác: điểm nhà.}\label{fig:vidu}
+\end{figure}
+
+\subsection{Thảo luận}
+\begin{itemize}
+  \item \textbf{Độ dài.} GTSP không tệ hơn \texttt{tsp} ở cả 30/30 vùng. Trung bình nó ngắn hơn
+        6,0\% (nhiều nhất 11,3\%), và ngắn hơn \texttt{one\_dir} 7,2\% (nhiều nhất 11,6\%). Lợi ích
+        \emph{tăng theo số lỗ}, từ 2,7\% khi không có lỗ lên 9,5\% khi có 8 lỗ: càng nhiều ô thì
+        càng nhiều cách chọn hướng và điểm vào/ra để rút ngắn đường nối.
+  \item \textbf{So với \Bah{}~\cite{bahnemann}} (``tới 14\%'' so với một hướng cố định tốt nhất):
+        \texttt{tsp} gần nhất với cách so sánh đó, và mức giảm của nhóm (tới 11,3\%) cùng xu hướng.
+        Hai bên không so trực tiếp được vì:
+        \begin{itemize}
+          \item dữ liệu khác nhau (vùng mái nhà, vật cản chữ nhật, so với vùng hình sao, lỗ lồi);
+          \item hàm chi phí khác nhau: bài báo tính \emph{thời gian bay} có tăng/giảm tốc, nhóm
+                tính \emph{độ dài};
+          \item tập hướng ứng viên và bộ giải cũng khác.
+        \end{itemize}
+  \item \textbf{Số lần quay tăng.} GTSP quay nhiều hơn 10--51\%, vì chi phí không phạt việc quay.
+        Trên file mẫu của ethz-asl (Hình~\ref{fig:ethz}), GTSP ngắn hơn 3\% (2314\,m so với
+        2390\,m) nhưng số lần quay gần gấp đôi (142 so với 75): nó chọn quét theo chiều ngắn ở hai ô
+        trên và dưới. Muốn tránh điều này, cần cộng thêm chi phí cho mỗi lần quay vào độ dài mẫu quét.
+  \item \textbf{Số ô} tăng tuyến tính theo số lỗ. Hồi quy tuyến tính cho
+        $\#\text{ô}\approx3{,}4+2{,}98\,h$, khớp với công thức $\#\text{OPEN}+2\#\text{IN}+\#\text{OUT}$:
+        mỗi lỗ lồi thêm 3 ô. Phần hằng số lớn hơn 1 vì viền ngoài hình sao có các chỗ lõm.
+  \item \textbf{Độ phủ} từ 99,4\% trở lên ở mọi lần chạy, của cả ba phương pháp.
+  \item \textbf{Thời gian.} \texttt{one\_dir} và \texttt{tsp} dưới 0,3\,s. GTSP tăng gần tuyến tính
+        theo $n$, tới khoảng 2\,s khi có 8 lỗ. Khi vùng lớn, phần lớn thời gian là dựng mô hình (sinh mẫu,
+        đồ thị tầm nhìn, ma trận chi phí): 1,5\,s, so với 0,7\,s cho LNS khi có 8 lỗ.
+\end{itemize}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figures/tv4_ethz.png}
+\caption{File mẫu \texttt{example\_polygon\_epfl\_simple.yaml} của ethz-asl ($d=5$\,m).
+Vùng có cạnh thẳng đứng (trường hợp suy biến) và được xử lý bằng cách xoay rất nhẹ.}\label{fig:ethz}
+\end{figure}
+
+%=========================================================
+\section{Mở rộng: ruộng thực tế (T39)}\label{sec:ruong}
+\paragraph{Dữ liệu.} Nhóm lấy một thửa ruộng (\texttt{landuse=farmland}, relation 9588500) ở
+đồng bằng sông Cửu Long, gần $10{,}27^\circ$B, $105{,}53^\circ$Đ, từ
+\tn{OpenStreetMap}{OSM}~\cite{osm}, bản đồ mở do cộng đồng đóng góp. Dữ liệu được tải qua
+Overpass API (dịch vụ truy vấn dữ liệu OSM) và lưu dạng GeoJSON. Thửa ruộng rộng 3,09\,ha, có một
+phần bị khoét bên trong (1 lỗ).
+
+\paragraph{Đổi toạ độ.} GeoJSON lưu (kinh độ $\lambda$, vĩ độ $\varphi$). Nhóm đổi sang mét
+bằng \tn{phép chiếu trụ đều}{equirectangular projection} quanh tâm ruộng
+$(\lambda_0,\varphi_0)$:
+\[
+  x = R\,(\lambda-\lambda_0)\cos\varphi_0, \qquad y = R\,(\varphi-\varphi_0),
+\]
+với $R\approx6371$\,km là bán kính Trái Đất và góc tính bằng radian. Với vùng vài trăm mét, sai
+số nhỏ hơn nhiều so với sai số GPS.
+
+\paragraph{Tham số bay.} Giả sử drone bay ở độ cao 40\,m, camera có
+\tn{trường nhìn}{field of view} $84^\circ$ và độ chồng ngang 70\%. Khi đó
+$d=2\cdot40\tan42^\circ\cdot(1-0{,}7)\approx21{,}6$\,m.
+
+\begin{table}[H]\centering\small
+\caption{Kết quả trên ruộng OSM (12 ô, $d=21{,}6$\,m).}\label{tab:ruong}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Phương pháp & Độ dài (m) & Đường nối (m) & Số lần quay & Phủ (\%) & Chồng (\%) \\ \midrule
+\texttt{one\_dir} & 2835 & 702 & 53 & 99,47 & 27,4 \\
+\texttt{tsp}      & 2819 & 686 & 53 & 99,47 & 27,4 \\
+\texttt{gtsp}     & 2537 & 453 & 55 & 99,73 & 28,8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv4_ruong_osm.png}
+\caption{Ruộng OSM (đơn vị mét). Nét đứt đỏ: đường nối; tam giác: điểm nhà; ô xám: phần bị khoét.}\label{fig:ruong}
+\end{figure}
+
+\paragraph{Nhận xét.} GTSP ngắn hơn \texttt{tsp} 10,0\%, gần như toàn bộ nhờ đường nối giảm từ
+686\,m xuống 453\,m. Ở đây số lần quay chỉ tăng 2 (55 so với 53).
+Độ chồng khá cao (khoảng 28\%) vì $d$ lớn so với bề rộng nhiều ô, nên lượt sát mép ô thường chồng lên lượt kề nó. Ảnh động \path{figures/tv4_demo_bay.gif} (dùng cho video, T48) cho thấy drone bay
+theo đường GTSP trên thửa ruộng này.
+
+%=========================================================
+\begin{thebibliography}{9}
+\bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto,
+  ``Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem,''
+  in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. arXiv:1907.09224.
+\bibitem{ethz} ethz-asl/polygon\_coverage\_planning,
+  \url{https://github.com/ethz-asl/polygon_coverage_planning}.
+\bibitem{gutin} G.~Gutin and D.~Karapetyan, ``A memetic algorithm for the generalized traveling
+  salesman problem,'' \emph{Natural Computing}, vol.~9, no.~1, pp.~47--60, 2010.
+\bibitem{osm} OpenStreetMap contributors, relation 9588500, giấy phép ODbL 1.0,
+  \url{https://www.openstreetmap.org/relation/9588500}.
+\bibitem{survey2026} [Survey CPP 2026 -- nhóm cần bổ sung tên bài, tác giả và nguồn.]
+\bibitem{wiki} Wikipedia: \emph{Equirectangular projection}, \emph{GeoJSON},
+  \emph{Rejection sampling}, \emph{Star-shaped polygon}, \emph{OpenStreetMap}.
+\end{thebibliography}
+
+\end{document}

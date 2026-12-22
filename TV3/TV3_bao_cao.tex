@@ -1,0 +1,299 @@
+% Phần báo cáo của TV3: T04 (tóm tắt tài liệu), T33 (thuật toán), T35 (phân tích), T37 (metaheuristic)
+% Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
+% Các hình trong figures/ được sinh khi chạy TV3_thu_tu_o.ipynb.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
+\newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicrequire{\textbf{Vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Ra:}}
+
+\title{\textbf{Sắp thứ tự ô: TSP, GTSP, Noon--Bean và metaheuristic}\\[2pt]
+\large Phần của TV3 -- T04, T33, T35, T37}
+\author{Nhóm II -- Chủ đề 5: Boustrophedon decomposition \& CCPP như bài toán GTSP}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Phạm vi.} Vùng bay đã được chia thành $k$ ô (TV1). Mỗi ô có một số
+\tn{mẫu quét}{sweep pattern}, tức một cách bay zig-zag trong ô. Mỗi mẫu có hướng quét, điểm vào,
+điểm ra và độ dài; ma trận chi phí giữa các mẫu do TV2 dựng. Tài liệu này trả lời câu hỏi
+\emph{đi các ô theo thứ tự nào, và mỗi ô quét theo mẫu nào}. Ký hiệu theo Bảng ký hiệu chung
+(phần của TV1): $C_i$ là ô, $V_i$ là tập mẫu của ô $i$, $N=\sum|V_i|$, $V_0=\{o\}$ là điểm nhà.
+Mã nguồn và số liệu nằm trong notebook \texttt{TV3\_thu\_tu\_o.ipynb}.
+
+%=========================================================
+\section{Tóm tắt tài liệu (T04)}\label{sec:tomtat}
+\paragraph{\Bah{} và cộng sự, FSR 2019~\cite{bahnemann}.}
+\begin{itemize}
+  \item Phân rã vùng thành ô (BCD hoặc phân rã hình thang). Với mỗi ô, sinh mọi mẫu quét: mỗi
+        hướng ứng viên cho 4 mẫu (2 góc bắt đầu $\times$ 2 chiều đi).
+  \item Mỗi ô là một \tn{cụm}{cluster}; mỗi mẫu là một đỉnh. Chi phí từ mẫu $s$ sang mẫu $t$ bằng
+        thời gian bay đường nối ngắn nhất từ điểm ra của $s$ tới điểm vào của $t$, cộng thời gian bay
+        mẫu $t$.
+  \item Bài toán trở thành \textbf{E-GTSP}: tìm chu trình ngắn nhất đi qua \emph{đúng một} đỉnh
+        của mỗi cụm. Bộ giải là thuật toán memetic của Gutin và Karapetyan~\cite{gutin}.
+  \item Kết quả: đường bay ngắn hơn \emph{tới 14\%} so với quét một hướng cố định tốt nhất, và
+        BCD tốt hơn phân rã hình thang khoảng 29\%.
+\end{itemize}
+
+\paragraph{Noon và Bean, 1993~\cite{noonbean}.} Biến một GTSP có $N$ đỉnh thành một
+\tn{TSP bất đối xứng}{asymmetric TSP, ATSP} cũng có $N$ đỉnh. Ý tưởng gồm hai bước:
+\begin{itemize}
+  \item Nối các đỉnh trong một cụm thành một vòng có chi phí 0, nên tour tốt sẽ đi hết cả cụm
+        liền một mạch.
+  \item Cộng một hằng số lớn $M$ vào mọi cung giữa hai cụm, nên tour tốt chỉ rời mỗi cụm đúng
+        một lần.
+\end{itemize}
+Sau đó có thể dùng bộ giải TSP mạnh (LKH, OR-Tools) thay vì phải viết bộ giải GTSP riêng.
+
+%=========================================================
+\section{Thuật toán (T33)}\label{sec:thuattoan}
+\subsection{Cách cơ sở: một hướng quét, thứ tự TSP}
+Với một hướng quét cố định, mỗi ô chỉ còn 4 mẫu. Ta tìm thứ tự ô bằng
+\tn{TSP}{traveling salesman problem} trên các điểm đại diện của ô. Khoảng cách giữa hai điểm là
+đường ngắn nhất tránh vật cản.
+\begin{itemize}
+  \item \tn{Láng giềng gần nhất}{nearest neighbor}: từ nhà, luôn đi tới ô chưa thăm gần nhất.
+  \item \textbf{2-opt}: lấy một đoạn của tour rồi đảo ngược nó nếu làm tour ngắn đi. Lặp lại tới
+        khi không còn đoạn nào làm tour ngắn hơn. Kết quả gọi là \tn{tối ưu cục bộ}{local optimum}.
+\end{itemize}
+
+\subsection{Chọn mẫu tối ưu khi đã biết thứ tự ô}
+Khi thứ tự cụm $\pi=(0,\pi_1,\dots,\pi_k)$ đã cố định, việc chọn mẫu tốt nhất cho mỗi ô giải
+chính xác được bằng \tn{quy hoạch động}{dynamic programming}, giống
+\tn{thuật toán Viterbi}{Viterbi algorithm}: đi lần lượt qua các cụm, và với mỗi mẫu của cụm hiện tại,
+nhớ chi phí nhỏ nhất để tới nó.
+
+\begin{algorithm}[H]
+\caption{\texttt{order\_dp}: chọn mẫu tối ưu cho thứ tự cụm cho trước}\label{alg:dp}
+\begin{algorithmic}[1]
+\Require ma trận chi phí $c$, thứ tự cụm $\pi_1,\dots,\pi_k$
+\Ensure tour tốt nhất có đúng thứ tự đó
+\State $f(v)\gets c(o,v)$ với mọi $v\in V_{\pi_1}$
+\For{$j=2,\dots,k$}
+  \For{mỗi $v\in V_{\pi_j}$}
+    \State $f(v)\gets \min_{u\in V_{\pi_{j-1}}} f(u)+c(u,v)$; nhớ $u$ đạt min
+  \EndFor
+\EndFor
+\State chọn $v^\ast=\arg\min_{v\in V_{\pi_k}} f(v)+c(v,o)$; lần ngược theo các $u$ đã nhớ
+\end{algorithmic}
+\end{algorithm}
+\noindent Độ phức tạp là $O(kP^2)$, với $P$ là số mẫu nhiều nhất của một ô. Thuật toán này được dùng
+lại trong mọi bộ giải ở sau.
+
+\subsection{Phép biến đổi Noon--Bean và OR-Tools}
+\begin{algorithm}[H]
+\caption{GTSP $\to$ ATSP (Noon--Bean)}\label{alg:nb}
+\begin{algorithmic}[1]
+\Require GTSP với ma trận $c$ và các cụm $V_0,\dots,V_k$
+\Ensure ma trận ATSP $A$ cỡ $N\times N$
+\State trong mỗi cụm, xếp các đỉnh thành vòng; $\mathrm{succ}(x)$ là đỉnh đứng sau $x$ trong vòng
+\State $M\gets (k+1)\cdot\max c + 1$ \Comment{lớn hơn chi phí của mọi tour GTSP}
+\State $A[x,\mathrm{succ}(x)]\gets 0$; các cung khác trong cùng cụm $\gets\infty$
+\State $A[x,w]\gets c(\mathrm{succ}(x),w)+M$ khi $x,w$ khác cụm
+\end{algorithmic}
+\end{algorithm}
+\noindent\textbf{Giải mã.} Tour ATSP vào cụm tại đỉnh $u$, đi hết vòng (chi phí 0), rồi rời cụm từ
+đỉnh đứng ngay trước $u$, gọi là $x$, với $\mathrm{succ}(x)=u$. Cung rời cụm có chi phí
+$c(u,w)+M$. Vậy mẫu được chọn là \emph{đỉnh đầu tiên gặp ở mỗi cụm}. Ví dụ $5\times5$ trong
+notebook kiểm chứng điều này.
+
+\noindent\textbf{Bộ giải.} OR-Tools, với \tn{tìm kiếm cục bộ có dẫn hướng}{guided local search}
+trong 2 giây. Có hai cách khởi đầu:
+\begin{itemize}
+  \item \emph{lạnh}: OR-Tools tự dựng lời giải đầu;
+  \item \emph{ấm}: nạp sẵn tour TSP ở trên, đã đổi sang dạng ATSP.
+\end{itemize}
+Sau khi giải mã, chạy lại Thuật toán~\ref{alg:dp} trên thứ tự cụm tìm được.
+
+\subsection{Lời giải chính xác: Held--Karp cho GTSP}
+Gọi $D[S,v]$ là chi phí nhỏ nhất đi từ nhà, qua đúng các cụm trong tập $S$, và kết thúc ở mẫu
+$v$ (với $v$ thuộc một cụm trong $S$). Khi đó
+\[
+  D[S,v]=\min_{u\,\in\, V_j,\; j\in S\setminus\{\mathrm{cl}(v)\}} D\big[S\setminus\{\mathrm{cl}(v)\},u\big]+c(u,v),
+\]
+trong đó $\mathrm{cl}(v)$ là cụm chứa $v$. Đáp án là $\min_v D[\{1..k\},v]+c(v,o)$. Đây là mở
+rộng của thuật toán Held--Karp cho TSP~\cite{heldkarp}. Nhóm dùng nó cho $k\le14$ ô.
+
+\subsection{Metaheuristic (T26)}
+\tn{Metaheuristic}{metaheuristic} là chiến lược tìm kiếm chung, không đảm bảo tối ưu nhưng
+thường cho lời giải tốt nhanh. Cả hai thuật toán dưới đây chỉ tìm \emph{thứ tự cụm}; việc chọn mẫu
+luôn giao cho Thuật toán~\ref{alg:dp}.
+\begin{itemize}
+  \item \tn{Tìm kiếm lân cận lớn}{large neighborhood search, LNS}: mỗi vòng lặp \emph{phá} tour
+        bằng cách bỏ ngẫu nhiên 1 tới 30\% số cụm, rồi \emph{sửa} bằng cách chèn từng cụm vào vị trí
+        và mẫu rẻ nhất. Lời giải kém hơn vẫn có thể được nhận, với xác suất
+        $e^{-\Delta/T}$, trong đó $T$ giảm dần (giống \tn{luyện kim mô phỏng}{simulated
+        annealing}). Có 400 vòng lặp; tour đầu là tour TSP.
+  \item \tn{Giải thuật memetic}{memetic algorithm} = \tn{giải thuật di truyền}{genetic
+        algorithm} + tìm kiếm cục bộ, cùng họ với bộ giải mà \Bah{} dùng. Quần thể có 20 thứ tự
+        cụm và chạy 40 thế hệ. Các phép toán gồm:
+        \begin{itemize}
+          \item lai ghép thứ tự (\emph{order crossover}, OX);
+          \item đột biến bằng cách đảo một đoạn;
+          \item tìm kiếm cục bộ: thử 8 phép đảo đoạn ngẫu nhiên cho mỗi cá thể con.
+        \end{itemize}
+\end{itemize}
+
+%=========================================================
+\section{Phân tích (T35)}\label{sec:phantich}
+\paragraph{GTSP là NP-khó.} Cho mỗi cụm đúng một đỉnh và $\ell\equiv0$ thì GTSP chính là TSP,
+mà TSP là NP-khó. Do đó GTSP cũng NP-khó, và không có thuật toán chính xác nào được biết chạy
+trong thời gian đa thức.
+
+\paragraph{Noon--Bean giữ nguyên lời giải tối ưu.} Phép biến đổi có ba tính chất:
+\begin{enumerate}
+  \item Mọi tour GTSP có chi phí không quá $(k+1)\max c < M$.
+  \item Một tour ATSP rời mỗi cụm đúng một lần dùng $k+1$ cung giữa cụm. Nó phải đi hết vòng
+        trong cụm, vì các cung khác trong cụm bằng $\infty$. Chi phí của nó là
+        $(k+1)M+{}$\emph{chi phí tour GTSP tương ứng}.
+  \item Một tour rời một cụm hai lần trở lên dùng ít nhất $k+2$ cung giữa cụm, nên chi phí
+        $\ge(k+2)M$. Con số này lớn hơn mọi tour ở ý 2.
+\end{enumerate}
+Do đó tour ATSP tối ưu ứng với đúng tour GTSP tối ưu. Notebook kiểm tra điều này trên các
+bài nhỏ (so với vét cạn).
+
+\paragraph{Vì sao Noon--Bean + OR-Tools kém trong thực tế.} Hằng số $M$ rất lớn so với chi phí
+thật. Mọi phép thay đổi cục bộ làm vỡ một vòng trong cụm đều tốn thêm ít nhất $M$, nên bị loại ngay.
+Vì vậy bộ giải gần như chỉ còn các bước đi rất hạn chế. Thêm nữa, số đỉnh ATSP là $N$ (140 tới 344),
+lớn hơn nhiều so với số ô $k$ (9 tới 23). Các bộ giải chuyên cho ATSP như LKH xử lý tốt hơn, nhưng
+nhóm chưa thử.
+
+\begin{table}[H]\centering\small
+\caption{Độ phức tạp các bước ($k$ ô, $N$ mẫu, $P$ mẫu nhiều nhất mỗi ô).}\label{tab:dophuctap}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+Bước & Ghi chú & Thời gian \\ \midrule
+Láng giềng gần nhất & trên $k$ điểm đại diện & $O(k^2)$ \\
+2-opt & mỗi lượt duyệt mọi cặp & $O(k^2)$ mỗi lượt \\
+\texttt{order\_dp} & chính xác cho một thứ tự & $O(kP^2)$ \\
+Noon--Bean & dựng ma trận $A$ & $O(N^2)$ \\
+Held--Karp GTSP & chính xác; bộ nhớ $O(2^kN)$ & $O(2^kN^2)$ \\
+LNS, một vòng & chèn lại $q$ cụm, rồi \texttt{order\_dp} & $O(qkP^2+kP^2)$ \\
+Memetic, một thế hệ & 10 con, mỗi con 9 lần \texttt{order\_dp} & $O(90\,kP^2)$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Cận dưới.} Với $k\le14$, Held--Karp cho \emph{đúng} chi phí tối ưu. Đây là cận dưới
+chặt nhất có thể, nên đo được chính xác \tn{khoảng cách tối ưu}{optimality gap}:
+$(\text{chi phí}-\text{tối ưu})/\text{tối ưu}$. Với $k=20$ và $23$, Held--Karp cần quá nhiều bộ
+nhớ; khi đó nhóm so với lời giải tốt nhất tìm được. Cận dưới bằng \tn{quy hoạch nguyên}{integer
+linear programming, ILP} chưa được làm.
+
+%=========================================================
+\section{Kết quả (T33, T37)}\label{sec:ketqua}
+\paragraph{Vùng mẫu.} Vùng mẫu có 9 ô. Một hướng quét cho 36 mẫu; mọi hướng hợp lệ cho
+$N=140$ mẫu. Trên 9 điểm đại diện, láng giềng gần nhất cho ngay lời giải tối ưu (bằng Held--Karp),
+và 2-opt không cải thiện thêm. Bảng~\ref{tab:demo} so sánh các phương pháp với lời giải tối ưu.
+
+\begin{table}[H]\centering\small
+\caption{Vùng mẫu: chi phí (độ dài đường bay), khoảng cách tới tối ưu và thời gian.}\label{tab:demo}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Phương pháp & Chi phí & Khoảng cách & Thời gian (s) \\ \midrule
+Một hướng + DFS (Choset) & 227,74 & 8,18\% & -- \\
+Một hướng + TSP (2-opt) & 218,55 & 3,81\% & -- \\
+GTSP: Noon--Bean + OR-Tools & 214,36 & 1,82\% & 2,01 \\
+GTSP: LNS & 211,50 & 0,46\% & 0,17 \\
+GTSP: memetic & 210,53 & 0\% & 0,94 \\
+GTSP: Held--Karp (tối ưu) & 210,53 & -- & 0,16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/tv3_tsp.png}
+\caption{Thứ tự ô tìm bằng TSP trên điểm đại diện của các ô (tam giác: điểm nhà). Trái: láng giềng gần nhất; phải: sau 2-opt. Cả hai dài 27,58, bằng tối ưu.}\label{fig:tsp}
+\end{figure}
+
+\paragraph{Sáu vùng ngẫu nhiên.} Các vùng có 10 tới 23 ô và 164 tới 344 mẫu
+(Bảng~\ref{tab:nhieu}).
+
+\begin{table}[H]\centering\small
+\caption{Khoảng cách tới tối ưu. Với seed 5 và 6 (dấu $^\ast$), so với lời giải tốt nhất tìm được.
+``Lạnh/ấm'': OR-Tools tự khởi đầu hoặc khởi đầu từ tour TSP. Thời gian: NB 2\,s; LNS 0,2--0,4\,s;
+memetic 1,0--2,2\,s; Held--Karp 0,2--7,4\,s (tuỳ lần chạy).}\label{tab:nhieu}
+\begin{tabular}{@{}rrr|rrrr|r@{}}
+\toprule
+Seed & Ô & Mẫu & NB lạnh & NB ấm & LNS & Memetic & Tối ưu \\ \midrule
+1 & 11 & 184 & 7,43\% & 1,48\% & 0\% & 0\% & 1337,4 \\
+2 & 10 & 164 & 7,53\% & 2,57\% & 0\% & 0\% & 1368,2 \\
+3 & 14 & 192 & 9,63\% & 8,43\% & 1,67\% & 0,77\% & 1344,1 \\
+4 & 13 & 196 & 10,12\% & 7,41\% & 1,37\% & 0\% & 1447,8 \\
+5 & 20 & 292 & 9,50\% & 7,55\% & 0\% & 0,28\% & 1569,5$^\ast$ \\
+6 & 23 & 344 & 17,66\% & 6,30\% & 0\% & 0,84\% & 1510,5$^\ast$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth]{figures/tv3_hoi_tu.png}
+\caption{Đường hội tụ trên seed 3: chi phí tốt nhất theo thời gian.}\label{fig:hoitu}
+\end{figure}
+
+\paragraph{Nhận xét.}
+\begin{itemize}
+  \item LNS và memetic luôn cách tối ưu dưới 2\%. LNS nhanh nhất (0,2--0,4\,s), nên được chọn làm
+        bộ giải mặc định của pipeline. Memetic chậm hơn nhưng ổn định hơn trên các bài cỡ vừa.
+  \item Noon--Bean + OR-Tools với khởi đầu lạnh kém hơn cả cách cơ sở TSP ở mọi vùng ngẫu nhiên
+        (7--18\%). Khởi đầu ấm giúp nhiều, nhưng ở 5/6 vùng nó không cải thiện được tour ban đầu.
+        Riêng vùng mẫu nhỏ, khởi đầu lạnh lại tốt hơn (211,71 so với 215,39). Phương pháp này phụ
+        thuộc nhiều vào lời giải đầu, đúng như phân tích về hằng số $M$ ở mục~\ref{sec:phantich}.
+  \item Held--Karp nhanh khi $k\le14$ (dưới 8\,s), nên đủ dùng làm mốc đo khoảng cách trên các
+        vùng thực tế cỡ nhỏ.
+\end{itemize}
+
+%=========================================================
+\section*{Bảng thuật ngữ}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Thuật ngữ & Giải thích \\ \midrule
+TSP / ATSP & bài toán người bán hàng: tìm chu trình ngắn nhất qua mọi điểm; ATSP là bản có chi phí
+  $i\to j$ khác $j\to i$ \\
+GTSP / E-GTSP & TSP trên các cụm: qua (đúng) một điểm của mỗi cụm \\
+NP-khó & không có thuật toán đa thức nào được biết giải chính xác mọi trường hợp \\
+Heuristic & quy tắc kinh nghiệm cho lời giải tốt, không đảm bảo tối ưu \\
+Quy hoạch động & chia bài toán thành bài con lồng nhau, lưu kết quả để dùng lại \\
+Khoảng cách tối ưu & sai số tương đối so với lời giải tối ưu \\
+\bottomrule
+\end{tabularx}
+
+\begin{thebibliography}{9}
+\bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto,
+  ``Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem,''
+  in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. arXiv:1907.09224.
+\bibitem{noonbean} C.~E.~Noon and J.~C.~Bean, ``An efficient transformation of the generalized
+  traveling salesman problem,'' \emph{INFOR}, vol.~31, no.~1, pp.~39--44, 1993.
+\bibitem{gutin} G.~Gutin and D.~Karapetyan, ``A memetic algorithm for the generalized traveling
+  salesman problem,'' \emph{Natural Computing}, vol.~9, no.~1, pp.~47--60, 2010.
+\bibitem{heldkarp} M.~Held and R.~M.~Karp, ``A dynamic programming approach to sequencing
+  problems,'' \emph{Journal of SIAM}, vol.~10, no.~1, pp.~196--210, 1962.
+\bibitem{croes} G.~A.~Croes, ``A method for solving traveling-salesman problems,''
+  \emph{Operations Research}, vol.~6, no.~6, pp.~791--812, 1958. (2-opt)
+\bibitem{shaw} P.~Shaw, ``Using constraint programming and local search methods to solve vehicle
+  routing problems,'' in \emph{CP 1998}, LNCS 1520, Springer, pp.~417--431. (LNS)
+\bibitem{ortools} Google OR-Tools, \url{https://developers.google.com/optimization}.
+\bibitem{wiki} Wikipedia: \emph{Travelling salesman problem}, \emph{2-opt}, \emph{Held--Karp
+  algorithm}, \emph{Large neighborhood search}, \emph{Memetic algorithm}, \emph{Viterbi algorithm}.
+\end{thebibliography}
+
+\end{document}

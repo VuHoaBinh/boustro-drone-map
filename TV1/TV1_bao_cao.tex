@@ -1,0 +1,407 @@
+% Phần báo cáo của TV1: T29 (mở đầu), T30 (phát biểu bài toán), T31 (phân rã boustrophedon),
+% T40 (kết luận, hạn chế, tài liệu), T41 (phụ lục), T43 (kịch bản video).
+% Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
+% Các hình trong figures/ được sinh khi chạy TV1_phan_ra.ipynb.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
+\newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicrequire{\textbf{Vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Ra:}}
+
+\title{\textbf{Bài toán, phân rã boustrophedon và kết luận}\\[2pt]
+\large Phần của TV1 -- T29, T30, T31, T40, T41, T43}
+\author{Nhóm II -- Chủ đề 5: Boustrophedon decomposition \& CCPP như bài toán GTSP}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Phạm vi.} Tài liệu gồm phần mở đầu (mục~\ref{sec:modau}), phát biểu bài toán
+và độ phức tạp (mục~\ref{sec:baitoan}), thuật toán phân rã (mục~\ref{sec:bcd}), kết luận
+(mục~\ref{sec:ketluan}), phụ lục phân công (phụ lục~\ref{sec:phuluc}) và kịch bản video
+(phụ lục~\ref{sec:video}). Mã nguồn nằm ngay trong các notebook; mọi con số lấy từ
+\texttt{TV1\_phan\_ra.ipynb} và \texttt{TV4\_thuc\_nghiem.ipynb}.
+
+%=========================================================
+\section{Mở đầu (T29)}\label{sec:modau}
+Drone (\emph{UAV}, thiết bị bay không người lái) ngày càng được dùng để chụp ảnh lập bản đồ,
+theo dõi mùa màng và phun thuốc. Trong các việc này, drone phải bay qua \emph{mọi} điểm của một
+vùng cho trước, tránh các vật cản như nhà, ao, cây lớn. Đây là bài toán
+\tn{lập đường đi bao phủ}{coverage path planning, CPP}. Khi bản đồ vùng đã biết trước và vùng
+được xử lý như một miền liên tục, ta gọi là CCPP (\emph{continuous} CPP)~\cite{galceran}.
+
+Cách làm phổ biến gồm hai bước~\cite{choset,galceran}:
+\begin{enumerate}
+  \item \textbf{Chia vùng thành các ô} đơn giản. Phép
+        \tn{phân rã boustrophedon}{boustrophedon cellular decomposition, BCD} của
+        Choset~\cite{choset} chia sao cho mỗi ô có thể bay kín bằng đường \textbf{zig-zag}
+        (bay thẳng, quay đầu, bay ngược lại). Chữ \emph{boustrophedon} trong tiếng Hy Lạp nghĩa là
+        ``như bò cày ruộng''.
+  \item \textbf{Nối các ô thành một đường bay}: chọn thứ tự đi qua các ô.
+\end{enumerate}
+Cách cổ điển cố định một hướng quét cho cả vùng rồi đi các ô theo thứ tự duyệt đồ thị.
+\Bah{} và cộng sự~\cite{bahnemann} chỉ ra rằng có thể làm tốt hơn: mỗi ô được chọn \emph{hướng
+quét riêng} và \emph{điểm vào/ra riêng}. Việc chọn đồng thời thứ tự ô và cách quét mỗi ô chính là
+bài toán \tn{người bán hàng tổng quát}{generalized traveling salesman problem, GTSP}. Trên bộ dữ
+liệu của họ, đường bay ngắn hơn tới 14\% so với quét một hướng cố định tốt nhất.
+
+\paragraph{Đóng góp của nhóm.}
+\begin{itemize}
+  \item Cài đặt BCD bằng thuật toán \textbf{đường quét}, có xử lý vùng nhiều lỗ và trường hợp
+        suy biến (TV1).
+  \item Sinh nhiều cách quét cho mỗi ô, đường nối tránh vật cản, và các chỉ số đo chất lượng (TV2).
+  \item Mô hình GTSP và năm bộ giải: TSP + 2-opt, Noon--Bean + OR-Tools, LNS, memetic, và
+        Held--Karp (cho lời giải tối ưu để đo khoảng cách) (TV3).
+  \item Thực nghiệm trên 30 vùng ngẫu nhiên, dữ liệu mẫu của ethz-asl và một thửa ruộng thật từ
+        OpenStreetMap (TV4).
+\end{itemize}
+
+%=========================================================
+\section{Phát biểu bài toán và độ phức tạp (T30)}\label{sec:baitoan}
+\subsection{Dữ liệu vào và ra}
+\begin{itemize}
+  \item \textbf{Vùng bay} $P$: một đa giác (viền ngoài) có thể chứa $h$ lỗ (vật cản), mỗi lỗ là
+        một đa giác nằm hẳn bên trong. Tổng số đỉnh là $n$.
+  \item \tn{Khoảng cách lượt quét}{sweep spacing} $d$: khoảng cách giữa hai lượt bay kề nhau,
+        tính từ bề rộng vệt camera trên mặt đất và độ chồng ảnh.
+  \item \textbf{Điểm nhà} $o$: nơi drone cất cánh và hạ cánh.
+  \item \textbf{Ra}: một đường bay khép kín từ $o$ về $o$, nằm trong $P$, sao cho mọi điểm của $P$
+        cách đường bay không quá $d/2$, và tổng độ dài nhỏ nhất có thể.
+\end{itemize}
+
+\subsection{Mô hình E-GTSP}
+Sau khi chia $P$ thành $k$ ô $C_1,\dots,C_k$, mỗi ô $C_i$ có một tập
+\tn{mẫu quét}{sweep pattern} $V_i$. Một mẫu quét $s$ được xác định bởi hướng quét $\theta$ và góc
+bắt đầu. Mẫu có điểm vào $a(s)$, điểm ra $b(s)$ và độ dài $\ell(s)$. Thêm cụm $V_0=\{o\}$ cho điểm
+nhà. Chi phí đi từ mẫu $s$ sang mẫu $t$ là
+\begin{equation}\label{eq:cost}
+  c(s,t) \;=\; \mathrm{SP}\big(b(s),\,a(t)\big) \;+\; \ell(t),
+\end{equation}
+với $\mathrm{SP}$ là đường ngắn nhất trong $P$ (tránh lỗ). Hai mẫu cùng một ô có chi phí $\infty$.
+
+\noindent\textbf{Bài toán:} tìm một chu trình qua \emph{đúng một} đỉnh của mỗi cụm
+$V_0,V_1,\dots,V_k$ sao cho tổng chi phí nhỏ nhất. Đây là \textbf{E-GTSP} (\emph{equality}
+GTSP, ``đúng một'' chứ không phải ``ít nhất một''). Khi cạnh không thoả bất đẳng thức tam giác,
+hai biến thể có thể cho kết quả khác nhau, nên cần nói rõ.
+
+\begin{table}[H]\centering\small
+\caption{Ký hiệu chung của báo cáo (T06).}\label{tab:kyhieu}
+\begin{tabularx}{\linewidth}{@{}lL@{}}
+\toprule
+Ký hiệu & Ý nghĩa \\ \midrule
+$P$, $n$, $h$ & vùng bay, tổng số đỉnh, số lỗ \\
+$d$, $o$ & khoảng cách lượt quét, điểm nhà \\
+$C_i$, $k$ & ô thứ $i$, số ô \\
+$V_i$, $N=\sum_i |V_i|$ & tập mẫu quét của ô $i$ (một cụm), tổng số đỉnh của đồ thị GTSP \\
+$a(s)$, $b(s)$, $\ell(s)$ & điểm vào, điểm ra, độ dài của mẫu $s$ \\
+$\mathrm{SP}(p,q)$ & độ dài đường ngắn nhất trong $P$ từ $p$ tới $q$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Độ phức tạp}
+\begin{itemize}
+  \item \textbf{GTSP là NP-khó.} Nếu mỗi cụm chỉ có một đỉnh và $\ell\equiv 0$ thì GTSP trở thành
+        \tn{bài toán người bán hàng}{traveling salesman problem, TSP}, vốn là NP-khó. Một bài
+        toán \textbf{NP-khó} là bài toán mà (theo những gì đã biết) không có thuật toán nào giải
+        chính xác trong thời gian đa thức cho mọi đầu vào. Vì TSP là trường hợp riêng của GTSP nên
+        GTSP ít nhất khó bằng TSP.
+  \item \textbf{Bài toán bao phủ cũng khó.} Arkin và cộng sự~\cite{arkin} chứng minh bài toán
+        \emph{milling} (phủ kín một vùng có lỗ bằng một dụng cụ có kích thước cố định, đường đi ngắn
+        nhất) là NP-khó. Do đó cách tiếp cận ``phân rã trước, tối ưu thứ tự sau'' là một phương pháp
+        xấp xỉ: nó tối ưu trong khuôn khổ một phép phân rã cố định.
+  \item \textbf{Kích thước mô hình.} Mỗi ô có tối đa 4 mẫu cho mỗi hướng (2 điểm bắt đầu $\times$
+        2 chiều đi). Hướng ứng viên là hướng các cạnh của bao lồi cộng thêm $90^\circ$. Trong vùng mẫu,
+        9 ô cho $N=140$ đỉnh, ma trận chi phí cỡ $141\times141$.
+  \item \textbf{Giải chính xác.} Quy hoạch động Held--Karp~\cite{heldkarp} mở rộng cho GTSP có độ
+        phức tạp $O(2^k N^2)$: theo hàm mũ của số ô $k$, nhưng chỉ đa thức theo $N$. Nhóm dùng nó
+        cho $k\le 14$ ô làm mốc đo các thuật toán gần đúng (xem phần của TV3).
+\end{itemize}
+
+%=========================================================
+\section{Thuật toán phân rã boustrophedon (T31)}\label{sec:bcd}
+\subsection{Ý tưởng}
+Một đường thẳng đứng, gọi là \tn{đường quét}{sweep line}, trượt từ trái sang phải qua vùng.
+Tại mỗi thời điểm, nó cắt vùng tự do thành một số đoạn; mỗi đoạn thuộc một ô ``đang mở''.
+Số đoạn chỉ thay đổi khi đường quét đi qua một đỉnh. Chỉ có hai loại đỉnh làm \emph{tách} hoặc
+\emph{gộp} đoạn, gọi là \tn{điểm tới hạn}{critical point}; BCD chỉ cắt ô tại đó~\cite{choset}.
+Nhờ vậy BCD cho ít ô hơn \tn{phân rã hình thang}{trapezoidal decomposition}, vốn cắt tại mọi
+đỉnh.
+
+\begin{table}[H]\centering\small
+\caption{Năm loại sự kiện. ``Lồi'' nghĩa là góc trong của vùng tự do tại đỉnh nhỏ hơn
+$180^\circ$; ``lõm'' là lớn hơn $180^\circ$.}\label{tab:sukien}
+\begin{tabularx}{\linewidth}{@{}llL@{}}
+\toprule
+Sự kiện & Điều kiện & Tác động \\ \midrule
+OPEN   & lồi, hai đỉnh kề ở bên phải & mở 1 ô mới \\
+IN     & lõm, hai đỉnh kề ở bên phải (gặp đầu một lỗ) & đóng 1 ô, mở 2 ô (tách) \\
+OUT    & lõm, hai đỉnh kề ở bên trái (rời đuôi một lỗ) & đóng 2 ô, mở 1 ô (gộp) \\
+CLOSE  & lồi, hai đỉnh kề ở bên trái & đóng 1 ô \\
+MIDDLE & một đỉnh kề bên trái, một bên phải & ô đi tiếp, chỉ đổi cạnh biên \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Mỗi ô đang mở nhớ \textbf{cạnh sàn} (biên dưới), \textbf{cạnh trần} (biên trên) và dãy
+điểm đã đi qua ở mỗi biên. Các ô đang mở được xếp từ dưới lên trên trong một danh sách
+\texttt{active}. Để tìm ô chứa một đỉnh, ta dùng \tn{tìm kiếm nhị phân}{binary search} trên danh
+sách này. Ngoài ra còn một bảng \texttt{owner} cho biết mỗi cạnh đang là sàn hay trần của ô nào.
+
+\begin{algorithm}[H]
+\caption{Phân rã boustrophedon bằng đường quét}\label{alg:bcd}
+\begin{algorithmic}[1]
+\Require vùng $P$ (viền ngoài ngược chiều kim đồng hồ, lỗ cùng chiều), không có hai đỉnh cùng hoành độ
+\Ensure danh sách ô, đồ thị kề
+\State xếp mọi đỉnh theo $(x,y)$; xếp loại từng đỉnh theo Bảng~\ref{tab:sukien}
+\State \texttt{active} $\gets$ danh sách rỗng (xếp từ dưới lên)
+\For{mỗi đỉnh $v$ theo thứ tự}
+  \If{$v$ là OPEN}
+    \State tìm vị trí chèn bằng tìm kiếm nhị phân; chèn ô mới có sàn, trần là hai cạnh của $v$
+  \ElsIf{$v$ là IN}
+    \State $C\gets$ ô chứa $v$ (tìm kiếm nhị phân); cắt $C$ tại $x=x_v$ rồi đóng $C$
+    \State thay $C$ bằng hai ô: dưới (sàn cũ, cạnh dưới của $v$) và trên (cạnh trên của $v$, trần cũ)
+    \State nối $C$ với hai ô mới trong đồ thị kề
+  \ElsIf{$v$ là OUT}
+    \State $A,B\gets$ hai ô có trần/sàn là hai cạnh của $v$; đóng cả hai
+    \State thay $A,B$ bằng một ô (sàn của $A$, trần của $B$); nối kề
+  \ElsIf{$v$ là CLOSE}
+    \State đóng ô có sàn và trần gặp nhau tại $v$; xoá khỏi \texttt{active}
+  \Else \Comment{MIDDLE}
+    \State ô sở hữu cạnh bên trái của $v$ đổi cạnh đó thành cạnh bên phải
+  \EndIf
+\EndFor
+\State \Return các ô đã đóng và đồ thị kề
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Hướng quét tuỳ ý.} Muốn cắt ô theo góc $\theta$, ta xoay vùng một góc $90^\circ-\theta$,
+chạy Thuật toán~\ref{alg:bcd}, rồi xoay các ô về.
+
+\paragraph{Trường hợp suy biến.} Khi hai đỉnh có cùng hoành độ, ví dụ một cạnh thẳng đứng, các
+quy tắc ``bên trái/bên phải'' không còn rõ ràng. Cách xử lý là
+\tn{nhiễu nhỏ}{perturbation}: xoay vùng thêm $10^{-5}$ độ (nếu vẫn suy biến thì nhân 3 rồi thử
+lại), phân rã, rồi xoay ngược. Các ô thu được chỉ lệch cỡ $10^{-7}$ lần kích thước vùng. Hình~\ref{fig:suybien}
+cho thấy hình chữ nhật có lỗ vuông (mọi cạnh đều song song đường quét) vẫn được chia đúng 4 ô.
+
+\paragraph{Số ô.} Mỗi OPEN mở 1 ô, mỗi IN thêm 2 ô, mỗi OUT thêm 1 ô, nên
+\[
+  \#\text{ô} \;=\; \#\text{OPEN} + 2\,\#\text{IN} + \#\text{OUT}.
+\]
+Với viền ngoài lồi và $h$ lỗ lồi: $\#\text{ô}=1+3h$. Vùng mẫu có 1 OPEN, 3 IN và 2 OUT, nên có
+$1+6+2=9$ ô (Hình~\ref{fig:demo}). Trên 30 vùng ngẫu nhiên của TV4, hồi quy tuyến tính cho
+$\#\text{ô}\approx 3{,}4 + 2{,}98\,h$, khớp với hệ số 3 ô mỗi lỗ.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figures/tv1_bcd_demo.png}
+\caption{Trái: loại sự kiện tại từng đỉnh. Phải: 9 ô và đồ thị kề (hai ô kề nhau nếu chung một
+đoạn cắt).}\label{fig:demo}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figures/tv1_suy_bien.png}
+\caption{Trường hợp suy biến (trái), vùng hình chữ U (giữa) và cắt theo $30^\circ$ (phải).}\label{fig:suybien}
+\end{figure}
+
+\subsection{Độ phức tạp và kiểm chứng}
+\begin{itemize}
+  \item Xếp $n$ đỉnh: $O(n\log n)$. Mỗi sự kiện: một lần tìm kiếm nhị phân $O(\log n)$ và
+        một lần cập nhật danh sách. Nếu \texttt{active} là
+        \tn{cây tìm kiếm cân bằng}{balanced binary search tree} thì cập nhật cũng $O(\log n)$, tổng
+        cộng $O(n\log n)$. Bản cài đặt dùng mảng Python: chèn/xoá tốn $O(k)$ trong lý thuyết, nhưng
+        số ô đang mở cùng lúc nhỏ nên thực tế vẫn nhanh.
+  \item \textbf{Đúng}: trên vùng mẫu, kết quả trùng với cách làm chậm ở T02 (cắt bằng
+        \texttt{shapely} rồi ghép mặt): cùng 9 ô, cùng đồ thị kề. Tổng diện tích các ô bằng diện tích
+        vùng. Notebook có 17 phép kiểm tra tự động cho phần này (T09).
+  \item \textbf{Đo thời gian} (Bảng~\ref{tab:thoigian}, Hình~\ref{fig:thoigian}): tỉ số
+        $t/(n\log_2 n)$ dao động trong khoảng $2{,}7$--$4{,}5\,\mu$s và không tăng theo $n$, phù hợp
+        với $O(n\log n)$. Cách làm cũ chậm hơn 3--15 lần, và khoảng cách tăng dần theo $n$.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Thời gian phân rã trên vùng ngẫu nhiên (đơn vị ms; máy của nhóm).}\label{tab:thoigian}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Số lỗ & $n$ & Số ô & Đường quét & Cách cũ (T02) & $t/(n\log_2 n)$ ($\mu$s) \\ \midrule
+5   & 86  & 48  & 2,5  & 8,2   & 4,49 \\
+10  & 117 & 59  & 2,9  & 11,0  & 3,62 \\
+20  & 185 & 79  & 3,8  & 18,2  & 2,72 \\
+40  & 286 & 149 & 6,8  & 50,9  & 2,92 \\
+80  & 515 & 271 & 12,9 & 133,9 & 2,79 \\
+120 & 714 & 387 & 18,7 & 283,7 & 2,76 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.7\linewidth]{figures/tv1_thoi_gian.png}
+\caption{Thời gian phân rã theo số đỉnh $n$.}\label{fig:thoigian}
+\end{figure}
+
+\subsection{Ghép thành pipeline (T10)}
+Hàm \texttt{plan()} nối các phần lại: vùng $\to$ ô (TV1) $\to$ mẫu quét và ma trận chi phí (TV2)
+$\to$ thứ tự ô (TV3) $\to$ đường bay và chỉ số. Hàm \texttt{main()} nhận tham số kiểu dòng lệnh,
+ví dụ \texttt{main(['--input', 'vung.yaml', '--method', 'gtsp'])}, rồi chạy trọn gói.
+Hình~\ref{fig:pipeline} so sánh ba phương pháp trên vùng mẫu ($d=0{,}5$): độ dài lần lượt là
+227,7 (một hướng + DFS), 218,6 (một hướng + TSP) và 211,5 (GTSP).
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv1_pipeline.png}
+\caption{Ba phương pháp trên cùng phép phân rã. Nét liền: lượt quét; nét đứt đỏ: đường nối.}\label{fig:pipeline}
+\end{figure}
+
+%=========================================================
+\section{Kết luận và hạn chế (T40)}\label{sec:ketluan}
+\paragraph{Kết luận.}
+\begin{itemize}
+  \item BCD bằng đường quét chạy $O(n\log n)$, xử lý được vùng nhiều lỗ và trường hợp suy biến.
+        Số ô bằng $\#\text{OPEN}+2\#\text{IN}+\#\text{OUT}$, khoảng 3 ô cho mỗi lỗ.
+  \item Mô hình GTSP cho đường ngắn hơn quét một hướng với thứ tự TSP ở cả 30/30 vùng thử. Trung
+        bình ngắn hơn 6,0\% (nhiều nhất 11,3\%). Lợi ích tăng theo số lỗ: 2,7\% khi không có lỗ,
+        9,5\% khi có 8 lỗ. Trên ruộng thật, đường ngắn hơn 10\% (2537\,m so với 2819\,m). Kết quả
+        này cùng xu hướng với mức ``tới 14\%'' của \Bah{}~\cite{bahnemann}, dù dữ liệu và hàm chi
+        phí khác nhau.
+  \item Về bộ giải, LNS và memetic cách lời giải tối ưu dưới 2\% trong vài phần mười giây đến
+        vài giây. Phép biến đổi Noon--Bean kết hợp OR-Tools kém hơn rõ rệt (chi tiết ở phần của TV3).
+\end{itemize}
+
+\paragraph{Hạn chế và hướng phát triển.}
+\begin{itemize}
+  \item \textbf{Chi phí chỉ tính độ dài.} GTSP đôi khi chọn hướng quét có nhiều lượt ngắn: trên
+        vùng mẫu của ethz-asl, số lần quay tăng từ 75 lên 142 trong khi độ dài chỉ giảm 3\%. Nên
+        dùng chi phí theo thời gian bay, có phạt mỗi lần quay, như bài báo gốc.
+  \item \textbf{Phân rã cố định.} Phép phân rã được tính một lần theo một hướng cho cả vùng, nên
+        không đạt tối ưu toàn cục. Có thể thử nhiều hướng phân rã, hoặc gộp các ô kề nhau khi việc
+        gộp làm giảm chi phí.
+  \item \textbf{Dữ liệu.} Bộ 320 vùng của bài báo không công khai, nên nhóm tự sinh dữ liệu.
+        Viền ngoài của bộ sinh có dạng hình sao và các lỗ đều lồi, nên chưa phủ hết các hình dạng
+        thực tế.
+  \item \textbf{Mô hình bay đơn giản.} Chưa tính gió, địa hình, độ cao thay đổi hay giới hạn góc
+        quay. Ràng buộc pin mới dùng cách chia tham lam (TV2).
+\end{itemize}
+
+%=========================================================
+\begin{thebibliography}{20}
+\bibitem{choset} H.~Choset, ``Coverage of known spaces: the boustrophedon cellular
+  decomposition,'' \emph{Autonomous Robots}, vol.~9, no.~3, pp.~247--253, 2000.
+\bibitem{chosetpignon} H.~Choset and P.~Pignon, ``Coverage path planning: the boustrophedon
+  cellular decomposition,'' in \emph{Field and Service Robotics}, Springer, 1998, pp.~203--209.
+\bibitem{galceran} E.~Galceran and M.~Carreras, ``A survey on coverage path planning for
+  robotics,'' \emph{Robotics and Autonomous Systems}, vol.~61, no.~12, pp.~1258--1276, 2013.
+\bibitem{cabreira} T.~M.~Cabreira, L.~B.~Brisolara, and P.~R.~Ferreira~Jr., ``Survey on coverage
+  path planning with unmanned aerial vehicles,'' \emph{Drones}, vol.~3, no.~1, art.~4, 2019.
+\bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto,
+  ``Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem,''
+  in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. arXiv:1907.09224.
+\bibitem{noonbean} C.~E.~Noon and J.~C.~Bean, ``An efficient transformation of the generalized
+  traveling salesman problem,'' \emph{INFOR}, vol.~31, no.~1, pp.~39--44, 1993.
+\bibitem{arkin} E.~M.~Arkin, S.~P.~Fekete, and J.~S.~B.~Mitchell, ``Approximation algorithms for
+  lawn mowing and milling,'' \emph{Computational Geometry}, vol.~17, no.~1--2, pp.~25--50, 2000.
+\bibitem{heldkarp} M.~Held and R.~M.~Karp, ``A dynamic programming approach to sequencing
+  problems,'' \emph{Journal of SIAM}, vol.~10, no.~1, pp.~196--210, 1962.
+\bibitem{gutin} G.~Gutin and D.~Karapetyan, ``A memetic algorithm for the generalized traveling
+  salesman problem,'' \emph{Natural Computing}, vol.~9, no.~1, pp.~47--60, 2010.
+\bibitem{deberg} M.~de~Berg, O.~Cheong, M.~van~Kreveld, and M.~Overmars, \emph{Computational
+  Geometry: Algorithms and Applications}, 3rd ed., Springer, 2008.
+\bibitem{survey2026} [Survey CPP 2026 -- nhóm cần bổ sung tên bài, tác giả và nguồn.]
+\bibitem{ethz} ethz-asl/polygon\_coverage\_planning,
+  \url{https://github.com/ethz-asl/polygon_coverage_planning}.
+\bibitem{osm} OpenStreetMap contributors, relation 9588500, giấy phép ODbL 1.0,
+  \url{https://www.openstreetmap.org/relation/9588500}.
+\bibitem{wiki} Wikipedia: \emph{Boustrophedon cell decomposition}, \emph{Sweep line algorithm},
+  \emph{Travelling salesman problem}, \emph{NP-hardness}, \emph{Held--Karp algorithm}.
+\end{thebibliography}
+
+%=========================================================
+\appendix
+\section{Phụ lục: phân công, đóng góp và khai báo AI (T41)}\label{sec:phuluc}
+\begin{table}[H]\centering\small
+\caption{Thành viên, phần việc và \% đóng góp (theo sheet ``Tổng hợp'', cả nhóm đã thống nhất).}
+\begin{tabularx}{\linewidth}{@{}lllLc@{}}
+\toprule
+Mã & Họ tên & MSSV & Phần việc chính (task) & Đóng góp \\ \midrule
+TV1 & Anh Quý & 2670359 & Trưởng nhóm. Phân rã boustrophedon, pipeline, CLI (T01--T02, T06--T10);
+  báo cáo T29--T31, T40, T41; video T43, T44; nộp bài T51 & 25\% \\
+TV2 & Anh Việt & 2670397 & Hướng quét, zig-zag, đường nối, metrics, năng lượng (T03, T11--T15, T27);
+  báo cáo T32, T34, T38; review T42; video T45 & 25\% \\
+TV3 & Tuấn & [MSSV] & TSP, GTSP, Noon--Bean, Held--Karp, metaheuristic (T04, T16--T20, T26);
+  báo cáo T33, T35, T37; video T46 & 25\% \\
+TV4 & Bình & [MSSV] & Dữ liệu, benchmark, trực quan hoá, ruộng OSM (T05, T21--T25, T28);
+  báo cáo T36, T39; video T47--T49; README T50 & 25\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\centering\small
+\caption{Phân công viết và review báo cáo (người review khác người viết).}
+\begin{tabularx}{\linewidth}{@{}Lll@{}}
+\toprule
+Mục & Người viết & Người review \\ \midrule
+Mở đầu & TV1 & TV4 \\
+Phát biểu bài toán và độ phức tạp & TV1 & TV3 \\
+Thuật toán -- phân rã boustrophedon & TV1 & TV2 \\
+Thuật toán -- hướng quét và zig-zag & TV2 & TV1 \\
+Thuật toán -- TSP / GTSP & TV3 & TV2 \\
+Phân tích thuật toán & TV2, TV3 & TV1 \\
+Thực nghiệm & TV4 & TV3 \\
+Mở rộng (metaheuristic, năng lượng, ruộng thật) & TV3, TV2, TV4 & TV1 \\
+Kết luận và hạn chế; tài liệu tham khảo & TV1 & TV4; TV2 \\
+Phụ lục & TV1 & TV2, TV3, TV4 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Xác nhận.} Các thành viên xác nhận bảng phân công và tỉ lệ đóng góp ở trên:\\[4pt]
+TV1 \rule{2.7cm}{0.4pt}\quad TV2 \rule{2.7cm}{0.4pt}\quad TV3 \rule{2.7cm}{0.4pt}\quad TV4 \rule{2.7cm}{0.4pt}
+
+\paragraph{Khai báo sử dụng AI.} Nhóm dùng trợ lý AI Claude (Anthropic) để hỗ trợ viết mã nguồn,
+notebook và bản nháp báo cáo. Nhóm đã chạy lại toàn bộ mã và kiểm thử, kiểm tra các con số, các
+thuật ngữ và tài liệu tham khảo, và chịu trách nhiệm về nội dung cuối cùng.
+\emph{[Nhóm cần ghi rõ phần nào dùng AI và mức độ, theo quy định của môn học.]}
+
+%=========================================================
+\section{Kịch bản video (T43)}\label{sec:video}
+Tổng thời lượng 24,5 phút. Mỗi người trình bày ít nhất 4 phút, tên người trình bày hiện trên màn hình.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}rlLcrL@{}}
+\toprule
+\# & Phần & Nội dung chính & Người & Phút & Hình / demo (file có sẵn) \\ \midrule
+1 & Mở đầu, bài toán & Drone phủ ruộng; mô hình E-GTSP; vì sao NP-khó & TV1 & 3 &
+  \texttt{tv4\_vung\_ngau\_nhien.png} \\
+2 & Phân rã & Đường quét, 5 loại sự kiện, suy biến, $O(n\log n)$ & TV1 & 3 &
+  \texttt{tv1\_bcd\_demo.png}, \texttt{tv1\_thoi\_gian.png} \\
+3 & Hướng quét, zig-zag & Bề rộng nhỏ nhất, zig-zag, đường nối, metrics & TV2 & 4 & hình trong \texttt{TV2/figures} \\
+4 & Năng lượng & Chia lộ trình theo pin & TV2 & 1,5 & hình nhiều chuyến bay (TV2) \\
+5 & Thứ tự ô & TSP + 2-opt, GTSP, Noon--Bean, Held--Karp & TV3 & 4,5 &
+  \texttt{tv3\_tsp.png}, \texttt{tv1\_pipeline.png} \\
+6 & Metaheuristic & LNS, memetic, so với tối ưu & TV3 & 1,5 & \texttt{tv3\_hoi\_tu.png} \\
+7 & Thực nghiệm & Benchmark 30 vùng, so với mức 14\% & TV4 & 4 &
+  \texttt{tv4\_bieu\_do.png}, \texttt{tv4\_vi\_du\_duong\_bay.png} \\
+8 & Demo & Chạy notebook; ruộng OSM & TV4 & 2 &
+  quay màn hình, \texttt{tv4\_demo\_bay.gif} \\
+9 & Kết luận & Tóm tắt, hạn chế, hướng phát triển & TV1 & 1 & slide \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent Tổng theo người: TV1 7 phút, TV2 5,5 phút, TV3 6 phút, TV4 6 phút.
+
+\end{document}

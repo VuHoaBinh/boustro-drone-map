@@ -1,0 +1,420 @@
+% Phần báo cáo của TV2: T03 (tóm tắt), T32 (thuật toán), T34 (phân tích), T38 (năng lượng)
+% Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
+% Các hình trong figures/ được sinh khi chạy TV2_duong_quet.ipynb.
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[hidelinks]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
+\newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
+\floatname{algorithm}{Thuật toán}
+\algrenewcommand\algorithmicrequire{\textbf{Vào:}}
+\algrenewcommand\algorithmicensure{\textbf{Ra:}}
+
+\title{\textbf{Hướng quét, đường zig-zag, đường nối và năng lượng UAV}\\[2pt]
+\large Phần của TV2 -- T03, T32, T34, T38}
+\author{Nhóm II -- Chủ đề 5: Boustrophedon decomposition \& CCPP như bài toán GTSP}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Phạm vi.} Sau khi vùng bay đã được chia thành các ô (phần của TV1), tài liệu
+này trả lời bốn câu hỏi: \emph{quét mỗi ô theo hướng nào} (mục~\ref{sec:huong}), \emph{bay
+zig-zag trong ô ra sao} (mục~\ref{sec:zigzag}), \emph{nối các ô thế nào để tránh vật cản}
+(mục~\ref{sec:noi}), và \emph{chia lộ trình ra sao khi pin có hạn} (mục~\ref{sec:pin}).
+Mã nguồn và mọi con số nằm trong \texttt{TV2\_duong\_quet.ipynb}. Thuật ngữ in \textbf{đậm}
+được giải thích tại chỗ; bảng tổng hợp ở Phụ lục~\ref{sec:thuatngu}.
+
+%=========================================================
+\section{Tóm tắt khảo sát: hướng quét và đường zig-zag (T03)}\label{sec:khaosat}
+Trong mỗi ô, drone bay kiểu \textbf{zig-zag} (\emph{back-and-forth}): bay thẳng hết ô, quay đầu,
+dịch sang ngang một đoạn, rồi bay ngược lại. Ba thông số quyết định đường bay:
+\begin{enumerate}
+  \item \tn{Hướng quét}{sweep direction}, ký hiệu góc $\theta$: hướng của các đoạn bay thẳng.
+  \item \tn{Khoảng cách lượt quét}{sweep spacing}, ký hiệu $d$. Với camera chụp thẳng xuống, có
+        \tn{trường nhìn}{field of view, FOV} là góc mở của camera, bay ở độ cao $h$, thì bề
+        rộng vệt quét trên mặt đất là $W = 2h\tan(\mathrm{FOV}/2)$. Để ghép được ảnh, hai lượt
+        kề nhau phải có \tn{độ chồng ngang}{side overlap} $s$, nên $d = W(1-s)$. Ví dụ
+        $h=50$\,m, FOV $=84^\circ$, $s=70\%$ cho $W\approx 90$\,m và $d\approx 27$\,m.
+  \item \textbf{Số lần quay}: mỗi lần quay đầu, drone phải giảm tốc, quay rồi tăng tốc lại.
+        Việc này tốn thời gian và pin.
+\end{enumerate}
+
+\noindent Các ý chính từ khảo sát~\cite{huang,galceran,cabreira}:
+\begin{itemize}
+  \item Huang~\cite{huang} coi số lần quay là chi phí chính. Số lượt quét xấp xỉ
+        $\lceil \text{bề rộng}/d\rceil$, trong đó bề rộng đo \emph{vuông góc} với hướng quét.
+        Do đó nên chọn hướng có \emph{bề rộng nhỏ nhất}.
+  \item Hướng tốt nhất luôn \emph{song song với một cạnh của bao lồi}
+        (mục~\ref{sec:phantich}), nên chỉ cần thử ít hướng.
+  \item Mỗi ô có thể có hướng riêng. Khi đó việc chọn hướng và chọn thứ tự ô gắn chặt với nhau,
+        nên \Bah{} và cộng sự~\cite{bahnemann} mô hình hoá bài toán thành GTSP.
+  \item Các tiêu chí so sánh thường gặp: độ dài, số lần quay, tỉ lệ phủ, phần chồng lặp, thời gian
+        tính và năng lượng~\cite{cabreira}.
+\end{itemize}
+
+%=========================================================
+\section{Thuật toán (T32)}
+\subsection{Hướng quét theo bề rộng nhỏ nhất}\label{sec:huong}
+\begin{itemize}
+  \item \tn{Bao lồi}{convex hull}: đa giác lồi nhỏ nhất chứa toàn bộ hình. Ta tính bằng thuật
+        toán chuỗi đơn điệu của Andrew~\cite{andrew}.
+  \item \tn{Đường tựa}{supporting line}: đường thẳng chạm hình sao cho cả hình nằm về một phía.
+  \item \textbf{Bề rộng} theo một hướng: khoảng cách giữa hai đường tựa song song theo hướng đó.
+  \item \tn{Thước cặp xoay}{rotating calipers}~\cite{toussaint}: kẹp hình lồi giữa hai càng thước
+        song song rồi xoay quanh hình. Với mỗi cạnh $i$ của bao lồi, đỉnh xa cạnh đó nhất gọi là
+        \tn{đỉnh đối cực}{antipodal vertex}.
+\end{itemize}
+
+\begin{algorithm}[H]
+\caption{Bề rộng nhỏ nhất bằng rotating calipers}\label{alg:calipers}
+\begin{algorithmic}[1]
+\Require bao lồi $H_0,\dots,H_{m-1}$ theo chiều ngược kim đồng hồ
+\Ensure bề rộng nhỏ nhất $w^*$ và hướng quét $\theta^*$
+\State $j \gets 1$;\quad $w^* \gets \infty$
+\For{$i \gets 0$ \textbf{to} $m-1$}
+  \State $e \gets$ cạnh $(H_i, H_{i+1})$ \Comment{chỉ số lấy theo mod $m$}
+  \While{$\operatorname{dist}(H_{j+1}, e) > \operatorname{dist}(H_j, e)$}
+    \State $j \gets j+1$ \Comment{con trỏ đối cực chỉ tiến, không lùi}
+  \EndWhile
+  \If{$\operatorname{dist}(H_j, e) < w^*$}
+    \State $w^* \gets \operatorname{dist}(H_j, e)$;\quad $\theta^* \gets$ góc của cạnh $e$
+  \EndIf
+\EndFor
+\State \Return $w^*, \theta^*$ \Comment{các lượt quét song song với cạnh $e$ tìm được}
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/tv2_calipers.png}
+  \caption{Trái: hai đường tựa song song ứng với bề rộng nhỏ nhất của vùng mẫu
+  ($w^*=8{,}24$, $\theta^*=2{,}86^\circ$). Phải: số lượt quét khi thử mọi hướng (vét cạn). Điểm
+  thấp nhất trùng với hướng rotating calipers tìm được: 17 lượt, so với 24 lượt ở hướng $90^\circ$.}
+  \label{fig:calipers}
+\end{figure}
+
+\subsection{Sinh đường zig-zag trong ô}\label{sec:zigzag}
+Một ô gọi là \tn{đơn điệu}{monotone} theo hướng $\theta$ nếu mọi đường thẳng song song với
+$\theta$ cắt ô thành \emph{nhiều nhất một đoạn}. Nếu ô không đơn điệu theo $\theta$, một lượt quét
+sẽ bị vật cản chia đôi, nên ta bỏ hướng đó. Một \tn{mẫu quét}{sweep pattern} gồm: hướng, danh sách
+điểm bay, \emph{điểm vào}, \emph{điểm ra} và độ dài.
+
+\begin{algorithm}[H]
+\caption{Sinh các mẫu quét của một ô}\label{alg:zigzag}
+\begin{algorithmic}[1]
+\Require ô $C$, khoảng cách lượt quét $d$
+\Ensure danh sách mẫu quét $(\theta, \text{điểm bay}, \text{vào}, \text{ra}, \text{độ dài})$
+\State $\Theta \gets \{\text{góc các cạnh bao lồi của } C\} \cup \{90^\circ\}$
+\For{\textbf{each} $\theta \in \Theta$}
+  \State $R \gets$ xoay $C$ một góc $-\theta$ \Comment{lượt quét thành nằm ngang}
+  \State $H \gets$ chiều cao của $R$;\quad $k \gets \max(1, \lceil H/d \rceil)$
+  \For{$i \gets 0$ \textbf{to} $k-1$}
+    \State $s_i \gets R \cap \{y = y_{\min} + (i+\tfrac12)H/k\}$
+    \If{$s_i$ không phải đúng một đoạn}
+      \State \textbf{bỏ} $\theta$, chuyển sang hướng kế tiếp
+    \EndIf
+  \EndFor
+  \For{\textbf{each} (bắt đầu ở lượt đầu / lượt cuối) $\times$ (đi từ đầu trái / đầu phải)}
+    \State nối $s_0,\dots,s_{k-1}$ theo chiều xen kẽ; xoay lại góc $\theta$; lưu mẫu
+  \EndFor
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\noindent Các lượt cách đều nhau một khoảng $H/k \le d$, lượt đầu và lượt cuối cách biên nửa khoảng,
+nên vệt quét phủ kín ô theo phương ngang. Mỗi hướng cho 4 mẫu với điểm vào/ra khác nhau
+(Hình~\ref{fig:zigzag}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/tv2_zigzag_huong.png}
+  \caption{Ô số 3 (hẹp và cao). Bốn mẫu đầu theo hướng $90^\circ$ chỉ khác điểm vào (xanh lá) và
+  điểm ra (đỏ): mỗi mẫu 3 lượt. Hướng $174{,}3^\circ$ cần tới 17 lượt.}
+  \label{fig:zigzag}
+\end{figure}
+
+\subsection{Đường nối giữa các ô và ma trận chi phí}\label{sec:noi}
+\begin{itemize}
+  \item \tn{Đồ thị tầm nhìn}{visibility graph}: mỗi đỉnh của vùng bay là một đỉnh của đồ thị.
+        Hai đỉnh được nối nếu đoạn thẳng giữa chúng nằm trọn trong vùng bay. Đường ngắn nhất tránh
+        vật cản hình đa giác chỉ rẽ tại đỉnh vật cản, nên nằm trên đồ thị này~\cite{lozano}.
+  \item \textbf{Floyd--Warshall}: thuật toán tìm đường ngắn nhất giữa mọi cặp đỉnh của đồ thị.
+  \item \tn{Bài toán người bán hàng tổng quát}{generalized TSP, GTSP}: các điểm chia thành cụm;
+        cần tìm chu trình ngắn nhất đi qua \emph{đúng một điểm của mỗi cụm}. Ở đây mỗi cụm là
+        một ô, mỗi điểm là một mẫu quét.
+\end{itemize}
+
+\begin{algorithm}[H]
+\caption{Ma trận chi phí GTSP}\label{alg:cost}
+\begin{algorithmic}[1]
+\Require đỉnh vùng bay $V$ ($|V|=m$), các mẫu quét $u$ thuộc cụm $c(u)$
+\Ensure ma trận chi phí $\mathrm{COST}$
+\State dựng đồ thị tầm nhìn trên $V$; tính $D$ bằng Floyd--Warshall
+\Function{SP}{$a, b$} \Comment{đường ngắn nhất tránh vật cản}
+  \If{$a$ nhìn thấy $b$}
+    \State \Return $|ab|$
+  \EndIf
+  \State \Return $\min_{u \text{ thấy } a,\ v \text{ thấy } b} \big(|au| + D[u,v] + |vb|\big)$
+\EndFunction
+\For{\textbf{each} cặp mẫu $(u, v)$}
+  \If{$c(u) = c(v)$}
+    \State $\mathrm{COST}[u,v] \gets \infty$ \Comment{cùng một ô}
+  \Else
+    \State $\mathrm{COST}[u,v] \gets \Call{SP}{\text{ra}(u), \text{vào}(v)} + \text{độ dài}(v)$
+  \EndIf
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\noindent Trên vùng mẫu: 9 ô sinh ra 100 mẫu quét, ma trận $100\times100$ tính trong khoảng
+0,2\,s. Ma trận này là đầu vào cho bộ giải TSP/GTSP của TV3.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/tv2_visibility.png}
+  \caption{Đồ thị tầm nhìn (đường xám). Đường thẳng giữa hai điểm cắt qua vật cản (chấm đỏ);
+  đường ngắn nhất (xanh) rẽ tại một đỉnh vật cản, dài 5,49 so với 5,08.}
+\end{figure}
+
+\subsection{Đo chất lượng đường bay}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{3.2cm} L@{}}
+\toprule
+\textbf{Chỉ số} & \textbf{Cách tính}\\
+\midrule
+Độ dài & tổng quãng đường bay, kể cả bay từ nhà ra và bay về\\
+Độ dài nối & phần bay nối giữa các ô (không quét)\\
+Số lần quay & số điểm mà hướng bay đổi hơn $10^\circ$\\
+Phủ \% & diện tích nằm trong ít nhất một vệt quét / diện tích vùng\\
+Chồng lặp \% & (tổng diện tích các vệt $-$ diện tích phần hợp của chúng) / diện tích vùng\\
+Thời gian tính & thời gian máy tính lập kế hoạch\\
+\bottomrule
+\end{tabularx}
+\caption{Các chỉ số. Vệt quét của một lượt là hình chữ nhật rộng $d$, nhô thêm $d/2$ ở hai đầu,
+giống khung ảnh camera.}
+\end{table}
+
+%=========================================================
+\section{Phân tích thuật toán -- phần hình học (T34)}\label{sec:phantich}
+\paragraph{Vì sao chỉ cần thử các cạnh bao lồi.} Xét hai đỉnh $p, q$ đang chạm hai càng thước.
+Trong khoảng góc mà cặp này chưa đổi, bề rộng là $w(\varphi) = |\langle p-q, n(\varphi)\rangle|$,
+với $n(\varphi)$ là vectơ pháp tuyến đơn vị. Hàm này là một đoạn dương của hàm cosin. Đồ thị
+của nó cong vồng lên như một mái vòm (hàm \emph{concave}), nên giá trị nhỏ nhất nằm ở \emph{đầu
+mút} khoảng. Đầu mút chính là lúc một càng
+thước nằm sát một cạnh của bao lồi~\cite{houle}. Vì vậy chỉ cần thử $m$ cạnh.
+
+\paragraph{Vì sao rotating calipers chạy $O(m)$.} Khi $i$ tăng, đỉnh đối cực $j$ chỉ tiến theo
+cùng chiều quanh bao lồi và đi không quá một vòng. Tổng số bước của cả hai con trỏ là $O(m)$. Cộng
+thêm bước tìm bao lồi $O(n\log n)$ (do phải sắp xếp), toàn bộ bước chọn hướng tốn $O(n\log n)$.
+
+\paragraph{Vì sao phân rã sweep-line chạy $O(n\log n)$.} Sắp xếp $n$ đỉnh theo $x$ tốn
+$O(n\log n)$. Các cạnh đang cắt đường quét được giữ trong một \tn{cây tìm kiếm nhị phân cân
+bằng}{balanced binary search tree}. Đây là cấu trúc cho phép thêm, xoá và tìm phần tử kề trong
+$O(\log n)$. Mỗi sự kiện chỉ thêm hoặc xoá một số cạnh cố định và tìm cạnh ngay trên, ngay dưới
+đỉnh, nên tốn $O(\log n)$. Với $n$ sự kiện, tổng cộng là $O(n\log n)$.
+
+\paragraph{Số ô theo $n$.} OPEN tạo 1 ô, IN tạo 2 ô, OUT tạo 1 ô, CLOSE không tạo ô nào. Do đó
+\[
+  \#\text{ô} = \#\text{OPEN} + 2\cdot\#\text{IN} + \#\text{OUT}.
+\]
+IN và OUT chỉ xảy ra ở đỉnh lõm, nên số ô là $O(n)$. Khi bờ ngoài lồi và có $h$ lỗ lồi thì có
+1 OPEN, còn mỗi lỗ có đúng 1 IN và 1 OUT, nên $\#\text{ô} = 1 + 3h$. Bảng~\ref{tab:soo} kiểm
+chứng công thức trên các vùng ngẫu nhiên. Vùng mẫu có 1 OPEN, 3 IN, 2 OUT nên cho
+$1 + 6 + 2 = 9$ ô, khớp với kết quả.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+\textbf{Số lỗ $h$} & \textbf{Số đỉnh $n$} & \textbf{Số ô (đếm)} & \textbf{$1+3h$}\\
+\midrule
+0 & 4 & 1 & 1\\
+1 & 10 & 4 & 4\\
+2 & 12 & 7 & 7\\
+4 & 26 & 13 & 13\\
+6 & 33 & 19 & 19\\
+9 & 47 & 28 & 28\\
+\bottomrule
+\end{tabular}
+\caption{Số ô tăng tuyến tính theo số lỗ, không phụ thuộc số đỉnh của mỗi lỗ.}
+\label{tab:soo}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+\textbf{Bước} & \textbf{Độ phức tạp} & \textbf{Ghi chú}\\
+\midrule
+Bao lồi (Andrew) & $O(n\log n)$ & do sắp xếp\\
+Rotating calipers & $O(m)$ & $m$ = số đỉnh bao lồi\\
+Phân rã sweep-line & $O(n\log n)$ & sắp xếp + cây cân bằng\\
+Zig-zag (1 ô, 1 hướng) & $O(k\, n_c)$ & $k$ lượt, $n_c$ đỉnh của ô\\
+Đồ thị tầm nhìn (cách thô) & $O(m^3)$ & $m^2$ cặp $\times$ $O(m)$ cạnh; có cách $O(m^2\log m)$\\
+Floyd--Warshall & $O(m^3)$ & đường ngắn nhất mọi cặp đỉnh\\
+Ma trận chi phí & $O(N^2 m)$ & $N$ = tổng số mẫu quét\\
+\bottomrule
+\end{tabularx}
+\caption{Độ phức tạp các bước hình học.}
+\end{table}
+
+%=========================================================
+\section{Kết quả trên vùng mẫu}
+So sánh ba chiến lược chọn hướng, với $d = 0{,}5$. Thứ tự ô tạm thời dùng \tn{thuật toán tham
+lam}{greedy algorithm}: mỗi bước chọn mẫu quét rẻ nhất ngay lúc đó.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Chiến lược} & \textbf{Độ dài} & \textbf{Nối} & \textbf{Quay} & \textbf{Phủ \%} & \textbf{Chồng \%}\\
+\midrule
+1 hướng ($90^\circ$) & 202,6 & 33,2 & 88 & 99,40 & 0,17\\
+Hướng bề rộng nhỏ nhất của từng ô & 200,5 & 30,6 & 84 & 99,33 & 2,78\\
+Tham lam trên mọi hướng ứng viên & 203,6 & 34,5 & 86 & 99,34 & 0,85\\
+\bottomrule
+\end{tabular}
+\caption{Các chỉ số của ba chiến lược trên vùng mẫu.}
+\label{tab:chienluoc}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/tv2_so_sanh_chien_luoc.png}
+  \caption{Đường bay đầy đủ: lượt quét (xanh) và đoạn nối tránh vật cản (đỏ, nét đứt); tam giác
+  đen là điểm cất cánh.}
+\end{figure}
+
+\noindent\textbf{Nhận xét.}
+\begin{itemize}
+  \item Ba chiến lược chênh nhau dưới 2\%. Các ô boustrophedon vốn là dải dọc hẹp, nên hướng
+        $90^\circ$ đã gần tốt nhất. Lợi ích của việc chọn hướng thấy rõ hơn trên cả vùng không chia
+        ô: 17 lượt so với 24 lượt.
+  \item Tham lam với nhiều hướng không chắc tốt hơn, vì nó chỉ nhìn một bước. Muốn tận dụng được
+        nhiều hướng thì cần bộ giải GTSP thật (TV3).
+  \item Phủ khoảng 99,4\%. Phần sót lớn nhất là một dải tam giác hẹp dọc cạnh trái, nơi biên gần
+        song song với lượt quét. Có thể khắc phục bằng một vòng bay dọc biên.
+  \item Tất cả 11 kiểm thử đơn vị (T15) đều đạt, trong đó có phép so rotating calipers với vét cạn
+        trên 200 tập điểm ngẫu nhiên.
+\end{itemize}
+
+%=========================================================
+\section{Mở rộng: ràng buộc năng lượng UAV (T38)}\label{sec:pin}
+Pin không đủ để bay hết vùng trong một lần. Lộ trình phải chia thành nhiều \textbf{chuyến}
+(\emph{sortie}), mỗi chuyến cất cánh từ nhà và hạ cánh về nhà.
+
+\paragraph{Mô hình.} Năng lượng của một chuyến là $E = L + c_q N_q$, với $L$ là quãng đường,
+$N_q$ là số lần quay, và $c_q = 0{,}3$ (mỗi lần quay tốn như bay thẳng thêm 0,3 đơn vị). Mỗi
+chuyến phải có $E \le B$, với $B$ là dung lượng pin. Mô hình này bỏ qua gió, tốc độ và tải trọng.
+
+\begin{algorithm}[H]
+\caption{Chia lộ trình theo pin (tham lam)}\label{alg:pin}
+\begin{algorithmic}[1]
+\Require lộ trình $r_0 = \text{nhà}, r_1, \dots, r_K$; dung lượng pin $B$
+\Ensure danh sách chuyến
+\State $\text{cur} \gets [\text{nhà}]$
+\For{$i \gets 1$ \textbf{to} $K$}
+  \If{$E(\text{cur} + r_i + \Call{SP}{r_i, \text{nhà}}) \le B$} \Comment{tới $r_i$ rồi vẫn về kịp?}
+    \State thêm $r_i$ vào cur
+  \Else
+    \State $p \gets$ điểm cuối của cur;\quad lưu chuyến $\text{cur} + \Call{SP}{p, \text{nhà}}$
+    \State $\text{cur} \gets \Call{SP}{\text{nhà}, p} + r_i$ \Comment{thay pin, quay lại chỗ dừng}
+  \EndIf
+\EndFor
+\State lưu chuyến cur
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Kết quả.} Với $B$ bằng 40\% năng lượng của cả lộ trình (229,4), thuật toán chia thành
+3 chuyến tốn 85,5; 91,4 và 70,9, đều không quá $B = 91{,}8$. Tổng quãng đường tăng khoảng 9\% vì
+phải bay về thay pin (Hình~\ref{fig:pin}). Hướng cải tiến: chọn điểm chia chuyến khôn hơn, ví dụ
+chia theo ô, hoặc đưa ràng buộc pin vào ngay bài toán sắp thứ tự.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/tv2_nang_luong.png}
+  \caption{Lộ trình chia thành 3 chuyến; mỗi màu là một chuyến.}
+  \label{fig:pin}
+\end{figure}
+
+%=========================================================
+\section{Hạn chế}
+\begin{itemize}
+  \item Thứ tự ô hiện là tham lam tạm thời; sẽ thay bằng TSP/GTSP của TV3.
+  \item Hướng làm ô không đơn điệu bị bỏ, thay vì chia ô lại theo hướng đó.
+  \item Mô hình năng lượng đơn giản; chưa tính gió, tốc độ, thời gian cất/hạ cánh.
+  \item Đồ thị tầm nhìn đang dùng cách thô $O(m^3)$, đủ nhanh cho vùng vài chục đỉnh.
+\end{itemize}
+
+%=========================================================
+\appendix
+\section{Bảng thuật ngữ}\label{sec:thuatngu}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\textwidth}{@{}p{3.9cm} p{3.9cm} L@{}}
+\toprule
+\textbf{Tiếng Anh} & \textbf{Tiếng Việt} & \textbf{Giải thích ngắn}\\
+\midrule
+Sweep direction & hướng quét & hướng của các đoạn bay thẳng\\
+Sweep spacing & khoảng cách lượt quét & khoảng cách giữa hai lượt kề nhau\\
+Field of view (FOV) & trường nhìn & góc mở của camera\\
+Side overlap & độ chồng ngang & phần ảnh hai lượt kề nhau trùng nhau\\
+Convex hull & bao lồi & đa giác lồi nhỏ nhất chứa cả hình\\
+Supporting line & đường tựa & đường thẳng chạm hình, hình nằm về một phía\\
+Width & bề rộng & khoảng cách giữa hai đường tựa song song\\
+Rotating calipers & thước cặp xoay & kẹp hình giữa hai càng song song rồi xoay quanh\\
+Antipodal vertex & đỉnh đối cực & đỉnh xa nhất so với một cạnh\\
+Monotone polygon & đa giác đơn điệu & mọi đường song song một hướng cắt nó thành nhiều nhất một đoạn\\
+Visibility graph & đồ thị tầm nhìn & nối hai đỉnh nếu đoạn thẳng giữa chúng không cắt vật cản\\
+Floyd--Warshall & Floyd--Warshall & tìm đường ngắn nhất giữa mọi cặp đỉnh\\
+Generalized TSP & người bán hàng tổng quát & chu trình ngắn nhất qua đúng một điểm của mỗi cụm\\
+Balanced BST & cây tìm kiếm nhị phân cân bằng & thêm, xoá, tìm phần tử kề trong $O(\log n)$\\
+Greedy algorithm & thuật toán tham lam & mỗi bước chọn cái tốt nhất trước mắt\\
+Unit test & kiểm thử đơn vị & kiểm tra từng hàm với đáp án biết trước\\
+Brute force & vét cạn & thử hết mọi khả năng\\
+Sortie & chuyến bay & một lần cất cánh -- hạ cánh\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=========================================================
+\begin{thebibliography}{10}
+\bibitem{huang} W.~H.~Huang, ``Optimal line-sweep-based decompositions for coverage
+  algorithms,'' in \emph{Proc. IEEE ICRA}, 2001.
+\bibitem{toussaint} G.~T.~Toussaint, ``Solving geometric problems with the rotating calipers,''
+  in \emph{Proc. IEEE MELECON}, 1983.
+\bibitem{houle} M.~E.~Houle and G.~T.~Toussaint, ``Computing the width of a set,''
+  \emph{IEEE Trans. Pattern Analysis and Machine Intelligence}, vol.~10, no.~5, 1988.
+\bibitem{andrew} A.~M.~Andrew, ``Another efficient algorithm for convex hulls in two
+  dimensions,'' \emph{Information Processing Letters}, vol.~9, no.~5, 1979.
+\bibitem{lozano} T.~Lozano-P\'erez and M.~A.~Wesley, ``An algorithm for planning collision-free
+  paths among polyhedral obstacles,'' \emph{Communications of the ACM}, vol.~22, no.~10, 1979.
+\bibitem{galceran} E.~Galceran and M.~Carreras, ``A survey on coverage path planning for
+  robotics,'' \emph{Robotics and Autonomous Systems}, vol.~61, no.~12, 2013.
+\bibitem{cabreira} T.~M.~Cabreira, L.~B.~Brisolara, and P.~R.~Ferreira~Jr., ``Survey on coverage
+  path planning with unmanned aerial vehicles,'' \emph{Drones}, vol.~3, no.~1, 2019.
+\bibitem{bahnemann} R.~\Bah{} et al., ``Revisiting boustrophedon coverage path planning as
+  a generalized traveling salesman problem,'' in \emph{Field and Service Robotics (FSR 2019)},
+  Springer, 2021.
+\bibitem{wiki} Wikipedia: \emph{Convex hull}, \emph{Rotating calipers}, \emph{Visibility graph},
+  \emph{Floyd--Warshall algorithm}, \emph{Monotone polygon}, \emph{Set TSP problem},
+  \emph{Greedy algorithm}, \emph{Field of view}.
+\end{thebibliography}
+
+\end{document}
