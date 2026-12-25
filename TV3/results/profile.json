@@ -1,0 +1,139 @@
+{
+ "environment": {
+  "python": "3.13.16",
+  "system": "Linux-6.18.67+-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "cpu_count": 4,
+  "numpy": "2.1.3",
+  "scipy": "1.16.3",
+  "shapely": "2.2.0",
+  "ortools": "9.15.6755"
+ },
+ "iterations": 3000,
+ "seconds_without_profiler": 5.268096145999991,
+ "profiled_seconds": 8.649890453000003,
+ "repair_share": 0.7741141376741547,
+ "dp_cost_share": 0.18373733154606456,
+ "top": [
+  {
+   "function": "metaheuristics.py:_repair",
+   "calls": 3000,
+   "self_s": 1.7192559410000001,
+   "total_s": 6.6960024890000005
+  },
+  {
+   "function": "~:<method 'reduce' of 'numpy.ufunc' objects>",
+   "calls": 145537,
+   "self_s": 1.105724638,
+   "total_s": 1.105724638
+  },
+  {
+   "function": "selector.py:best_tour",
+   "calls": 3002,
+   "self_s": 0.8529193620000001,
+   "total_s": 2.0577056330000003
+  },
+  {
+   "function": "numeric.py:roll",
+   "calls": 36172,
+   "self_s": 0.749294134,
+   "total_s": 1.01710826
+  },
+  {
+   "function": "selector.py:cost",
+   "calls": 3001,
+   "self_s": 0.732486026,
+   "total_s": 1.58930779
+  },
+  {
+   "function": "~:<method 'argmin' of 'numpy.ndarray' objects>",
+   "calls": 78078,
+   "self_s": 0.528042914,
+   "total_s": 0.528042914
+  },
+  {
+   "function": "metaheuristics.py:_leg_costs",
+   "calls": 18086,
+   "self_s": 0.518290855,
+   "total_s": 0.528724391
+  },
+  {
+   "function": "_index_tricks_impl.py:ix_",
+   "calls": 36172,
+   "self_s": 0.423446366,
+   "total_s": 1.2014506580000002
+  },
+  {
+   "function": "numerictypes.py:issubdtype",
+   "calls": 72344,
+   "self_s": 0.216844782,
+   "total_s": 0.502563435
+  },
+  {
+   "function": "~:<method 'min' of 'numpy.ndarray' objects>",
+   "calls": 143994,
+   "self_s": 0.17843999700000002,
+   "total_s": 1.379321754
+  },
+  {
+   "function": "numerictypes.py:issubclass_",
+   "calls": 144688,
+   "self_s": 0.163941361,
+   "total_s": 0.264797766
+  },
+  {
+   "function": "metaheuristics.py:_search",
+   "calls": 1,
+   "self_s": 0.139036205,
+   "total_s": 8.64426836
+  },
+  {
+   "function": "~:<method 'reshape' of 'numpy.ndarray' objects>",
+   "calls": 90430,
+   "self_s": 0.134224942,
+   "total_s": 0.134224942
+  },
+  {
+   "function": "problem.py:block",
+   "calls": 143995,
+   "self_s": 0.126782518,
+   "total_s": 0.126782518
+  },
+  {
+   "function": "~:<built-in method builtins.issubclass>",
+   "calls": 217032,
+   "self_s": 0.12177729200000001,
+   "total_s": 0.12177729200000001
+  },
+  {
+   "function": "_methods.py:_amin",
+   "calls": 143994,
+   "self_s": 0.110768344,
+   "total_s": 1.200881757
+  },
+  {
+   "function": "~:<built-in method numpy.asanyarray>",
+   "calls": 36172,
+   "self_s": 0.10132399700000001,
+   "total_s": 0.10132399700000001
+  },
+  {
+   "function": "~:<method 'append' of 'list' objects>",
+   "calls": 186318,
+   "self_s": 0.097443633,
+   "total_s": 0.097443633
+  },
+  {
+   "function": "~:<built-in method numpy.asarray>",
+   "calls": 18086,
+   "self_s": 0.08830863500000001,
+   "total_s": 0.08830863500000001
+  },
+  {
+   "function": "numeric.py:normalize_axis_tuple",
+   "calls": 18086,
+   "self_s": 0.073724051,
+   "total_s": 0.095649735
+  }
+ ]
+}
