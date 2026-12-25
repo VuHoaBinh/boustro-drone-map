@@ -1,0 +1,5 @@
+# Dữ liệu tải về được bằng script, không đưa vào kho
+# Bản đồ của bài MRCPP: kho gốc không ghi giấy phép (tai_mrcpp.py)
+data/mrcpp/
+# Ảnh chụp từ trên cao của Maa- ja Ruumiamet (tai_anh_ruong.py)
+data/anh_ruong/
