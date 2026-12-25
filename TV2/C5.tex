@@ -1,0 +1,43 @@
+\section{Kết quả trên ví dụ}
+\label{tv2:sec:ketqua}
+
+Ta so sánh ba cách chọn hướng. Cách thứ nhất dùng $90^\circ$ cho mọi ô. Cách thứ hai dùng hướng có bề rộng nhỏ nhất trong các hướng dùng được của từng ô. Cách thứ ba chọn tự do trong cả 100 mẫu quét. Để có thứ tự thăm ô, ta tạm dùng thuật toán tham lam (greedy algorithm): từ vị trí hiện tại, luôn chọn mẫu quét có chi phí nhỏ nhất trong các ô chưa thăm. Do thuật toán này chỉ thay tạm cho bộ giải GTSP của nhóm, các con số ở Bảng~\ref{tv2:tab:ketqua} và Hình~\ref{tv2:fig:sosanh} chưa phải kết quả cuối cùng của cả hệ thống.
+
+\needspace{147pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|>{\raggedleft\arraybackslash}p{1.6cm}|>{\raggedleft\arraybackslash}p{1.8cm}|>{\raggedleft\arraybackslash}p{1.6cm}|>{\raggedleft\arraybackslash}p{1.5cm}|>{\raggedleft\arraybackslash}p{1.9cm}|}
+\caption{Ba cách chọn hướng trên vùng ví dụ với $d=0{,}5$}
+\label{tv2:tab:ketqua} \\
+\hline
+\textbf{Cách chọn hướng} & \textbf{Độ dài} & \textbf{Độ dài nối} & \textbf{Số lần quay} & \textbf{Phủ (\%)} & \textbf{Chồng lặp (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Ba cách chọn hướng trên vùng ví dụ với $d=0{,}5$ (tiếp theo)} \\
+\hline
+\textbf{Cách chọn hướng} & \textbf{Độ dài} & \textbf{Độ dài nối} & \textbf{Số lần quay} & \textbf{Phủ (\%)} & \textbf{Chồng lặp (\%)} \\
+\hline
+\endhead
+Mọi ô dùng $90^\circ$ & 202,68 & 33,15 & 89 & 99,40 & 0,17 \\
+\hline
+Hướng bề rộng nhỏ nhất của từng ô & 200,58 & 30,62 & 85 & 99,33 & 2,78 \\
+\hline
+Chọn trong mọi hướng & 203,72 & 34,50 & 87 & 99,34 & 0,85 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.85\textwidth]{figures/tv2_so_sanh_chien_luoc.png}
+\end{center}
+\caption{Đường bay của ba cách chọn hướng và những chỗ chưa được chụp khi mọi ô dùng $90^\circ$ (tô đen)}
+\label{tv2:fig:sosanh}
+\end{figure}
+
+Về độ dài, ba cách gần như ngang nhau, chênh nhau nhiều nhất khoảng 1,6\,\%, do ở bảy trong chín ô, $90^\circ$ đã là hướng có ít lượt nhất trong các hướng dùng được. Cách thứ hai chỉ khác cách thứ nhất ở ô 5 (3 lượt thay vì 4) và ô 6 (7 lượt thay vì 8). Bớt hai lượt thì bớt 4 lần quay, khớp với mục~\ref{tv2:sec:khaosat}. Tuy nhiên, các lượt ở hai ô này chạy xiên nên dải ảnh tràn sang ô bên cạnh, làm cho độ chồng lặp của cách thứ hai cao nhất.
+
+Cách thứ ba có đủ mọi mẫu của hai cách kia nhưng đường bay lại dài nhất. Nguyên nhân là thuật toán tham lam chỉ nhìn một bước: nó lấy mẫu rẻ nhất lúc đó, dù đường nối phía sau có thể dài hơn. Chính vì thế, ta cần bộ giải GTSP để xét cả chu trình.
+
+Về độ phủ, cả ba cách đạt từ 99,33\,\% tới 99,40\,\%. Với cách thứ nhất, phần sót có diện tích 0,452, trong đó một dải hẹp dọc biên trái đã chiếm 0,346 do biên này chỉ lệch khoảng $4^\circ$ so với lượt quét. Tuy nhiên, chỉ một ví dụ thì chưa đủ để xếp hạng ba cách cho mọi vùng quét.

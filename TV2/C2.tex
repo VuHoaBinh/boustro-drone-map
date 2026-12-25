@@ -1,0 +1,12 @@
+\section{Hướng quét, khoảng cách lượt quét và số lần quay}
+\label{tv2:sec:khaosat}
+
+Để bay phủ một ô, ta có thể bay zig-zag (back-and-forth): bay thẳng hết ô, dịch sang bên một đoạn, rồi bay ngược lại~\cite{galceran}. Mỗi đoạn bay thẳng gọi là một lượt quét (pass). Có ba yếu tố quyết định đến đường bay.
+
+Khoảng cách lượt quét (sweep spacing), ký hiệu $d$, do camera quyết định. Camera chụp thẳng xuống từ độ cao $z$ với trường nhìn (Field Of View -- FOV). Dải đất nó thấy rộng $W = 2z\tan(\mathrm{FOV}/2)$. Muốn ghép được ảnh, dải của hai lượt cạnh nhau phải chồng lên nhau một tỉ lệ $s$, nên $d = W(1-s)$. Ví dụ $z=50$\,m, $\mathrm{FOV}=84^\circ$, $s=70\,\%$ cho $W\approx 90$\,m và $d\approx 27$\,m.
+
+Để thực hiện mỗi lần quay, drone phải giảm tốc, đổi hướng rồi tăng tốc lại. Việc này thực hiện càng nhiều thì càng tốn thời gian và pin. Chính vì thế, số lần quay được coi là chi phí chính cần giảm~\cite{huang}.
+
+Hướng quét (sweep direction), ký hiệu $\theta$, là hướng của các lượt quét. Hướng này ảnh hưởng tới số lần quay nhiều hơn tới tổng độ dài các lượt do hai nguyên nhân. Thứ nhất, tổng độ dài các lượt xấp xỉ (diện tích ô)$/d$ khi ô rộng hơn $d$ nhiều lần. Con số này gần như không đổi theo hướng. Thứ hai, một ô có $k$ lượt thì có $k-1$ lần quay đầu. Mỗi lần quay đầu thường gồm hai lần đổi hướng: rẽ sang bên, rồi rẽ vào lượt mới. Vậy có khoảng $2(k-1)$ lần quay. Do đó ta chọn hướng có ít lượt quét nhất. Đây là một lập luận gần đúng, không phải định lý do bỏ qua các lần quay trên đường nối giữa các ô và độ dài các đoạn chuyển lượt.
+
+Các ô khác nhau có thể hợp với các hướng khác nhau. Khi đó chọn hướng cho từng ô và chọn thứ tự thăm ô ảnh hưởng lẫn nhau.

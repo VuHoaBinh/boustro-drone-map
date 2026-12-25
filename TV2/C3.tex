@@ -1,0 +1,180 @@
+\section{Thuật toán}
+\label{tv2:sec:thuattoan}
+
+\subsection{Bề rộng nhỏ nhất và thước cặp xoay}
+\label{tv2:sec:huong}
+
+Đường tựa (supporting line) của một hình là đường thẳng chạm hình sao cho cả hình nằm về một phía. Bề rộng (width) của hình ứng với hướng $\theta$ là khoảng cách giữa hai đường tựa song song với $\theta$, tức là đo vuông góc với lượt quét. Đó chính là chiều cao $H$ của hình sau khi xoay cho lượt quét nằm ngang.
+
+Mỗi lượt phủ một dải rộng $d$, nên cần ít nhất $H/d$ dải để phủ hết chiều cao $H$. Nếu mỗi đường thẳng song song với $\theta$ chỉ cắt hình thành một đoạn, mỗi dải ứng với đúng một lượt. Khi đó số lượt ít nhất là
+\begin{equation}\label{tv2:eq:soluot}
+  k = \lceil H/d \rceil .
+\end{equation}
+Hình lồi luôn thoả điều kiện này. Vì vậy với hình lồi, hướng có bề rộng nhỏ nhất cũng là hướng có ít lượt quét nhất. Với hình không lồi, một đường thẳng có thể bị cắt thành nhiều đoạn và số lượt có thể lớn hơn $\lceil H/d\rceil$.
+
+Bao lồi (convex hull) của một hình là đa giác lồi nhỏ nhất chứa hình đó. Đường tựa chỉ chạm vào bao lồi, nên bề rộng của hình bằng bề rộng của bao lồi. Ta tính bao lồi bằng thuật toán chuỗi đơn điệu của Andrew~\cite[ch.~1]{deberg}. Mục~\ref{tv2:sec:canh} chứng minh rằng bề rộng nhỏ nhất luôn đạt được khi một đường tựa nằm dọc theo một cạnh của bao lồi, nên chỉ cần thử $m$ cạnh.
+
+Với mỗi cạnh, ta cần đỉnh xa cạnh đó nhất, gọi là đỉnh đối cực (antipodal vertex) của cạnh. Nếu bao lồi có một cạnh song song nằm đối diện thì có hai đỉnh xa bằng nhau; lấy đỉnh nào cũng được vì khoảng cách như nhau. Thước cặp xoay (rotating calipers)~\cite{toussaint} tìm các đỉnh này bằng cách tưởng tượng hai đường tựa song song như hai càng của thước cặp, kẹp lấy hình và xoay dần quanh nó (Thuật toán~\ref{tv2:alg:calipers}).
+
+\begin{algorithm}[!htb]
+\caption{Bề rộng nhỏ nhất bằng thước cặp xoay}\label{tv2:alg:calipers}
+\KwIn{các đỉnh bao lồi $P_0,\dots,P_{m-1}$ ngược chiều kim đồng hồ, $m \ge 3$, không có ba đỉnh thẳng hàng}
+\KwOut{bề rộng nhỏ nhất $w^*$ và hướng quét $\theta^*$}
+$j \gets 1$, $w^* \gets \infty$\;
+\For{$i = 0, 1, \dots, m-1$}{
+  $e \gets$ đường thẳng qua $P_i$ và $P_{i+1}$ \tcp*{$P_m = P_0$}
+  \While{$\dist(P_{j+1}, e) > \dist(P_j, e)$}{
+    $j \gets j+1$ \tcp*{đi tiếp tới khi hết xa dần}
+  }
+  \If{$\dist(P_j, e) < w^*$}{
+    $w^* \gets \dist(P_j, e)$, $\theta^* \gets$ góc của $e$\;
+  }
+}
+\Return{$w^*, \theta^*$}\;
+\end{algorithm}
+
+Khi đi dọc bao lồi từ cạnh $e$, khoảng cách tới $e$ tăng dần tới lớn nhất rồi giảm dần do hình lồi. Chính vì thế, vòng lặp trong dừng đúng ở đỉnh đối cực. Thuật toán thử hết mọi cạnh, nên giá trị nhỏ nhất tìm được cũng là bề rộng nhỏ nhất.
+
+Hình~\ref{tv2:fig:calipers} áp dụng thuật toán cho cả vùng bay ví dụ. Hướng $2{,}86^\circ$ có bề rộng nhỏ nhất là 8,24 nên cần $\lceil 8{,}24/0{,}5\rceil = 17$ lượt, còn hướng $90^\circ$ có bề rộng 12 nên cần 24 lượt. Để kiểm tra, ta thử lần lượt 3600 hướng cách nhau $0{,}05^\circ$; chỗ thấp nhất ở $2{,}85^\circ$, khớp với thước cặp xoay. Các con số này bỏ qua vật cản và các chỗ lõm, nên chỉ dùng để so sánh hai hướng. Khi lập đường bay, thuật toán được áp dụng cho từng ô.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/tv2_calipers.png}
+\end{center}
+\caption{Hai đường tựa ở vị trí hẹp nhất của vùng ví dụ (trái) và bề rộng theo hướng quét (phải)}
+\label{tv2:fig:calipers}
+\end{figure}
+
+\subsection{Đường zig-zag trong ô}
+\label{tv2:sec:zigzag}
+
+Ta gọi ô là đơn điệu (monotone) ứng với hướng quét $\theta$ nếu mọi đường thẳng song song với $\theta$ cắt ô thành nhiều nhất một đoạn. Sách hình học gọi đa giác như vậy là đơn điệu theo phương vuông góc với $\theta$, và hai cách nói chỉ cùng một điều. Nếu một lượt quét bị cắt thành nhiều đoạn, drone phải bay ra ngoài ô giữa lượt, nên ta bỏ hướng đó.
+
+Các hướng được thử là hướng các cạnh bao lồi của ô, cộng thêm $90^\circ$. Hướng $90^\circ$ luôn dùng được, vì phép phân rã cắt vùng bay bằng các đường thẳng đứng và mỗi đường đứng chỉ gặp một ô trong một đoạn. Vậy ô nào cũng có ít nhất một hướng.
+
+Với mỗi hướng, ta xoay ô để lượt quét nằm ngang, chia chiều cao $H$ thành $k$ dải bằng nhau và đặt một lượt ở giữa mỗi dải. Sau đó nối các lượt theo chiều xen kẽ (Thuật toán~\ref{tv2:alg:zigzag}). Kết quả gọi là một mẫu quét (sweep pattern), gồm hướng quét, dãy điểm bay, điểm vào, điểm ra và độ dài. Mỗi hướng cho 4 mẫu, vì có thể bắt đầu từ lượt đầu hoặc lượt cuối, và từ đầu trái hoặc đầu phải. Hình~\ref{tv2:fig:zigzag} vẽ năm mẫu quét của ô 3. Mẫu A, B, C, D cùng hướng $90^\circ$, cùng có 3 lượt và dài 25,4; chúng chỉ khác điểm vào và điểm ra. Khung cuối quét theo hướng $2{,}9^\circ$; do ô này cao và hẹp nên cần tới 17 lượt và dài 33,3.
+
+\begin{algorithm}[!htb]
+\caption{Sinh các mẫu quét của một ô}\label{tv2:alg:zigzag}
+\KwIn{ô $C$, khoảng cách lượt quét $d$}
+\KwOut{danh sách mẫu quét của $C$}
+\For{mỗi hướng $\theta \in \{\text{hướng các cạnh bao lồi của } C\} \cup \{90^\circ\}$}{
+  $R \gets$ ô $C$ xoay góc $-\theta$ \tcp*{lượt quét thành nằm ngang}
+  $H \gets y_{\max}(R) - y_{\min}(R)$, $k \gets \lceil H/d \rceil$\;
+  \For{$i = 0, 1, \dots, k-1$}{
+    $S_i \gets$ giao của $R$ với đường ngang $y = y_{\min}(R) + (i+\tfrac12)\,H/k$\;
+  }
+  \If{có $S_i$ gồm nhiều hơn một đoạn}{
+    bỏ hướng $\theta$, chuyển sang hướng tiếp theo\;
+  }
+  \For{mỗi cách trong 4 cách chọn (lượt bắt đầu, đầu bắt đầu)}{
+    bay các lượt lần lượt, chiều xen kẽ nhau, rồi xoay kết quả lại góc $\theta$\;
+    nối cuối lượt trước với đầu lượt sau bằng đường ngắn nhất $\mathrm{SP}$ và lưu mẫu\;
+  }
+}
+\end{algorithm}
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.8\textwidth]{figures/tv2_zigzag_huong.png}
+\end{center}
+\caption{Năm mẫu quét của ô 3 theo hai hướng $90^\circ$ và $2{,}9^\circ$}
+\label{tv2:fig:zigzag}
+\end{figure}
+
+Các mẫu quét sinh ra phủ hết chiều cao của ô do hai lượt kề nhau cách nhau $H/k \le d$, còn lượt đầu và lượt cuối cách biên $H/(2k) \le d/2$. Ở hai đầu lượt, dải ảnh nhô thêm $d/2$. Việc phủ sót chỉ có thể xảy ra ở sát cạnh biên xiên, khi cạnh này tạo với lượt quét một góc nhỏ hơn $45^\circ$. Khi đó, trong nửa bề rộng dải, biên lùi ra xa hơn $d/2$.
+
+Đoạn ngắn nối hai lượt liên tiếp, gọi là đoạn chuyển lượt, thường là đường thẳng. Nếu ô không lồi, đường thẳng này có thể cắt qua vật cản. Khi đó ta thay nó bằng đường ngắn nhất đi vòng, tính theo cách ở mục~\ref{tv2:sec:noi}. Phần dài thêm được cộng vào độ dài của mẫu, nên cũng có trong chi phí. Trên ví dụ, 9 ô cho $N=100$ mẫu quét; 8 mẫu trong số đó, ở các ô 1, 2 và 7, phải bay vòng như vậy.
+
+\subsection{Đường nối tránh vật cản}
+\label{tv2:sec:noi}
+
+Đường ngắn nhất tránh vật cản là một đường gấp khúc. Nó chỉ đổi hướng tại đỉnh của vật cản hoặc tại đỉnh lõm của biên ngoài: ở mọi chỗ khác, ta luôn cắt được góc cho đường ngắn hơn. Vì vậy chỉ cần xét các đường đi qua đỉnh của vùng bay~\cite[ch.~15]{deberg}.
+
+Đồ thị tầm nhìn (visibility graph) ghi lại các đoạn bay thẳng được. Mỗi đỉnh của vùng bay là một đỉnh đồ thị, và hai đỉnh được nối nếu chúng nhìn thấy nhau, tức là đoạn thẳng giữa chúng nằm trọn trong vùng bay. Trên đồ thị này, thuật toán Floyd--Warshall tính sẵn bảng $D[p,q]$, độ dài đường ngắn nhất giữa mọi cặp đỉnh $p, q$. Đường ngắn nhất từ điểm $a$ tới điểm $b$ là đoạn thẳng nếu $a$ thấy $b$; nếu không thì
+\begin{equation}\label{tv2:eq:sp}
+  \mathrm{SP}(a,b) = \min_{p,\,q}\ \bigl(|ap| + D[p,q] + |qb|\bigr),
+  \qquad p \text{ là đỉnh thấy } a,\ q \text{ là đỉnh thấy } b .
+\end{equation}
+
+Hình~\ref{tv2:fig:visibility} minh hoạ hai trường hợp phải đi vòng. Ở khung trái, đường thẳng từ $a$ tới $b$ dài 5,08 nhưng cắt vật cản, còn đường ngắn nhất tránh vật cản dài 5,49 và rẽ tại một đỉnh. Khung phải phóng to ô 1, trong đó đoạn chuyển lượt bay thẳng (chấm cam) cắt góc vật cản nên được thay bằng đường vòng qua góc đó (xanh).
+
+\begin{figure}[!htb]
+\begin{center}
+% Một file ảnh có hai khung chồng dọc: cắt ra để đặt cạnh nhau. Ảnh đổi kích thước thì phải chỉnh lại trim.
+\includegraphics[width=0.44\textwidth,trim=0 250 0 0,clip]{figures/tv2_visibility.png}\hfill
+\includegraphics[width=0.44\textwidth,trim=0 0 0 303,clip]{figures/tv2_visibility.png}
+\end{center}
+\caption{Đồ thị tầm nhìn cùng đường nối tránh vật cản (trái) và đoạn chuyển lượt đi vòng ở ô 1 (phải)}
+\label{tv2:fig:visibility}
+\end{figure}
+
+\subsection{Ma trận chi phí}
+\label{tv2:sec:matran}
+
+Ta cần chọn cho mỗi ô đúng một mẫu quét và chọn thứ tự thăm ô sao cho tổng độ dài nhỏ nhất. Đây là bài toán người bán hàng tổng quát (Generalized Travelling Salesman Problem -- GTSP), trong đó các điểm được chia thành cụm (cluster), và cần chu trình ngắn nhất qua đúng một điểm của mỗi cụm. Ở đây mỗi điểm là một mẫu quét, mỗi cụm là các mẫu của cùng một ô. Nhà là cụm số 0, chỉ có một mẫu với độ dài 0.
+
+Ma trận chi phí (cost matrix) $C$ là đầu vào của bộ giải GTSP. Với hai mẫu $u, v$ thuộc hai ô khác nhau,
+\[
+  C[u,v] = \mathrm{SP}\bigl(\text{điểm ra của } u,\ \text{điểm vào của } v\bigr) + \text{độ dài của } v .
+\]
+Hai mẫu cùng cụm có $C[u,v]=\infty$ để không bao giờ được đi liền nhau. Mỗi mẫu được cộng độ dài đúng một lần, lúc bay tới nó. Vì vậy tổng chi phí của một chu trình đúng bằng độ dài đường bay. Nói chung $C[u,v]\ne C[v,u]$. Cách lập này giống~\cite{bahnemann}, chỉ khác là họ đo bằng thời gian bay còn ta đo bằng độ dài.
+
+Với mỗi cặp mẫu mà thử mọi cặp đỉnh $(p,q)$ thì rất chậm. Thuật toán~\ref{tv2:alg:cost} tách làm hai bước: tìm đường từ điểm ra của $u$ tới mọi đỉnh $q$, rồi dùng lại kết quả này cho mọi $v$.
+
+\begin{algorithm}[!htb]
+\caption{Ma trận chi phí GTSP}\label{tv2:alg:cost}
+\KwIn{các đỉnh $V$ của vùng bay, các mẫu quét của mọi ô, vị trí nhà (mẫu số 0)}
+\KwOut{ma trận chi phí $C$}
+dựng đồ thị tầm nhìn trên $V$, tính bảng $D$ bằng Floyd--Warshall\;
+\For{mỗi mẫu $u$}{
+  $a \gets$ điểm ra của $u$\;
+  \For{mỗi đỉnh $q \in V$}{
+    $T[q] \gets \min\,\{\,|ap| + D[p,q] : p \in V,\ p \text{ thấy } a\,\}$ \tcp*{từ $a$ tới $q$}
+  }
+  \For{mỗi mẫu $v$}{
+    $b \gets$ điểm vào của $v$\;
+    \uIf{$u, v$ cùng cụm}{$C[u,v] \gets \infty$\;}
+    \uElseIf{$a$ thấy $b$}{$C[u,v] \gets |ab| + \text{độ dài}(v)$\;}
+    \Else{$C[u,v] \gets \min\,\{\,T[q] + |qb| : q \in V,\ q \text{ thấy } b\,\} + \text{độ dài}(v)$\;}
+  }
+}
+\end{algorithm}
+
+Nếu $a$ không thấy $b$, đường ngắn nhất phải rẽ ít nhất một lần. Gọi $p$ là đỉnh rẽ đầu tiên và $q$ là đỉnh rẽ cuối cùng (có thể $p=q$). Đoạn đầu $ap$ và đoạn cuối $qb$ là đường thẳng, còn phần ở giữa là đường ngắn nhất từ $p$ tới $q$ đã có trong $D$. Chính vì thế, ta có thể lấy nhỏ nhất theo $p$ trước rồi theo $q$ sau, kết quả vẫn giống như khi thử mọi cặp $(p,q)$. Trên ví dụ, ma trận có cỡ $101\times 101$ (nhà và 100 mẫu quét), chia thành 10 cụm. Việc tạo mẫu quét và tính ma trận mất dưới 0,5 giây trên máy của nhóm.
+
+\subsection{Các chỉ số đo}
+\label{tv2:sec:chiso}
+
+Dải ảnh của một lượt quét là hình chữ nhật rộng $d$, nhô thêm $d/2$ ở hai đầu lượt, và chỉ tính phần nằm trong vùng bay. Phần hợp của các dải là phần được chụp ít nhất một lần. Từ đó ta có các chỉ số ở Bảng~\ref{tv2:tab:chiso}. Dải ảnh ở đây rộng $d$, không phải $W$, vì vậy độ chồng lặp không gồm phần $s$ cố ý để ghép ảnh.
+
+\needspace{219pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{4.4cm}|L|}
+\caption{Các chỉ số đánh giá đường bay}
+\label{tv2:tab:chiso} \\
+\hline
+\textbf{Chỉ số} & \textbf{Cách tính} \\
+\hline
+\endfirsthead
+\caption[]{Các chỉ số đánh giá đường bay (tiếp theo)} \\
+\hline
+\textbf{Chỉ số} & \textbf{Cách tính} \\
+\hline
+\endhead
+Độ dài & tổng quãng đường, kể cả bay từ nhà ra và bay về nhà \\
+\hline
+Độ dài nối & phần bay giữa các ô, từ nhà ra và về nhà \\
+\hline
+Số lần quay & số điểm mà hướng bay đổi hơn $10^\circ$ \\
+\hline
+Độ phủ (coverage) & diện tích phần hợp của các dải ảnh / diện tích vùng bay \\
+\hline
+Độ chồng lặp (overlap) & (tổng diện tích các dải ảnh $-$ diện tích phần hợp) / diện tích vùng bay \\
+\hline
+Thời gian tính & thời gian máy tính lập đường bay \\
+\hline
+\end{xltabular}
+\endgroup

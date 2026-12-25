@@ -1,575 +1,310 @@
-% Phần báo cáo của TV2. Biên dịch bằng pdfLaTeX, chạy hai lần.
-% Hình trong figures/ và mọi con số lấy từ TV2_duong_quet.ipynb.
-% Khi ghép vào báo cáo nhóm: chép phần khai báo có ghi "TV2" và các \section bên dưới.
-% Mọi nhãn đều có tiền tố tv2: để không trùng với phần khác.
-\documentclass[11pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
-\usepackage[vietnamese]{babel}
-\usepackage[top=1.7cm,bottom=2cm,left=2cm,right=2cm,footskip=0.9cm]{geometry}
-\usepackage{amsmath,amssymb,amsthm}
-\usepackage{graphicx}
-\usepackage{booktabs,tabularx,array}
+% Báo cáo phần đường quét. Biên dịch: pdflatex -> biber -> pdflatex -> pdflatex (Overleaf tự làm đủ các bước này).
+% Nội dung nằm trong C1.tex ... C7.tex, tài liệu tham khảo trong references.bib, hình trong figures/, ảnh trang bìa trong Images/.
+\documentclass[a4paper]{article}
+\usepackage{setspace}
+\renewcommand{\baselinestretch}{1.3}
+\usepackage[T1]{fontenc} % T1 chỉ dùng cho tên riêng tiếng Đức
+\usepackage{vntex}
+
+\usepackage{a4wide,amssymb,epsfig,latexsym,array,hhline,fancyhdr}
+\usepackage[normalem]{ulem}
+\usepackage{pdflscape}
+\usepackage{rotating}
+\usepackage{chngcntr}
+\usepackage[makeroom]{cancel}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{multicol,longtable,amscd}
+\usepackage{diagbox}%Make diagonal lines in tables
 \usepackage{enumitem}
-\usepackage{caption}
-\usepackage{float}
-\usepackage{algorithm}
-\usepackage{algpseudocode}
-\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\usepackage{alltt}
+\usepackage[framemethod=tikz]{mdframed}% For highlighting paragraph backgrounds
+\usepackage{caption,subcaption}
+\usepackage{mathptmx}
+\usepackage{afterpage}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{references.bib}
+\renewcommand*{\bibfont}{\fontsize{13pt}{15pt}\selectfont}
+\usepackage{indentfirst}
+\usepackage{needspace}
 
-\setlist{itemsep=1pt,parsep=0pt,topsep=3pt}
-\captionsetup{font=small,labelfont=bf,skip=4pt}
-\setlength{\intextsep}{8pt plus 2pt minus 2pt}
-\makeatletter % khoảng cách nhỏ hơn trước \paragraph
-\renewcommand\paragraph{\@startsection{paragraph}{4}{\z@}{1.2ex plus .4ex minus .2ex}{-0.8em}{\normalfont\normalsize\bfseries}}
+\usepackage{lastpage}
+\usepackage[lined,boxed,commentsnumbered]{algorithm2e}
+\usepackage{color}
+\usepackage{tabu}
+\usepackage{graphicx}							% Standard graphics package
+\usepackage[export]{adjustbox}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{xltabular}
+\usepackage{tabularx, caption}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{graphics}
+\usepackage{geometry}
+\usepackage{tocloft}
+\usepackage{epsfig}
+\usepackage{tikz}
+\usetikzlibrary{arrows,snakes,backgrounds}
+\usepackage[unicode,hypertexnames=false]{hyperref}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true} 
+\usepackage{listings}
+
+\usepackage{eso-pic}
+
+% background
+
+ \newcommand\BackgroundPic{%
+ \put(2.5cm,0){%
+ \parbox[b][\paperheight]{\paperwidth}{%
+ \vfill
+\includegraphics[width=(\paperwidth-4cm), height=(\paperheight-3cm)]{Images/background.png}%
+\vfill
+}}
+}
+
+\usepackage{xcolor} 
+% custom color & style for listing
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{LightGray}{gray}{0.9}
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2,
+        language=C
+}
+\lstset{style=mystyle}
+\renewcommand{\lstlistingname}{Code}
+\usepackage[normalem]{ulem}
+
+\newtheorem{theorem}{{\bf Định lý}}
+\newtheorem{property}{{\bf Tính chất}}
+\newtheorem{proposition}{{\bf Mệnh đề}}
+\newtheorem{corollary}[proposition]{{\bf Hệ quả}}
+\newtheorem{lemma}[proposition]{{\bf Bổ đề}}
+\theoremstyle{definition}
+\newtheorem{exer}{Bài toán}
+
+\def\thesislayout{  % A4: 210 × 297
+    \geometry{
+        a4paper, % Chiều cao giấy
+        left=30mm,
+        top=30mm,
+        right=20mm,
+        bottom=25mm,
+    }
+}
+
+\thesislayout
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+\renewcommand{\arraystretch}{1}
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/hcmut.png}}
+   \end{picture}&
+ \renewcommand{\arraystretch}{0.5}
+	\begin{tabular}{l}
+		\textbf{\bf \ttfamily Trường Đại Học Bách khoa TP. Hồ Chí Minh}
+        \\ 
+		\textbf{\bf \ttfamily Khoa Khoa học \& Kỹ thuật Máy tính} \vspace{5pt}
+	\end{tabular} 	
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+	\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily Bài tập lớn -- Đường quét, đường nối và giới hạn pin}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\makeatletter
+\newcounter {subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}%
+                                     {-3.25ex\@plus -1ex \@minus -.2ex}%
+                                     {1.5ex \@plus .2ex}%
+                                     {\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
 \makeatother
-% ----- Khai báo của TV2 -----
-\newcolumntype{L}{>{\raggedright\arraybackslash}X}
-\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
-\newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
-\DeclareMathOperator{\dist}{dist}
-\newtheorem{menhde}{Mệnh đề}
-\floatname{algorithm}{Thuật toán}
-\algrenewcommand\algorithmicrequire{\textbf{Vào:}}
-\algrenewcommand\algorithmicensure{\textbf{Ra:}}
-\algrenewcommand\algorithmicfor{\textbf{với}}
-\algrenewcommand\algorithmicdo{\textbf{làm}}
-\algrenewcommand\algorithmicwhile{\textbf{chừng nào}}
-\algrenewcommand\algorithmicif{\textbf{nếu}}
-\algrenewcommand\algorithmicthen{\textbf{thì}}
-\algrenewcommand\algorithmicelse{\textbf{ngược lại}}
-\algrenewcommand\algorithmicreturn{\textbf{trả về}}
-\algtext*{EndFor}\algtext*{EndWhile}\algtext*{EndIf}
 
-\title{\vspace{-1.2cm}\textbf{Đường quét trong ô, đường nối giữa các ô\\ và giới hạn pin}}
-\author{Phần của TV2 -- Nhóm II, Chủ đề 5:\\
-Boustrophedon decomposition \& CCPP như bài toán GTSP}
-\date{\vspace{-0.8cm}}
+\everymath{\color{black}}%make in-line maths symbols blue to read/check easily
+
+\sloppy
+\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=5pt,aboveskip=5pt}
+%space remove between caption, figure, and text
+\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=0pt,aboveskip=0pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\thesislayout
+
+\usepackage{titlesec}
+
+% Tên tiếng Việt cho mục lục, bảng, hình
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình vẽ}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\counterwithin{table}{section}
+\counterwithin{figure}{section}
+
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
+\renewcommand{\cftaftertoctitle}{\hfill\null}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftaftertoctitleskip}{15pt} % Đặt khoảng cách trước tiêu đề mục lục
+
+\renewcommand{\cftloftitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
+\renewcommand{\cftafterloftitle}{\hfill}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftafterloftitleskip}{15pt} % Đặt khoảng cách trước tiêu đề danh sách hình ảnh
+
+\titleformat{\section}{\normalfont\fontsize{15pt}{18pt}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\fontsize{14pt}{17pt}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{13pt}{16pt}\selectfont\bfseries}{\thesubsubsection}{1em}{}
+
+% Cột bảng, tên riêng, ký hiệu
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}}
+\DeclareMathOperator{\dist}{dist}
+
+% Từ khóa tiếng Việt cho mã giả (algorithm2e)
+\SetAlgorithmName{Thuật toán}{Thuật toán}{Danh sách thuật toán}
+\SetAlFnt{\fontsize{11pt}{14pt}\selectfont}
+\SetAlCapFnt{\small}
+\SetAlCapNameSty{textit}
+\SetKwSty{textnormal}
+\SetArgSty{textnormal}
+\SetCommentSty{textnormal}
+\SetNlSty{textnormal}{}{}
+\SetAlCapSkip{4pt}
+\DontPrintSemicolon
+\LinesNumbered
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\SetKwFor{For}{với}{làm}{}
+\SetKwFor{While}{chừng nào}{làm}{}
+\SetKwIF{If}{ElseIf}{Else}{nếu}{thì}{ngược lại nếu}{ngược lại}{}
+\SetKw{Return}{trả về}
+
+% ----- Thông tin trang bìa: điền vào đây -----
+\newcommand{\tenmon}{[TÊN MÔN HỌC] ([MÃ MÔN])}
+\newcommand{\gvhd}{[Học hàm, học vị, họ tên]}
 
 \begin{document}
-\maketitle
+\AddToShipoutPicture*{\BackgroundPic}
 
-%=========================================================
-\section{Bài toán con và dữ liệu vào}\label{tv2:sec:baitoan}
+\begin{titlepage}
+\fontsize{15pt}{15pt}\selectfont
+\begin{center}
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\end{center}
 
-Drone phải bay phủ hết một vùng có vật cản. Ở bước trước, vùng này đã được chia thành các \textbf{ô}
-(\emph{cell}) không chứa vật cản, bằng phép phân rã boustrophedon~\cite{galceran}. Phần này trả lời
-bốn câu hỏi:
-\begin{enumerate}
-  \item Trong mỗi ô, nên bay theo hướng nào?
-  \item Đường bay trong ô đi qua những điểm nào?
-  \item Bay từ ô này sang ô khác thế nào để ngắn nhất mà không cắt vật cản?
-  \item Pin không đủ cho cả lộ trình thì chia lộ trình ra sao?
-\end{enumerate}
+\vspace{0.6cm}
 
-\noindent\textbf{Vào:} vùng bay (biên ngoài và các vật cản, đều là đa giác), danh sách ô, khoảng
-cách $d$ giữa hai lượt bay, và vị trí \textbf{nhà} (\emph{home}), nơi drone cất cánh và hạ cánh.
-
-\noindent\textbf{Ra:} với mỗi ô là một số cách bay phủ ô đó, gọi là \emph{mẫu quét}; cùng với một
-bảng chi phí để đi từ mẫu này sang mẫu khác. Bước sau dùng bảng này để chọn thứ tự thăm các ô.
-
-\paragraph{Ví dụ xuyên suốt.} Mọi hình và con số trong phần này dùng cùng một vùng bay
-(Hình~\ref{tv2:fig:dauvao}): biên ngoài có 11 đỉnh, bên trong có 2 vật cản với 4 và 3 đỉnh. Nhà ở
-điểm $(0{,}8;\ 1{,}2)$ và $d = 0{,}5$. Phép phân rã cho 9 ô. Tọa độ và độ dài không gắn với mét,
-nên ta gọi chung là \emph{đơn vị}. Bảng~\ref{tv2:tab:kyhieu} ghi các ký hiệu.
-
-\begin{figure}[!htb]
-\begin{minipage}[c]{0.5\textwidth}
-  \centering
-  \includegraphics[width=\textwidth]{figures/tv2_dau_vao.png}
-  \captionof{figure}{Vùng bay ví dụ: 2 vật cản, 9 ô và nhà.}
-  \label{tv2:fig:dauvao}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.47\textwidth}
-  \centering\small
-  \captionof{table}{Các ký hiệu dùng nhiều lần.}
-  \label{tv2:tab:kyhieu}
-  \begin{tabularx}{\textwidth}{@{}l L@{}}
-  \toprule
-  \textbf{Ký hiệu} & \textbf{Nghĩa}\\
-  \midrule
-  $\theta$ & hướng quét, là góc so với trục $x$\\
-  $d$ & khoảng cách lượt quét\\
-  $H$ & chiều cao ô, vuông góc với lượt quét\\
-  $k$ & số lượt quét của một ô\\
-  $N$ & tổng số mẫu quét của mọi ô\\
-  $n$ & số đỉnh vùng bay, kể cả vật cản\\
-  $m$ & số đỉnh của bao lồi\\
-  $h$ & số vật cản\\
-  \bottomrule
-  \end{tabularx}
-\end{minipage}
+\begin{figure}[h!]
+\begin{center}
+\includegraphics[width=5cm]{Images/hcmut.png}
+\end{center}
 \end{figure}
 
-%=========================================================
-\section{Khảo sát ngắn: hướng quét, khoảng cách và số lần quay}\label{tv2:sec:khaosat}
+\vspace{0.6cm}
 
-Cách bay phủ một ô thường gặp nhất là bay \textbf{zig-zag} (\emph{back-and-forth}): bay thẳng hết
-ô, dịch sang bên một đoạn, rồi bay ngược lại~\cite{galceran}. Mỗi đoạn bay thẳng gọi là
-một \tn{lượt quét}{pass}. Ba yếu tố sau quyết định đường bay.
-
-\paragraph{Khoảng cách lượt quét} (\emph{sweep spacing}), ký hiệu $d$, do camera quyết
-định. Camera chụp thẳng xuống từ độ cao $z$ với góc mở FOV (\emph{field of view}, trường nhìn). Dải
-đất nó thấy rộng $W = 2z\tan(\mathrm{FOV}/2)$. Muốn ghép được ảnh, dải của hai lượt cạnh nhau phải
-chồng lên nhau một tỉ lệ $s$, nên $d = W(1-s)$. Ví dụ $z=50$\,m, $\mathrm{FOV}=84^\circ$, $s=70\,\%$ cho $W\approx 90$\,m và $d\approx 27$\,m.
-
-\paragraph{Số lần quay.} Mỗi lần quay, drone phải giảm tốc, đổi hướng rồi tăng tốc lại. Càng quay
-nhiều thì càng tốn thời gian và pin. Huang~\cite{huang} vì thế coi số lần quay là
-chi phí chính cần giảm.
-
-\paragraph{Hướng quét} (\emph{sweep direction}), ký hiệu $\theta$, là hướng của các lượt quét. Hướng
-này ảnh hưởng tới số lần quay nhiều hơn tới tổng độ dài các lượt, vì hai lẽ:
-\begin{itemize}
-  \item Tổng độ dài các lượt xấp xỉ (diện tích ô)$/d$ khi ô rộng hơn $d$ nhiều lần. Con số này gần
-        như không đổi theo hướng.
-  \item Một ô có $k$ lượt thì có $k-1$ lần quay đầu. Mỗi lần quay đầu thường gồm hai lần đổi hướng:
-        rẽ sang bên, rồi rẽ vào lượt mới. Vậy có khoảng $2(k-1)$ lần quay.
-\end{itemize}
-Do đó ta chọn hướng có \emph{ít lượt quét nhất}. Đây là một lập luận gần đúng, không phải định lý:
-nó bỏ qua các lần quay trên đường nối giữa các ô và độ dài các đoạn chuyển lượt.
-
-Các ô khác nhau có thể hợp với các hướng khác nhau. Khi đó chọn hướng cho từng ô và chọn thứ tự thăm
-ô ảnh hưởng lẫn nhau. \Bah{} và cộng sự~\cite{bahnemann} giải hai việc này cùng lúc, và báo cáo chi
-phí giảm tới 14\,\% so với dùng một hướng cố định tốt nhất. Phần này lập dữ liệu theo cách của họ.
-
-%=========================================================
-\section{Thuật toán}\label{tv2:sec:thuattoan}
-
-\subsection{Hướng quét: bề rộng nhỏ nhất bằng thước cặp xoay}\label{tv2:sec:huong}
-
-\paragraph{Từ số lượt quét tới bề rộng.} \tn{Đường tựa}{supporting line} của một hình là đường thẳng
-chạm hình sao cho cả hình nằm về một phía. \tn{Bề rộng}{width} của hình ứng với hướng $\theta$ là
-khoảng cách giữa hai đường tựa song song với $\theta$, tức là đo \emph{vuông góc} với lượt quét. Đó
-chính là chiều cao $H$ của hình sau khi xoay cho lượt quét nằm ngang.
-
-Mỗi lượt phủ một dải rộng $d$, nên cần ít nhất $H/d$ dải để phủ hết chiều cao $H$. Nếu mỗi đường
-thẳng song song với $\theta$ chỉ cắt hình thành một đoạn, mỗi dải ứng với đúng một lượt. Khi đó số
-lượt ít nhất là
-\begin{equation}\label{tv2:eq:soluot}
-  k = \lceil H/d \rceil .
-\end{equation}
-Hình lồi luôn thoả điều kiện này. Vì vậy với hình lồi, \emph{hướng có bề rộng nhỏ nhất cũng là hướng
-có ít lượt quét nhất}. Với hình không lồi, một đường thẳng có thể bị cắt thành nhiều đoạn và số lượt
-có thể lớn hơn $\lceil H/d\rceil$.
-
-\paragraph{Ý tưởng.} \tn{Bao lồi}{convex hull} của một hình là đa giác lồi nhỏ nhất chứa hình đó.
-Đường tựa chỉ chạm vào bao lồi, nên bề rộng của hình bằng bề rộng của bao lồi. Ta tính bao lồi bằng
-thuật toán chuỗi đơn điệu của Andrew~\cite[ch.~1]{deberg}. Mục~\ref{tv2:sec:canh} chứng minh rằng bề rộng
-nhỏ nhất luôn đạt được khi một đường tựa nằm dọc theo một cạnh của bao lồi, nên chỉ cần thử $m$ cạnh.
-
-Với mỗi cạnh, ta cần đỉnh xa cạnh đó nhất, gọi là \tn{đỉnh đối cực}{antipodal vertex} của cạnh. Nếu
-bao lồi có một cạnh song song nằm đối diện thì có hai đỉnh xa bằng nhau; lấy đỉnh nào cũng được vì
-khoảng cách như nhau. \tn{Thước cặp xoay}{rotating calipers}~\cite{toussaint} tìm các đỉnh này bằng
-cách tưởng tượng hai đường tựa song song như hai càng của thước cặp, kẹp lấy hình và xoay dần quanh
-nó (Thuật toán~\ref{tv2:alg:calipers}).
-
-\begin{algorithm}[!htb]
-\caption{Bề rộng nhỏ nhất bằng thước cặp xoay}\label{tv2:alg:calipers}
-\begin{algorithmic}[1]
-\Require các đỉnh bao lồi $P_0,\dots,P_{m-1}$ ngược chiều kim đồng hồ, $m \ge 3$, không có ba đỉnh thẳng hàng
-\Ensure bề rộng nhỏ nhất $w^*$ và hướng quét $\theta^*$
-\State $j \gets 1$;\quad $w^* \gets \infty$
-\For{$i = 0, 1, \dots, m-1$}
-  \State $e \gets$ đường thẳng qua $P_i$ và $P_{i+1}$ \Comment{chỉ số tính theo vòng, $P_m = P_0$}
-  \While{$\dist(P_{j+1}, e) > \dist(P_j, e)$}
-    \State $j \gets j+1$ \Comment{đi tiếp tới khi hết xa dần}
-  \EndWhile
-  \If{$\dist(P_j, e) < w^*$}
-    \State $w^* \gets \dist(P_j, e)$;\quad $\theta^* \gets$ góc của $e$
-  \EndIf
-\EndFor
-\State \Return $w^*, \theta^*$
-\end{algorithmic}
-\end{algorithm}
-
-\noindent\textbf{Vì sao đúng.} Đi dọc bao lồi từ cạnh $e$, khoảng cách tới $e$ tăng dần tới lớn nhất
-rồi giảm dần, vì hình lồi. Do đó vòng lặp trong dừng đúng ở đỉnh đối cực. Mọi cạnh đều được thử, nên
-giá trị nhỏ nhất tìm được là bề rộng nhỏ nhất.
-
-\noindent\textbf{Trên ví dụ.} Hình~\ref{tv2:fig:calipers} áp dụng thuật toán cho cả vùng bay. Hướng $2{,}86^\circ$ cần
-$\lceil 8{,}24/0{,}5\rceil = 17$ lượt, còn hướng $90^\circ$ có bề rộng 12 nên cần 24 lượt. Hai con số này bỏ qua vật cản
-và các chỗ lõm, nên chỉ dùng để so sánh hai hướng. Khi lập đường bay, thuật toán được áp dụng cho từng ô.
-
-\begin{figure}[!htb]
-  \centering
-  \includegraphics[width=0.68\textwidth]{figures/tv2_calipers.png}
-  \caption{Trái: hai đường tựa ở vị trí hẹp nhất của vùng ví dụ, $w^*=8{,}24$ và $\theta^*=2{,}86^\circ$. Phải: bề
-  rộng khi thử lần lượt 3600 hướng, cách nhau $0{,}05^\circ$; chỗ thấp nhất ở $2{,}85^\circ$, khớp với thước cặp xoay.}
-  \label{tv2:fig:calipers}
-\end{figure}
-
-\subsection{Sinh đường zig-zag trong ô}\label{tv2:sec:zigzag}
-
-\paragraph{Hướng nào dùng được.} Ta gọi ô là \tn{đơn điệu}{monotone} ứng với hướng quét $\theta$ nếu
-mọi đường thẳng song song với $\theta$ cắt ô thành nhiều nhất một đoạn.\footnote{Sách hình học gọi đa
-giác như vậy là đơn điệu theo phương \emph{vuông góc} với $\theta$. Hai cách nói chỉ cùng một điều.}
-Nếu một lượt quét bị cắt thành nhiều đoạn, drone phải bay ra ngoài ô giữa lượt, nên ta bỏ hướng đó.
-
-Các hướng được thử là hướng các cạnh bao lồi của ô, cộng thêm $90^\circ$. Hướng $90^\circ$ luôn dùng
-được, vì phép phân rã cắt vùng bay bằng các đường thẳng đứng và mỗi đường đứng chỉ gặp một ô trong
-một đoạn. Vậy ô nào cũng có ít nhất một hướng.
-
-\paragraph{Ý tưởng.} Xoay ô để lượt quét nằm ngang, chia chiều cao $H$ thành $k$ dải bằng nhau và đặt
-một lượt ở giữa mỗi dải. Sau đó nối các lượt theo chiều xen kẽ. Kết quả gọi là một \tn{mẫu quét}{sweep
-pattern}, gồm hướng quét, dãy điểm bay, \emph{điểm vào}, \emph{điểm ra} và độ dài. Mỗi hướng cho 4 mẫu,
-vì có thể bắt đầu từ lượt đầu hoặc lượt cuối, và từ đầu trái hoặc đầu phải (Hình~\ref{tv2:fig:zigzag}).
-
-\begin{algorithm}[!htb]
-\caption{Sinh các mẫu quét của một ô}\label{tv2:alg:zigzag}
-\begin{algorithmic}[1]
-\Require ô $C$, khoảng cách lượt quét $d$
-\Ensure danh sách mẫu quét của $C$
-\For{mỗi hướng $\theta \in \{\text{hướng các cạnh bao lồi của } C\} \cup \{90^\circ\}$}
-  \State $R \gets$ ô $C$ xoay góc $-\theta$ \Comment{lượt quét thành nằm ngang}
-  \State $H \gets y_{\max}(R) - y_{\min}(R)$;\quad $k \gets \lceil H/d \rceil$
-  \For{$i = 0, 1, \dots, k-1$}
-    \State $S_i \gets$ giao của $R$ với đường ngang $y = y_{\min}(R) + (i+\tfrac12)\,H/k$
-  \EndFor
-  \If{có $S_i$ gồm nhiều hơn một đoạn}
-    \State bỏ hướng $\theta$, chuyển sang hướng tiếp theo
-  \EndIf
-  \For{mỗi cách trong 4 cách chọn (lượt bắt đầu, đầu bắt đầu)}
-    \State bay các lượt lần lượt, chiều xen kẽ nhau; xoay kết quả lại góc $\theta$
-    \State nối cuối lượt trước với đầu lượt sau bằng $\Call{SP}{}$ (mục~\ref{tv2:sec:noi}); lưu mẫu
-  \EndFor
-\EndFor
-\end{algorithmic}
-\end{algorithm}
-
-\noindent\textbf{Vì sao phủ được ô.} Hai lượt kề nhau cách nhau $H/k \le d$. Lượt đầu và lượt cuối cách
-biên $H/(2k) \le d/2$. Do đó các dải rộng $d$ phủ hết chiều cao của ô, không để hở giữa hai lượt. Ở hai
-đầu lượt, dải ảnh nhô thêm $d/2$. Chỗ sót chỉ có thể nằm sát cạnh biên xiên, tạo với lượt quét góc nhỏ
-hơn $45^\circ$: khi đó trong nửa bề rộng dải, biên lùi ra xa hơn $d/2$.
-
-\noindent\textbf{Đoạn chuyển lượt.} Đoạn ngắn nối hai lượt liên tiếp thường là đường thẳng. Nếu ô không
-lồi, đường thẳng này có thể cắt qua vật cản. Khi đó ta thay nó bằng đường ngắn nhất đi vòng, tính bằng
-hàm SP ở mục sau. Phần dài thêm được cộng vào độ dài của mẫu, nên cũng có trong chi phí. Trên ví dụ, 9 ô cho
-$N=100$ mẫu quét; 8 mẫu trong số đó, ở các ô 1, 2 và 7, phải bay vòng như vậy (Hình~\ref{tv2:fig:visibility}, phải).
-
-\begin{figure}[!htb]
-\begin{minipage}[c]{0.54\textwidth}
-  \includegraphics[width=\textwidth]{figures/tv2_zigzag_huong.png}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.42\textwidth}
-  \caption{Năm mẫu quét của ô 3. Mẫu A, B, C, D cùng hướng $90^\circ$, cùng có 3 lượt và dài 25,4; chúng chỉ khác
-  điểm vào và điểm ra. Khung cuối quét theo hướng $2{,}9^\circ$: ô này cao và hẹp nên cần tới 17 lượt và dài 33,3.}
-  \label{tv2:fig:zigzag}
-\end{minipage}
-\end{figure}
-
-\subsection{Đường nối tránh vật cản và ma trận chi phí}\label{tv2:sec:noi}
-
-\paragraph{Đường ngắn nhất có dạng nào.} Đường ngắn nhất tránh vật cản là một đường gấp khúc. Nó chỉ
-đổi hướng tại đỉnh của vật cản hoặc tại đỉnh lõm của biên ngoài: ở mọi chỗ khác, ta luôn cắt được góc
-cho đường ngắn hơn. Vì vậy chỉ cần xét các đường đi qua đỉnh của vùng bay~\cite[ch.~15]{deberg}.
-
-\tn{Đồ thị tầm nhìn}{visibility graph} ghi lại các đoạn bay thẳng được: mỗi đỉnh của vùng bay là một
-đỉnh đồ thị (Hình~\ref{tv2:fig:visibility}), và hai đỉnh được nối nếu chúng \emph{nhìn thấy nhau}, tức là đoạn thẳng giữa chúng nằm trọn
-trong vùng bay. Trên đồ thị này, thuật toán Floyd--Warshall tính sẵn bảng $D[p,q]$, độ dài đường ngắn
-nhất giữa mọi cặp đỉnh $p, q$. Đường ngắn nhất từ điểm $a$ tới điểm $b$ là đoạn thẳng nếu $a$ thấy $b$;
-nếu không thì
-\begin{equation}\label{tv2:eq:sp}
-  \mathrm{SP}(a,b) = \min_{p,\,q}\ \bigl(|ap| + D[p,q] + |qb|\bigr),
-  \qquad p \text{ là đỉnh thấy } a,\ q \text{ là đỉnh thấy } b .
-\end{equation}
-
-\begin{figure}[!htb]
-  \centering
-  % Một file ảnh có hai khung chồng dọc: cắt ra để đặt cạnh nhau. Ảnh đổi kích thước thì phải chỉnh lại trim.
-  \includegraphics[width=0.36\textwidth,trim=0 250 0 0,clip]{figures/tv2_visibility.png}\hspace{0.08\textwidth}
-  \includegraphics[width=0.36\textwidth,trim=0 0 0 303,clip]{figures/tv2_visibility.png}
-  \caption{Trái: đồ thị tầm nhìn (đường xám). Đường thẳng từ $a$ tới $b$ dài 5,08 nhưng cắt vật cản. Đường ngắn
-  nhất tránh vật cản dài 5,49 và rẽ tại một đỉnh. Phải: phóng to ô 1. Đoạn chuyển lượt bay thẳng (chấm cam) cắt góc
-  vật cản, nên được thay bằng đường vòng qua góc đó (xanh).}
-  \label{tv2:fig:visibility}
-\end{figure}
-
-\paragraph{Bài toán GTSP.} Chọn cho mỗi ô đúng một mẫu quét và chọn thứ tự thăm ô sao cho tổng độ dài
-nhỏ nhất: đây là \tn{bài toán người bán hàng tổng quát}{generalized travelling salesman problem, GTSP}.
-Trong GTSP, các điểm được chia thành \tn{cụm}{cluster}, và cần chu trình ngắn nhất qua đúng một điểm của
-mỗi cụm. Ở đây mỗi điểm là một mẫu quét, mỗi cụm là các mẫu của cùng một ô. Nhà là cụm số 0, chỉ có một
-mẫu với độ dài 0.
-
-\tn{Ma trận chi phí}{cost matrix} $C$ là đầu vào của bộ giải GTSP. Với hai mẫu $u, v$ thuộc hai ô khác nhau,
-\[
-  C[u,v] = \mathrm{SP}\bigl(\text{điểm ra của } u,\ \text{điểm vào của } v\bigr) + \text{độ dài của } v .
-\]
-Hai mẫu cùng cụm có $C[u,v]=\infty$ để không bao giờ được đi liền nhau. Mỗi mẫu được cộng độ dài đúng một
-lần, lúc bay tới nó. Vì vậy tổng chi phí của một chu trình đúng bằng độ dài đường bay. Nói chung
-$C[u,v]\ne C[v,u]$. Cách lập này giống~\cite{bahnemann}, chỉ khác là họ đo bằng thời gian bay còn ta đo
-bằng độ dài.
-
-\paragraph{Tính nhanh hơn.} Với mỗi cặp mẫu mà thử mọi cặp đỉnh $(p,q)$ thì rất chậm. Thuật toán~\ref{tv2:alg:cost} tách làm hai
-bước: tìm đường từ điểm ra của $u$ tới \emph{mọi} đỉnh $q$, rồi dùng lại kết quả này cho mọi $v$.
-
-\begin{algorithm}[!htb]
-\caption{Ma trận chi phí GTSP}\label{tv2:alg:cost}
-\begin{algorithmic}[1]
-\Require các đỉnh $V$ của vùng bay, các mẫu quét của mọi ô, vị trí nhà (mẫu số 0)
-\Ensure ma trận chi phí $C$
-\State dựng đồ thị tầm nhìn trên $V$; tính bảng $D$ bằng Floyd--Warshall
-\For{mỗi mẫu $u$}
-  \State $a \gets$ điểm ra của $u$
-  \For{mỗi đỉnh $q \in V$}
-    \State $T[q] \gets \min\,\{\,|ap| + D[p,q] : p \in V,\ p \text{ thấy } a\,\}$ \Comment{từ $a$ tới $q$}
-  \EndFor
-  \For{mỗi mẫu $v$}
-    \State $b \gets$ điểm vào của $v$
-    \If{$u, v$ cùng cụm} $C[u,v] \gets \infty$
-    \ElsIf{$a$ thấy $b$} $C[u,v] \gets |ab| + \text{độ dài}(v)$
-    \Else{} $C[u,v] \gets \min\,\{\,T[q] + |qb| : q \in V,\ q \text{ thấy } b\,\} + \text{độ dài}(v)$
-    \EndIf
-  \EndFor
-\EndFor
-\end{algorithmic}
-\end{algorithm}
-
-\noindent\textbf{Vì sao đúng.} Nếu $a$ không thấy $b$, đường ngắn nhất phải rẽ ít nhất một lần. Gọi $p$ là
-đỉnh rẽ đầu tiên và $q$ là đỉnh rẽ cuối cùng (có thể $p=q$). Đoạn đầu $ap$ và đoạn cuối $qb$ là đường
-thẳng; phần ở giữa là đường ngắn nhất từ $p$ tới $q$, đã có trong $D$. Lấy nhỏ nhất theo $p$ trước rồi theo
-$q$ sau cho cùng kết quả với lấy theo cả cặp. Trên ví dụ, ma trận có cỡ
-$101\times 101$ (nhà và 100 mẫu quét), chia thành 10 cụm. Toàn bộ việc tạo mẫu quét và tính ma trận mất dưới 0,5 giây
-trên máy của nhóm.
-
-\subsection{Các chỉ số đo}\label{tv2:sec:chiso}
-
-Dải ảnh của một lượt quét là hình chữ nhật rộng $d$, nhô thêm $d/2$ ở hai đầu lượt. Chỉ tính phần nằm trong vùng bay. Bảng~\ref{tv2:tab:chiso} ghi các chỉ số.
-
-\begin{table}[!htb]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}p{3.6cm} L@{}}
-\toprule
-\textbf{Chỉ số} & \textbf{Cách tính}\\
-\midrule
-Độ dài & tổng quãng đường, kể cả bay từ nhà ra và bay về nhà\\
-Độ dài nối & phần bay giữa các ô, từ nhà ra và về nhà\\
-Số lần quay & số điểm mà hướng bay đổi hơn $10^\circ$\\
-Độ phủ (\emph{coverage}) & diện tích phần hợp của các dải ảnh / diện tích vùng bay\\
-Độ chồng lặp (\emph{overlap}) & (tổng diện tích các dải ảnh $-$ diện tích phần hợp) / diện tích vùng bay\\
-Thời gian tính & thời gian máy tính lập đường bay\\
-\bottomrule
-\end{tabularx}
-\caption{Các chỉ số đánh giá đường bay. Phần hợp là phần được chụp ít nhất một lần.}
-\label{tv2:tab:chiso}
-\end{table}
-
-\noindent Dải ảnh ở đây rộng $d$, không phải $W$. Vì vậy độ chồng lặp không gồm phần $s$ cố ý để ghép ảnh. 
-
-%=========================================================
-\section{Phân tích độ phức tạp phần hình học}\label{tv2:sec:phantich}
-
-\subsection{Vì sao chỉ cần thử các cạnh của bao lồi}\label{tv2:sec:canh}
-
-\begin{menhde}\label{tv2:md:canh}
-Bề rộng nhỏ nhất của một đa giác lồi đạt được khi một trong hai đường tựa chứa một cạnh của đa giác.
-\end{menhde}
-\begin{proof}
-Xoay dần hai đường tựa quanh đa giác. Gọi $\varphi$ là góc của vectơ đơn vị $\mathbf{n}(\varphi)$ vuông góc
-với hai đường tựa. Xét một khoảng góc trong đó mỗi đường tựa chỉ chạm một đỉnh, và hai đỉnh chạm $p, q$
-không đổi. Trong khoảng này bề rộng là
-\[
-  w(\varphi) = (p-q)\cdot \mathbf{n}(\varphi) = |p-q|\cos(\varphi-\varphi_0),
-\]
-với $\varphi_0$ là góc của vectơ $p-q$. Vì $w>0$ nên $w'' = -w < 0$. Đồ thị của $w$ do đó cong xuống như một
-mái vòm (hàm \emph{lõm}, tiếng Anh là \emph{concave}). Hàm như vậy đạt giá trị nhỏ nhất trên một khoảng ở
-đầu mút của khoảng. Tại đầu mút, một đỉnh chạm sắp đổi sang đỉnh kế tiếp, tức là đường tựa đang chạm cả hai
-đỉnh và nằm dọc theo cạnh nối chúng. Chỉ có hữu hạn khoảng góc, nên giá trị nhỏ nhất chung cũng nằm ở một
-đầu mút như vậy.
-\end{proof}
-
-\subsection{Vì sao thước cặp xoay chạy trong \texorpdfstring{$O(m)$}{O(m)}}
-Khi chuyển sang cạnh kế tiếp, hướng của cạnh xoay ngược chiều kim đồng hồ, nên đỉnh đối cực cũng chỉ đi tới,
-không lùi. Con trỏ $j$ vì vậy không bao giờ giảm. Nó bắt đầu từ 1. Ở cạnh cuối ($i=m-1$), nó không vượt quá
-$i + (m-1) = 2m-2$. Vậy $j$ tăng ít hơn $2m$ lần trong \emph{toàn bộ} thuật toán. Mỗi cạnh còn thêm một phép
-so sánh làm vòng lặp dừng. Tổng cộng có ít hơn $3m$ phép so sánh, tức là $O(m)$.
-
-\subsection{Vì sao phân rã bằng đường quét chạy trong \texorpdfstring{$O(n\log n)$}{O(n log n)}}
-Phép phân rã cho một đường thẳng đứng quét từ trái sang phải (\emph{sweep line}). Đường này chỉ cần dừng tại
-các đỉnh, mỗi lần dừng gọi là một \emph{sự kiện}. (Đây là đường tưởng tượng dùng để tính toán, không phải lượt quét của drone.) Các cạnh đang cắt đường quét được giữ theo thứ tự từ dưới
-lên trong một \tn{cây tìm kiếm nhị phân cân bằng}{balanced binary search tree}, là cấu trúc cho phép thêm,
-xoá và tìm phần tử kề trong $O(\log n)$. Sắp xếp $n$ đỉnh theo $x$ tốn $O(n\log n)$. Sau đó có $n$ sự kiện; mỗi sự kiện chỉ thêm, xoá hoặc tìm một số lượng cạnh
-không đổi, nên tốn $O(\log n)$. Tổng cộng là $O(n\log n)$. Lập luận này giống cách chia đa giác thành các phần đơn điệu trong~\cite[ch.~3]{deberg}.
-
-\subsection{Số ô}
-Đường quét gặp bốn loại đỉnh làm thay đổi số ô:
-\begin{itemize}
-  \item OPEN: bắt đầu một phần mới của vùng bay, mở 1 ô;
-  \item IN: đường quét bị tách làm hai phần, đóng 1 ô và mở 2 ô;
-  \item OUT: hai phần nhập lại, đóng 2 ô và mở 1 ô;
-  \item CLOSE: một phần kết thúc, đóng 1 ô và không mở ô nào.
-\end{itemize}
-Tại mỗi đỉnh IN hoặc OUT, vùng bay được cắt theo đoạn thẳng đứng đi qua đỉnh đó. Ta gọi đoạn này là \emph{nhát cắt}.
-
-\begin{menhde}\label{tv2:md:soo}
-Giả sử vùng bay không có cạnh thẳng đứng và mỗi nhát cắt chỉ ứng với một đỉnh IN hoặc OUT. Khi đó
-\begin{equation}\label{tv2:eq:soo}
-  \text{số ô} = \#\mathrm{OPEN} + 2\,\#\mathrm{IN} + \#\mathrm{OUT} \le 2n .
-\end{equation}
-Nếu thêm điều kiện biên ngoài lồi và cả $h$ vật cản đều lồi thì số ô bằng $1+3h$.
-\end{menhde}
-\begin{proof}
-Theo giả thiết, các sự kiện không trùng nhau, nên mỗi đỉnh mở đúng số ô ghi ở trên. Các đỉnh còn lại không mở ô. Mỗi ô được mở đúng một lần, nên cộng lại được công thức. Mỗi đỉnh mở nhiều nhất
-2 ô, nên số ô không quá $2n$, tức là $O(n)$.
-
-Vì không có cạnh thẳng đứng, đỉnh trái nhất và đỉnh phải nhất của mỗi hình lồi là duy nhất. Với biên ngoài lồi, chỉ đỉnh trái nhất là OPEN và chỉ đỉnh phải nhất là CLOSE. Mỗi vật cản lồi có đúng một
-đỉnh trái nhất (IN) và một đỉnh phải nhất (OUT). Vậy số ô là $1 + 2h + h = 1+3h$.
-\end{proof}
-\noindent\textbf{Trên ví dụ.} Biên ngoài không lồi nên phải dùng công thức chung. Vùng này có 1 OPEN, 3 IN (hai vật cản
-và đỉnh lõm $(8;4)$ của biên) và 2 OUT, cho $1 + 2\cdot 3 + 2 = 9$ ô, đúng bằng số ô thật. Giả thiết vẫn thoả dù có hai
-cặp đỉnh cùng hoành độ. Cặp $(12;2)$ và $(12;6)$ đều là CLOSE nên không tạo nhát cắt. Trong cặp $(6;3{,}5)$ và $(6;8{,}5)$,
-chỉ đỉnh đầu là OUT.
-
-\subsection{Bảng tổng hợp}
-\begin{table}[!htb]
-\centering\small
-\begin{tabularx}{\textwidth}{@{}l l L@{}}
-\toprule
-\textbf{Bước} & \textbf{Thời gian} & \textbf{Lý do}\\
-\midrule
-Bao lồi (Andrew) & $O(n\log n)$ & sắp xếp đỉnh là bước tốn nhất\\
-Thước cặp xoay & $O(m)$ & con trỏ chỉ đi tới\\
-Phân rã thành ô & $O(n\log n)$ & sắp xếp và cây cân bằng\\
-Zig-zag, một ô, một hướng & $O(k\,n_c)$ & $k$ lượt, mỗi lượt xét $n_c$ cạnh; chưa kể đoạn phải đi vòng\\
-Đồ thị tầm nhìn, cách trực tiếp & $O(n^3)$ & $O(n^2)$ cặp đỉnh, mỗi cặp xét $O(n)$ cạnh\\
-Floyd--Warshall & $O(n^3)$ & ba vòng lặp lồng nhau trên $n$ đỉnh\\
-Ma trận chi phí & $O(Nn^2 + N^2 n)$ & $N$ lần tính bảng $T$, rồi $N^2$ cặp, mỗi cặp $O(n)$\\
-\bottomrule
-\end{tabularx}
-\caption{Thời gian trong trường hợp xấu nhất. Ký hiệu như Bảng~\ref{tv2:tab:kyhieu}; $n_c$ là số đỉnh của ô.}
-\label{tv2:tab:dophuctap}
-\end{table}
-
-\noindent Bảng~\ref{tv2:tab:dophuctap} gom các bước lại. Nếu có rất nhiều đỉnh, đồ thị tầm nhìn có thể dựng
-trong $O(n^2\log n)$~\cite[ch.~15]{deberg}. Khi số mẫu quét nhiều hơn số đỉnh ($N \ge n$), phần $N^2 n$ lớn hơn phần $Nn^2$, và thời gian tính ma trận tăng theo bình phương số mẫu quét. Nếu không tách hai bước như
-Thuật toán~\ref{tv2:alg:cost} thì mất $O(N^2n^2)$.
-
-%=========================================================
-\section{Kết quả trên ví dụ}\label{tv2:sec:ketqua}
-
-Ta so sánh ba cách chọn hướng: mọi ô cùng dùng $90^\circ$; mỗi ô dùng hướng có bề rộng nhỏ nhất trong các hướng
-dùng được của ô; và chọn tự do trong cả 100 mẫu quét. Thứ tự thăm ô tạm dùng \tn{thuật toán tham lam}{greedy
-algorithm}: từ vị trí hiện tại, luôn chọn mẫu quét có chi phí nhỏ nhất trong các ô chưa thăm. Cách này chỉ
-thay tạm cho bộ giải GTSP của nhóm, nên các con số ở Bảng~\ref{tv2:tab:ketqua} và
-Hình~\ref{tv2:fig:sosanh} chưa phải kết quả cuối cùng của cả hệ thống.
-
-\begin{table}[!htb]
-\centering\small
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-\textbf{Cách chọn hướng} & \textbf{Độ dài} & \textbf{Độ dài nối} & \textbf{Số lần quay} &
-\textbf{Phủ (\%)} & \textbf{Chồng lặp (\%)}\\
-\midrule
-Mọi ô dùng $90^\circ$ & 202,68 & 33,15 & 89 & 99,40 & 0,17\\
-Hướng bề rộng nhỏ nhất của từng ô & 200,58 & 30,62 & 85 & 99,33 & 2,78\\
-Chọn trong mọi hướng & 203,72 & 34,50 & 87 & 99,34 & 0,85\\
-\bottomrule
+\fontsize{15pt}{18pt}\selectfont
+\begin{center}
+\begin{tabular}{c}
+\multicolumn{1}{c}{\textbf{{\LARGE \tenmon}}}\\
+\\
+\hline
+\\ \textbf{\LARGE Báo cáo Bài tập lớn}
+\\ \textbf{\LARGE ĐƯỜNG QUÉT TRONG Ô,}
+\\ \textbf{\LARGE ĐƯỜNG NỐI GIỮA CÁC Ô}
+\\ \textbf{\LARGE VÀ GIỚI HẠN PIN}
+\\
+\\
+\hline
 \end{tabular}
-\caption{Ba cách chọn hướng trên vùng ví dụ, $d=0{,}5$.}
-\label{tv2:tab:ketqua}
+\end{center}
+
+\vspace{0.6cm}
+
+\begin{table}[h]
+\fontsize{13pt}{15pt}\selectfont
+\begin{tabular}{rrll}
+\hspace{4cm} & \textbf{GVHD}: & \multicolumn{2}{l}{ \vspace{0.2cm} \gvhd} \\
+& \textbf{SVTH}: & \vspace{0.2cm} Dương Chấn Việt & - 2670397 \\
+\end{tabular}
 \end{table}
+\vfill
+\begin{center}
+{\fontsize{13pt}{13pt}\selectfont
+ TP. Hồ Chí Minh, tháng 12/2026}
+\end{center}
+\end{titlepage}
 
-\begin{figure}[!htb]
-\begin{minipage}[c]{0.64\textwidth}
-  \includegraphics[width=\textwidth]{figures/tv2_so_sanh_chien_luoc.png}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.33\textwidth}
-  \caption{Ba khung đầu: đường bay của ba cách, cùng thứ tự với Bảng~\ref{tv2:tab:ketqua}. Khung cuối: những chỗ chưa
-  được chụp khi mọi ô dùng $90^\circ$ (tô đen).}
-  \label{tv2:fig:sosanh}
-\end{minipage}
-\end{figure}
+\newpage
+{\fontsize{13pt}{15pt}\selectfont
 
-\begin{itemize}
-  \item \textbf{Ba cách gần như ngang nhau.} Độ dài chênh nhau nhiều nhất khoảng 1,6\,\%. Ở bảy trong chín ô, $90^\circ$ đã là hướng có ít
-        lượt nhất trong các hướng dùng được. Cách thứ hai chỉ khác cách thứ nhất ở ô 5 (3 lượt thay vì 4) và ô 6 (7 lượt
-        thay vì 8). Bớt hai lượt thì bớt 4 lần quay, khớp với mục~\ref{tv2:sec:khaosat}.
-  \item \textbf{Nhiều lựa chọn hơn nhưng đường bay dài nhất.} Cách thứ ba có đủ mọi mẫu của hai cách kia. Tuy vậy, thuật
-        toán tham lam chỉ nhìn một bước: nó lấy mẫu rẻ nhất lúc đó, dù đường nối phía sau có thể dài hơn. Vì thế cần bộ giải GTSP xét cả chu trình.
-  \item \textbf{Độ phủ từ 99,33\,\% tới 99,40\,\%.} Với cách thứ nhất, phần sót có diện tích 0,452. Riêng một dải hẹp dọc
-        biên trái đã chiếm 0,346, vì biên này chỉ lệch khoảng $4^\circ$ so với lượt quét.
-  \item \textbf{Độ chồng lặp cao nhất ở cách thứ hai.} Ở ô 5 và ô 6, các lượt chạy xiên nên dải ảnh tràn sang ô bên cạnh.
-\end{itemize}
-Chỉ một ví dụ thì chưa đủ để xếp hạng ba cách cho mọi vùng bay.
+\renewcommand{\contentsname}{MỤC LỤC} % vntex đặt lại tên này lúc bắt đầu văn bản
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries}
+\tocloftpagestyle{empty}
+\pagestyle{empty}
+\tableofcontents
+\thispagestyle{empty}  % Ẩn số trang ở đây
 
-%=========================================================
-\section{Mở rộng: giới hạn pin}\label{tv2:sec:pin}
+\newpage
+\pagestyle{fancy}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\setcounter{page}{1}
+\pagenumbering{arabic}
+\fontsize{13pt}{15pt}\selectfont
 
-Nếu pin không đủ cho cả lộ trình, ta chia lộ trình thành nhiều \tn{chuyến bay}{sortie}. Mỗi chuyến cất cánh
-từ nhà và phải về tới nhà trước khi hết pin.
+\input{C1}
+\input{C2}
+\input{C3}
+\input{C4}
+\input{C5}
+\input{C6}
+\input{C7}
 
-\paragraph{Mô hình năng lượng.} Năng lượng của một đường bay dài $L$ có $N_q$ lần quay là $E = L + c_q N_q$. Nó được
-quy ra quãng đường: $c_q$ cho biết một lần quay tốn bằng bay thẳng bao nhiêu đơn vị. Ta lấy
-$c_q = 0{,}3$ và dung lượng pin $B$ bằng 40\,\% năng lượng của cả lộ trình. \emph{Hai số này là giả định của
-nhóm để minh hoạ, không lấy từ tài liệu hay từ phép đo.} Muốn dùng thật thì phải đo.
+% Tài liệu tham khảo (chuẩn IEEE, dữ liệu trong references.bib)
+\newpage
+\printbibliography[heading=bibintoc, title={Tài liệu tham khảo}]
 
-\paragraph{Cách chia.} Giữ nguyên lộ trình đã có và đi qua từng điểm bay theo thứ tự:
-\begin{enumerate}
-  \item Trước khi bay tới điểm kế tiếp $r$, tính năng lượng của chuyến hiện tại nếu bay tới $r$ rồi về thẳng nhà
-        theo đường ngắn nhất tránh vật cản.
-  \item Nếu không quá $B$ thì bay tới $r$.
-  \item Nếu quá $B$ thì về nhà từ điểm đang đứng và thay pin. Chuyến mới bay từ nhà tới điểm vừa dừng, rồi tới $r$.
-        Nếu riêng việc này đã quá $B$ thì báo là pin quá nhỏ.
-\end{enumerate}
-Mỗi điểm chỉ được thêm khi drone vẫn đủ pin để về từ điểm đó. Vì vậy mọi chuyến đều tốn không quá $B$. Đây là
-cách tham lam: luôn bay xa nhất có thể rồi mới về. Nó không bảo đảm tổng quãng đường ngắn nhất.
-
-\paragraph{Kết quả.} Ta chia đường bay ngắn nhất ở mục~\ref{tv2:sec:ketqua}, có $L=200{,}58$ và $N_q=85$. Năng lượng
-là $E = 200{,}58 + 0{,}3\cdot 85 = 226{,}08$, nên $B = 0{,}4\,E = 90{,}43$. Hai viên pin chỉ cho 80\,\% năng lượng cần thiết,
-nên phải có ít nhất ba chuyến. Thuật toán dùng đúng ba chuyến (Hình~\ref{tv2:fig:pin}). Tổng quãng đường tăng từ 200,58 lên
-218,25, tức thêm 8,8\,\%, do phải bay về nhà rồi bay ra lại.
-
-\begin{figure}[!htb]
-\begin{minipage}[c]{0.44\textwidth}
-  \includegraphics[width=\textwidth]{figures/tv2_nang_luong.png}
-\end{minipage}\hfill
-\begin{minipage}[c]{0.5\textwidth}
-  \centering\small
-  \begin{tabular}{@{}lrrrr@{}}
-  \toprule
-  \textbf{Chuyến} & $L$ & $N_q$ & $E$ & $E/B$\\
-  \midrule
-  1 & 73,47 & 40 & 85,47 & 94,5\,\%\\
-  2 & 78,40 & 32 & 88,00 & 97,3\,\%\\
-  3 & 66,38 & 15 & 70,88 & 78,4\,\%\\
-  \bottomrule
-  \end{tabular}
-  \caption{Ba chuyến bay và năng lượng của từng chuyến. Nét xanh là chuyến đang xét, nét xám là cả lộ trình.}
-  \label{tv2:fig:pin}
-\end{minipage}
-\end{figure}
-
-%=========================================================
-\section{Hạn chế và hướng cải tiến}\label{tv2:sec:hanche}
-\begin{itemize}
-  \item \textbf{Chi phí chưa tính lần quay.} Ma trận chi phí chỉ đo độ dài, trong khi mô hình pin có tính lần
-        quay. Có thể cộng thêm $c_q$ cho mỗi lần quay, hoặc đo bằng thời gian bay như~\cite{bahnemann}.
-  \item \textbf{Tập hướng thử có thể thiếu.} Mệnh đề~\ref{tv2:md:canh} đúng khi được chọn mọi hướng. Với ô không
-        lồi, một số hướng bị bỏ vì không đơn điệu. Hướng tốt nhất trong các hướng còn lại có thể song song với một cạnh
-        không nằm trên bao lồi. Nên thử hướng của mọi cạnh.
-  \item \textbf{Độ phủ chưa đạt 100\,\%.} Góc rất nhọn có thể sót nhiều hơn: trong một phép thử riêng, một tam
-        giác rất dẹt chỉ được phủ 75,5\,\% khi quét một lượt dọc cạnh dài. Bước tích hợp của nhóm bay bù các lượt ngắn ở chỗ sót. Các số
-        trong phần này là trước khi bay bù.
-  \item \textbf{Chưa có khoảng cách an toàn.} Đường bay đi sát vật cản, nên cần nới rộng vật cản trước.
-  \item \textbf{Mô hình pin đơn giản.} Mô hình bỏ qua gió, tốc độ, tải trọng, cất cánh và hạ cánh. Có thể đưa giới hạn pin vào
-        ngay lúc chọn thứ tự thăm ô, thay vì chia sau.
-  
-\end{itemize}
-
-%=========================================================
-{\small
-\begin{thebibliography}{9}
-\setlength{\itemsep}{1pt}\setlength{\parsep}{0pt}
-\bibitem{galceran} E.~Galceran and M.~Carreras, ``A survey on coverage path planning for robotics,''
-  \emph{Robotics and Autonomous Systems}, vol.~61, no.~12, pp.~1258--1276, 2013.
-\bibitem{huang} W.~H.~Huang, ``Optimal line-sweep-based decompositions for coverage algorithms,'' in
-  \emph{Proc. IEEE Int. Conf. on Robotics and Automation (ICRA)}, vol.~1, pp.~27--32, 2001.
-\bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto, ``Revisiting
-  boustrophedon coverage path planning as a generalized traveling salesman problem,'' in \emph{Field and Service
-  Robotics}, Springer Proceedings in Advanced Robotics, vol.~16, pp.~277--290, 2021.
-\bibitem{toussaint} G.~T.~Toussaint, ``Solving geometric problems with the rotating calipers,'' in
-  \emph{Proc. IEEE MELECON '83}, Athens, 1983.
-\bibitem{deberg} M.~de~Berg, O.~Cheong, M.~van~Kreveld, and M.~Overmars, \emph{Computational Geometry:
-  Algorithms and Applications}, 3rd~ed., Springer, 2008.
-\end{thebibliography}}
-
+\clearpage % xuất trang cuối trước khi đóng nhóm để giữ chân trang "Trang x/y"
+}
 \end{document}
