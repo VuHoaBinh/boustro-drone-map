@@ -1,0 +1,1384 @@
+{
+ "cpu_seconds": 2.0,
+ "seeds": 5,
+ "environment": {
+  "python": "3.13.16",
+  "system": "Linux-6.18.67+-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "cpu_count": 4,
+  "numpy": "2.1.3",
+  "scipy": "1.16.3",
+  "shapely": "2.2.0",
+  "ortools": "9.15.6755"
+ },
+ "reports": [
+  {
+   "name": "10gr48",
+   "clusters": 10,
+   "nodes": 48,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 1834.0,
+   "costs": {
+    "python": [
+     1834.0,
+     1834.0,
+     1834.0,
+     1834.0,
+     1834.0
+    ],
+    "cai_tien_rut_gon": [
+     1834.0,
+     1834.0,
+     1834.0,
+     1834.0,
+     1834.0
+    ]
+   }
+  },
+  {
+   "name": "10hk48",
+   "clusters": 10,
+   "nodes": 48,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 6386.0,
+   "costs": {
+    "python": [
+     6386.0,
+     6386.0,
+     6386.0,
+     6386.0,
+     6386.0
+    ],
+    "cai_tien_rut_gon": [
+     6386.0,
+     6386.0,
+     6386.0,
+     6386.0,
+     6386.0
+    ]
+   }
+  },
+  {
+   "name": "10att48",
+   "clusters": 10,
+   "nodes": 48,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 5394.0,
+   "costs": {
+    "python": [
+     5394.0,
+     5394.0,
+     5394.0,
+     5394.0,
+     5394.0
+    ],
+    "cai_tien_rut_gon": [
+     5394.0,
+     5394.0,
+     5394.0,
+     5394.0,
+     5394.0
+    ]
+   }
+  },
+  {
+   "name": "11berlin52",
+   "clusters": 11,
+   "nodes": 52,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 4040.0,
+   "costs": {
+    "python": [
+     4040.0,
+     4040.0,
+     4040.0,
+     4040.0,
+     4040.0
+    ],
+    "cai_tien_rut_gon": [
+     4040.0,
+     4040.0,
+     4040.0,
+     4040.0,
+     4040.0
+    ]
+   }
+  },
+  {
+   "name": "11eil51",
+   "clusters": 11,
+   "nodes": 51,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 174.0,
+   "costs": {
+    "python": [
+     174.0,
+     174.0,
+     174.0,
+     174.0,
+     174.0
+    ],
+    "cai_tien_rut_gon": [
+     174.0,
+     174.0,
+     174.0,
+     174.0,
+     174.0
+    ]
+   }
+  },
+  {
+   "name": "12brazil58",
+   "clusters": 12,
+   "nodes": 58,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 15332.0,
+   "costs": {
+    "python": [
+     15332.0,
+     15332.0,
+     15332.0,
+     15332.0,
+     15332.0
+    ],
+    "cai_tien_rut_gon": [
+     15332.0,
+     15332.0,
+     15332.0,
+     15332.0,
+     15332.0
+    ]
+   }
+  },
+  {
+   "name": "14st70",
+   "clusters": 14,
+   "nodes": 70,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 316.0,
+   "costs": {
+    "python": [
+     316.0,
+     316.0,
+     316.0,
+     316.0,
+     316.0
+    ],
+    "cai_tien_rut_gon": [
+     316.0,
+     316.0,
+     316.0,
+     316.0,
+     316.0
+    ]
+   }
+  },
+  {
+   "name": "16eil76",
+   "clusters": 16,
+   "nodes": 76,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 209.0,
+   "costs": {
+    "python": [
+     209.0,
+     209.0,
+     209.0,
+     209.0,
+     209.0
+    ],
+    "cai_tien_rut_gon": [
+     209.0,
+     209.0,
+     209.0,
+     209.0,
+     209.0
+    ]
+   }
+  },
+  {
+   "name": "16pr76",
+   "clusters": 16,
+   "nodes": 76,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 64925.0,
+   "costs": {
+    "python": [
+     64925.0,
+     64925.0,
+     64925.0,
+     64925.0,
+     64925.0
+    ],
+    "cai_tien_rut_gon": [
+     64925.0,
+     64925.0,
+     64925.0,
+     64925.0,
+     64925.0
+    ]
+   }
+  },
+  {
+   "name": "20gr96",
+   "clusters": 20,
+   "nodes": 96,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 29440.0,
+   "costs": {
+    "python": [
+     29440.0,
+     29440.0,
+     29440.0,
+     29440.0,
+     29440.0
+    ],
+    "cai_tien_rut_gon": [
+     29440.0,
+     29440.0,
+     29440.0,
+     29440.0,
+     29440.0
+    ]
+   }
+  },
+  {
+   "name": "20kroA100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 9711.0,
+   "costs": {
+    "python": [
+     9711.0,
+     9711.0,
+     9711.0,
+     9711.0,
+     9711.0
+    ],
+    "cai_tien_rut_gon": [
+     9711.0,
+     9711.0,
+     9711.0,
+     9711.0,
+     9711.0
+    ]
+   }
+  },
+  {
+   "name": "20kroB100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 10328.0,
+   "costs": {
+    "python": [
+     10328.0,
+     10328.0,
+     10328.0,
+     10328.0,
+     10328.0
+    ],
+    "cai_tien_rut_gon": [
+     10328.0,
+     10328.0,
+     10328.0,
+     10328.0,
+     10328.0
+    ]
+   }
+  },
+  {
+   "name": "20kroC100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 9554.0,
+   "costs": {
+    "python": [
+     9554.0,
+     9554.0,
+     9554.0,
+     9554.0,
+     9554.0
+    ],
+    "cai_tien_rut_gon": [
+     9554.0,
+     9554.0,
+     9554.0,
+     9554.0,
+     9554.0
+    ]
+   }
+  },
+  {
+   "name": "20kroD100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 9450.0,
+   "costs": {
+    "python": [
+     9450.0,
+     9450.0,
+     9450.0,
+     9450.0,
+     9450.0
+    ],
+    "cai_tien_rut_gon": [
+     9450.0,
+     9450.0,
+     9450.0,
+     9450.0,
+     9450.0
+    ]
+   }
+  },
+  {
+   "name": "20kroE100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 9523.0,
+   "costs": {
+    "python": [
+     9523.0,
+     9523.0,
+     9523.0,
+     9523.0,
+     9523.0
+    ],
+    "cai_tien_rut_gon": [
+     9523.0,
+     9523.0,
+     9523.0,
+     9523.0,
+     9523.0
+    ]
+   }
+  },
+  {
+   "name": "20rat99",
+   "clusters": 20,
+   "nodes": 99,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 497.0,
+   "costs": {
+    "python": [
+     497.0,
+     497.0,
+     497.0,
+     497.0,
+     497.0
+    ],
+    "cai_tien_rut_gon": [
+     497.0,
+     497.0,
+     497.0,
+     497.0,
+     497.0
+    ]
+   }
+  },
+  {
+   "name": "20rd100",
+   "clusters": 20,
+   "nodes": 100,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 3650.0,
+   "costs": {
+    "python": [
+     3650.0,
+     3650.0,
+     3650.0,
+     3650.0,
+     3650.0
+    ],
+    "cai_tien_rut_gon": [
+     3650.0,
+     3650.0,
+     3650.0,
+     3650.0,
+     3650.0
+    ]
+   }
+  },
+  {
+   "name": "21eil101",
+   "clusters": 21,
+   "nodes": 101,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 249.0,
+   "costs": {
+    "python": [
+     249.0,
+     249.0,
+     249.0,
+     249.0,
+     249.0
+    ],
+    "cai_tien_rut_gon": [
+     249.0,
+     249.0,
+     249.0,
+     249.0,
+     249.0
+    ]
+   }
+  },
+  {
+   "name": "21lin105",
+   "clusters": 21,
+   "nodes": 105,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 8213.0,
+   "costs": {
+    "python": [
+     8213.0,
+     8213.0,
+     8213.0,
+     8213.0,
+     8213.0
+    ],
+    "cai_tien_rut_gon": [
+     8213.0,
+     8213.0,
+     8213.0,
+     8213.0,
+     8213.0
+    ]
+   }
+  },
+  {
+   "name": "22pr107",
+   "clusters": 22,
+   "nodes": 107,
+   "symmetric": true,
+   "starts": 3,
+   "best_known": 27898.0,
+   "costs": {
+    "python": [
+     27898.0,
+     27898.0,
+     27898.0,
+     27898.0,
+     27898.0
+    ],
+    "cai_tien_rut_gon": [
+     27898.0,
+     27898.0,
+     27898.0,
+     27898.0,
+     27898.0
+    ]
+   }
+  },
+  {
+   "name": "24gr120",
+   "clusters": 24,
+   "nodes": 120,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 2769.0,
+   "costs": {
+    "python": [
+     2769.0,
+     2769.0,
+     2769.0,
+     2769.0,
+     2769.0
+    ],
+    "cai_tien_rut_gon": [
+     2769.0,
+     2769.0,
+     2769.0,
+     2769.0,
+     2769.0
+    ]
+   }
+  },
+  {
+   "name": "25pr124",
+   "clusters": 25,
+   "nodes": 124,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 36605.0,
+   "costs": {
+    "python": [
+     36605.0,
+     36605.0,
+     36605.0,
+     36605.0,
+     36605.0
+    ],
+    "cai_tien_rut_gon": [
+     36605.0,
+     36605.0,
+     36605.0,
+     36605.0,
+     36605.0
+    ]
+   }
+  },
+  {
+   "name": "26bier127",
+   "clusters": 26,
+   "nodes": 127,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 72418.0,
+   "costs": {
+    "python": [
+     72418.0,
+     72418.0,
+     72418.0,
+     76934.0,
+     72418.0
+    ],
+    "cai_tien_rut_gon": [
+     72418.0,
+     72418.0,
+     72418.0,
+     72418.0,
+     72418.0
+    ]
+   }
+  },
+  {
+   "name": "26ch130",
+   "clusters": 26,
+   "nodes": 130,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 2828.0,
+   "costs": {
+    "python": [
+     2828.0,
+     2828.0,
+     2828.0,
+     2828.0,
+     2828.0
+    ],
+    "cai_tien_rut_gon": [
+     2828.0,
+     2828.0,
+     2828.0,
+     2828.0,
+     2828.0
+    ]
+   }
+  },
+  {
+   "name": "28gr137",
+   "clusters": 28,
+   "nodes": 137,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 36417.0,
+   "costs": {
+    "python": [
+     36417.0,
+     36417.0,
+     36417.0,
+     36417.0,
+     36417.0
+    ],
+    "cai_tien_rut_gon": [
+     36417.0,
+     36417.0,
+     36417.0,
+     36417.0,
+     36417.0
+    ]
+   }
+  },
+  {
+   "name": "28pr136",
+   "clusters": 28,
+   "nodes": 136,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 42570.0,
+   "costs": {
+    "python": [
+     42570.0,
+     42570.0,
+     42570.0,
+     42570.0,
+     42570.0
+    ],
+    "cai_tien_rut_gon": [
+     42570.0,
+     42570.0,
+     42570.0,
+     42570.0,
+     42570.0
+    ]
+   }
+  },
+  {
+   "name": "29pr144",
+   "clusters": 29,
+   "nodes": 144,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 45886.0,
+   "costs": {
+    "python": [
+     45886.0,
+     45886.0,
+     45886.0,
+     45886.0,
+     45886.0
+    ],
+    "cai_tien_rut_gon": [
+     45886.0,
+     45886.0,
+     45886.0,
+     45886.0,
+     45886.0
+    ]
+   }
+  },
+  {
+   "name": "30ch150",
+   "clusters": 30,
+   "nodes": 150,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 2750.0,
+   "costs": {
+    "python": [
+     2750.0,
+     2750.0,
+     2750.0,
+     2774.0,
+     2750.0
+    ],
+    "cai_tien_rut_gon": [
+     2750.0,
+     2750.0,
+     2750.0,
+     2750.0,
+     2750.0
+    ]
+   }
+  },
+  {
+   "name": "30kroA150",
+   "clusters": 30,
+   "nodes": 150,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 11018.0,
+   "costs": {
+    "python": [
+     11018.0,
+     11018.0,
+     11018.0,
+     11018.0,
+     11018.0
+    ],
+    "cai_tien_rut_gon": [
+     11018.0,
+     11018.0,
+     11018.0,
+     11018.0,
+     11018.0
+    ]
+   }
+  },
+  {
+   "name": "30kroB150",
+   "clusters": 30,
+   "nodes": 150,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 12196.0,
+   "costs": {
+    "python": [
+     12196.0,
+     12196.0,
+     12196.0,
+     12196.0,
+     12196.0
+    ],
+    "cai_tien_rut_gon": [
+     12196.0,
+     12196.0,
+     12196.0,
+     12196.0,
+     12196.0
+    ]
+   }
+  },
+  {
+   "name": "31pr152",
+   "clusters": 31,
+   "nodes": 152,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 51576.0,
+   "costs": {
+    "python": [
+     51576.0,
+     51576.0,
+     51576.0,
+     51576.0,
+     51576.0
+    ],
+    "cai_tien_rut_gon": [
+     51576.0,
+     51576.0,
+     51576.0,
+     51576.0,
+     51576.0
+    ]
+   }
+  },
+  {
+   "name": "35si175",
+   "clusters": 35,
+   "nodes": 175,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 5564.0,
+   "costs": {
+    "python": [
+     5564.0,
+     5564.0,
+     5564.0,
+     5564.0,
+     5564.0
+    ],
+    "cai_tien_rut_gon": [
+     5564.0,
+     5564.0,
+     5564.0,
+     5564.0,
+     5564.0
+    ]
+   }
+  },
+  {
+   "name": "32u159",
+   "clusters": 32,
+   "nodes": 159,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 22664.0,
+   "costs": {
+    "python": [
+     22664.0,
+     22664.0,
+     22664.0,
+     22664.0,
+     22664.0
+    ],
+    "cai_tien_rut_gon": [
+     22664.0,
+     22664.0,
+     22664.0,
+     22664.0,
+     22664.0
+    ]
+   }
+  },
+  {
+   "name": "36brg180",
+   "clusters": 36,
+   "nodes": 180,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 4420.0,
+   "costs": {
+    "python": [
+     4420.0,
+     4420.0,
+     4420.0,
+     4420.0,
+     4420.0
+    ],
+    "cai_tien_rut_gon": [
+     4420.0,
+     4420.0,
+     4420.0,
+     4420.0,
+     4420.0
+    ]
+   }
+  },
+  {
+   "name": "39rat195",
+   "clusters": 39,
+   "nodes": 195,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 854.0,
+   "costs": {
+    "python": [
+     854.0,
+     854.0,
+     854.0,
+     900.0,
+     854.0
+    ],
+    "cai_tien_rut_gon": [
+     854.0,
+     854.0,
+     854.0,
+     854.0,
+     854.0
+    ]
+   }
+  },
+  {
+   "name": "40d198",
+   "clusters": 40,
+   "nodes": 198,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 10557.0,
+   "costs": {
+    "python": [
+     10557.0,
+     10574.0,
+     10557.0,
+     10557.0,
+     10557.0
+    ],
+    "cai_tien_rut_gon": [
+     10557.0,
+     10557.0,
+     10557.0,
+     10557.0,
+     10557.0
+    ]
+   }
+  },
+  {
+   "name": "40kroa200",
+   "clusters": 40,
+   "nodes": 200,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 13406.0,
+   "costs": {
+    "python": [
+     13406.0,
+     13454.0,
+     13454.0,
+     13934.0,
+     13406.0
+    ],
+    "cai_tien_rut_gon": [
+     13406.0,
+     13406.0,
+     13406.0,
+     13406.0,
+     13406.0
+    ]
+   }
+  },
+  {
+   "name": "41gr202",
+   "clusters": 41,
+   "nodes": 202,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 23301.0,
+   "costs": {
+    "python": [
+     23301.0,
+     23301.0,
+     23301.0,
+     23301.0,
+     23301.0
+    ],
+    "cai_tien_rut_gon": [
+     23301.0,
+     23301.0,
+     23301.0,
+     23301.0,
+     23301.0
+    ]
+   }
+  },
+  {
+   "name": "40krob200",
+   "clusters": 40,
+   "nodes": 200,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 13111.0,
+   "costs": {
+    "python": [
+     13111.0,
+     13111.0,
+     13111.0,
+     13111.0,
+     13111.0
+    ],
+    "cai_tien_rut_gon": [
+     13111.0,
+     13111.0,
+     13111.0,
+     13111.0,
+     13111.0
+    ]
+   }
+  },
+  {
+   "name": "45ts225",
+   "clusters": 45,
+   "nodes": 225,
+   "symmetric": true,
+   "starts": 3,
+   "best_known": 68340.0,
+   "costs": {
+    "python": [
+     69362.0,
+     68521.0,
+     68340.0,
+     68400.0,
+     68340.0
+    ],
+    "cai_tien_rut_gon": [
+     68340.0,
+     68340.0,
+     68340.0,
+     68340.0,
+     68340.0
+    ]
+   }
+  },
+  {
+   "name": "45tsp225",
+   "clusters": 45,
+   "nodes": 225,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 1612.0,
+   "costs": {
+    "python": [
+     1617.0,
+     1686.0,
+     1686.0,
+     1617.0,
+     1612.0
+    ],
+    "cai_tien_rut_gon": [
+     1612.0,
+     1612.0,
+     1612.0,
+     1612.0,
+     1612.0
+    ]
+   }
+  },
+  {
+   "name": "46gr229",
+   "clusters": 46,
+   "nodes": 229,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 71972.0,
+   "costs": {
+    "python": [
+     74733.0,
+     72639.0,
+     74764.0,
+     71972.0,
+     71972.0
+    ],
+    "cai_tien_rut_gon": [
+     71972.0,
+     71972.0,
+     71972.0,
+     71972.0,
+     71972.0
+    ]
+   }
+  },
+  {
+   "name": "46pr226",
+   "clusters": 46,
+   "nodes": 226,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 64007.0,
+   "costs": {
+    "python": [
+     64007.0,
+     65811.0,
+     65811.0,
+     64007.0,
+     64007.0
+    ],
+    "cai_tien_rut_gon": [
+     64007.0,
+     64007.0,
+     64007.0,
+     64007.0,
+     64007.0
+    ]
+   }
+  },
+  {
+   "name": "53gil262",
+   "clusters": 53,
+   "nodes": 262,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 1013.0,
+   "costs": {
+    "python": [
+     1013.0,
+     1013.0,
+     1013.0,
+     1013.0,
+     1020.0
+    ],
+    "cai_tien_rut_gon": [
+     1013.0,
+     1013.0,
+     1013.0,
+     1013.0,
+     1013.0
+    ]
+   }
+  },
+  {
+   "name": "53pr264",
+   "clusters": 53,
+   "nodes": 264,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 29549.0,
+   "costs": {
+    "python": [
+     29549.0,
+     29549.0,
+     29549.0,
+     29549.0,
+     29549.0
+    ],
+    "cai_tien_rut_gon": [
+     29549.0,
+     29549.0,
+     29549.0,
+     29549.0,
+     29549.0
+    ]
+   }
+  },
+  {
+   "name": "56a280",
+   "clusters": 56,
+   "nodes": 280,
+   "symmetric": true,
+   "starts": 2,
+   "best_known": 1079.0,
+   "costs": {
+    "python": [
+     1079.0,
+     1079.0,
+     1079.0,
+     1079.0,
+     1079.0
+    ],
+    "cai_tien_rut_gon": [
+     1079.0,
+     1079.0,
+     1079.0,
+     1079.0,
+     1079.0
+    ]
+   }
+  },
+  {
+   "name": "60pr299",
+   "clusters": 60,
+   "nodes": 299,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 22615.0,
+   "costs": {
+    "python": [
+     23065.0,
+     23035.0,
+     23029.0,
+     22635.0,
+     23046.0
+    ],
+    "cai_tien_rut_gon": [
+     22615.0,
+     22615.0,
+     22615.0,
+     22615.0,
+     22615.0
+    ]
+   }
+  },
+  {
+   "name": "64lin318",
+   "clusters": 64,
+   "nodes": 318,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 20765.0,
+   "costs": {
+    "python": [
+     20765.0,
+     20765.0,
+     20765.0,
+     20765.0,
+     20765.0
+    ],
+    "cai_tien_rut_gon": [
+     20765.0,
+     20765.0,
+     20765.0,
+     20765.0,
+     20765.0
+    ]
+   }
+  },
+  {
+   "name": "65rbg323",
+   "clusters": 65,
+   "nodes": 323,
+   "symmetric": false,
+   "starts": 1,
+   "best_known": 471.0,
+   "costs": {
+    "python": [
+     479.0,
+     490.0,
+     491.0,
+     475.0,
+     492.0
+    ],
+    "cai_tien_rut_gon": [
+     471.0,
+     471.0,
+     471.0,
+     471.0,
+     471.0
+    ]
+   }
+  },
+  {
+   "name": "72rbg358",
+   "clusters": 72,
+   "nodes": 358,
+   "symmetric": false,
+   "starts": 1,
+   "best_known": 693.0,
+   "costs": {
+    "python": [
+     704.0,
+     709.0,
+     708.0,
+     708.0,
+     705.0
+    ],
+    "cai_tien_rut_gon": [
+     693.0,
+     693.0,
+     693.0,
+     694.0,
+     694.0
+    ]
+   }
+  },
+  {
+   "name": "80rd400",
+   "clusters": 80,
+   "nodes": 400,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 6361.0,
+   "costs": {
+    "python": [
+     6417.0,
+     6361.0,
+     6508.0,
+     6457.0,
+     6704.0
+    ],
+    "cai_tien_rut_gon": [
+     6368.0,
+     6361.0,
+     6361.0,
+     6361.0,
+     6361.0
+    ]
+   }
+  },
+  {
+   "name": "81rbg403",
+   "clusters": 81,
+   "nodes": 403,
+   "symmetric": false,
+   "starts": 1,
+   "best_known": 1170.0,
+   "costs": {
+    "python": [
+     1172.0,
+     1170.0,
+     1170.0,
+     1170.0,
+     1171.0
+    ],
+    "cai_tien_rut_gon": [
+     1170.0,
+     1170.0,
+     1170.0,
+     1170.0,
+     1170.0
+    ]
+   }
+  },
+  {
+   "name": "84fl417",
+   "clusters": 84,
+   "nodes": 417,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 9651.0,
+   "costs": {
+    "python": [
+     9651.0,
+     9651.0,
+     9651.0,
+     9651.0,
+     9732.0
+    ],
+    "cai_tien_rut_gon": [
+     9651.0,
+     9651.0,
+     9651.0,
+     9651.0,
+     9651.0
+    ]
+   }
+  },
+  {
+   "name": "88pr439",
+   "clusters": 88,
+   "nodes": 439,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 60099.0,
+   "costs": {
+    "python": [
+     60233.0,
+     60100.0,
+     60656.0,
+     60233.0,
+     60807.0
+    ],
+    "cai_tien_rut_gon": [
+     60647.0,
+     60099.0,
+     60099.0,
+     60099.0,
+     60099.0
+    ]
+   }
+  },
+  {
+   "name": "87gr431",
+   "clusters": 87,
+   "nodes": 431,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 101946.0,
+   "costs": {
+    "python": [
+     103367.0,
+     102171.0,
+     102220.0,
+     103099.0,
+     102295.0
+    ],
+    "cai_tien_rut_gon": [
+     101946.0,
+     101946.0,
+     102639.0,
+     101946.0,
+     101946.0
+    ]
+   }
+  },
+  {
+   "name": "89pcb442",
+   "clusters": 89,
+   "nodes": 442,
+   "symmetric": true,
+   "starts": 1,
+   "best_known": 21657.0,
+   "costs": {
+    "python": [
+     21740.0,
+     21714.0,
+     21751.0,
+     22148.0,
+     22007.0
+    ],
+    "cai_tien_rut_gon": [
+     21657.0,
+     21657.0,
+     21729.0,
+     21725.0,
+     21657.0
+    ]
+   }
+  },
+  {
+   "name": "89rbg443",
+   "clusters": 89,
+   "nodes": 443,
+   "symmetric": false,
+   "starts": 1,
+   "best_known": 632.0,
+   "costs": {
+    "python": [
+     702.0,
+     721.0,
+     683.0,
+     697.0,
+     694.0
+    ],
+    "cai_tien_rut_gon": [
+     642.0,
+     646.0,
+     648.0,
+     647.0,
+     644.0
+    ]
+   }
+  }
+ ]
+}
