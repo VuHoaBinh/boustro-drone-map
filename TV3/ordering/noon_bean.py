@@ -68,7 +68,11 @@ class NoonBeanTransform:
 
 
 class OrToolsAtsp:
-    """Giải ATSP bằng thư viện định tuyến OR-Tools, tìm kiếm cục bộ có dẫn hướng."""
+    """Giải ATSP bằng thư viện định tuyến OR-Tools, tìm kiếm cục bộ có dẫn hướng.
+
+    Hết giờ chỉ được xét sau khi đã có lời giải đầu tiên, nên luôn có kết quả; bài lớn trên máy chậm có thể
+    vượt seconds một chút. Có start mà chưa kịp cải thiện thì trả lại chính start.
+    """
 
     SCALE = 1000  # OR-Tools chỉ nhận số nguyên
 
@@ -90,12 +94,16 @@ class OrToolsAtsp:
         options.local_search_metaheuristic = routing_enums_pb2.LocalSearchMetaheuristic.GUIDED_LOCAL_SEARCH
         deadline = process_time() + self.seconds
         options.time_limit.FromSeconds(int(100 * self.seconds) + 10)  # chặn trên theo đồng hồ
-        routing.AddSearchMonitor(routing.solver().CustomLimit(lambda: process_time() > deadline))
+        solutions = []
+        routing.AddAtSolutionCallback(lambda: solutions.append(routing.CostVar().Value()))
+        routing.AddSearchMonitor(routing.solver().CustomLimit(lambda: bool(solutions) and process_time() > deadline))
         routing.CloseModelWithParameters(options)
         initial = routing.ReadAssignmentFromRoutes([start[1:]], True) if start else None
         found = routing.SolveFromAssignmentWithParameters(initial, options)
+        if found is None and start:
+            return list(start)
         if found is None:
-            raise RuntimeError("OR-Tools không tìm được lời giải trong thời gian cho phép")
+            raise RuntimeError("OR-Tools không tìm được lời giải")
         sequence, index = [], routing.Start(0)
         while not routing.IsEnd(index):
             sequence.append(manager.IndexToNode(index))
