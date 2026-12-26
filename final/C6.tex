@@ -1,0 +1,27 @@
+\section{Kết luận và hướng phát triển}
+\label{sec:ketluan}
+
+\subsection{Kết luận}
+\label{kl:sec:ketluan}
+
+Báo cáo lập đường bay phủ kín một vùng có vật cản theo ba bước. Vùng bay được chia thành các ô bằng phân rã boustrophedon, mỗi ô có nhiều mẫu quét, và bài toán E-GTSP chọn đồng thời mẫu quét và thứ tự thăm các ô.
+
+Khi cả hai phương pháp dùng cùng hướng phân rã tốt nhất, GTSP ngắn hơn TSP trung bình 9,1\,\% và ngắn hơn ở cả 30 vùng ngẫu nhiên. Trên thửa ruộng lấy từ OpenStreetMap, mức giảm tương ứng là 9,5\,\%. Với hướng phân rã mặc định, mức giảm là 11,7\,\% trên 30 vùng và 18,8\,\% trên thửa ruộng này. Trên file mẫu của ETH Zürich, mọi ô đều hợp với cùng một hướng quét nên GTSP chỉ ngắn hơn 1,7\,\%.
+
+Đường bay ngắn hơn có thể cần nhiều lần quay hơn. Trên 30 vùng ngẫu nhiên, số lần quay trung bình tăng từ 97 lên 139 khi chuyển từ TSP sang GTSP. Muốn bay nhanh hơn, phải đưa chi phí quay vào ma trận chi phí và chọn hướng phân rã phù hợp. Nếu thiếu một trong hai, GTSP có thể chậm hơn TSP dùng một hướng. Khi có cả hai và mỗi lần quay tốn 4 giây, GTSP bay nhanh hơn TSP 2,7\,\% trên 30 vùng và 8,9\,\% trên thửa ruộng từ OpenStreetMap.
+
+Hai thuật toán do nhóm đề xuất đều cải thiện kết quả. LNS cải tiến cho lời giải lệch trung bình 0,05\,\% so với tối ưu trên các vùng nhỏ và tìm đúng lời giải tối ưu trong 85,0\,\% số lần chạy. LaneSearch bỏ ranh giới giữa các ô và giảm thời gian chụp ảnh trung bình 34,1\,\% so với TSP theo ô trên 49 ruộng thật, 9,4\,\% so với cách quét cả ruộng một hướng. Lợi ích của LaneSearch lớn khi dải quét rộng và mất dần khi dải quét rất hẹp, như với robot cắt cỏ.
+
+\subsection{Hạn chế}
+\label{kl:sec:hanche}
+
+Các bảo đảm về mặt lý thuyết có phạm vi giới hạn. Phép phân rã bảo toàn vùng bay dưới các giả thiết hình học đã nêu trong chứng minh. Nearest Neighbor, 2-opt, LNS và LaneSearch đều là các thuật toán gần đúng, không có hệ số xấp xỉ được chứng minh trong báo cáo này. Held--Karp chỉ tối ưu trên tập mẫu quét và phép phân rã đã chọn. Không phương pháp nào ở đây bảo đảm tìm được đường bay phủ kín ngắn nhất trong không gian liên tục.
+
+Độ phủ 100\,\% trong các bảng là số đã làm tròn theo mô hình dải quét có hai đầu vuông, và ngưỡng diện tích không loại trừ được mọi khe rất nhỏ. Các lượt bay bù làm tăng độ dài và số lần quay. Giới hạn số lượt bay bù giúp thuật toán dừng nhưng có thể loại một hướng quét dùng được. Khi tọa độ rất lớn hoặc khoảng cách giữa các biên gần giới hạn biểu diễn của số thực, cần kiểm tra lại các ngưỡng làm tròn.
+
+Tốc độ bay, thời gian quay, dung lượng pin và năng lượng cho mỗi lần quay là các giá trị giả định, chưa được đo trên thiết bị thật. Mô hình chưa xét gió, tải trọng, phần che khuất của camera, kích thước drone và khoảng cách an toàn tới vật cản. Ở phần so sánh GTSP với TSP, mỗi mức số lỗ chỉ có 5 vùng, các lỗ luôn lồi, và chỉ có một thửa ruộng thật.
+
+\subsection{Hướng phát triển}
+\label{kl:sec:huong}
+
+Hướng tiếp theo là tối ưu cả quãng đường và năng lượng cho từng chuyến bay. Giới hạn pin cần được đưa vào ngay khi chọn thứ tự thăm các ô, thay vì chia lộ trình sau khi đã có thứ tự. Bước phân rã nên thử nhiều hướng rồi giữ hướng tốt nhất, vì kết quả ở mục~\ref{tn:sec:congbang} cho thấy hướng phân rã quan trọng không kém bộ giải. Ngoài ra, cần đo tốc độ, thời gian quay và năng lượng trên drone thật để thay các giá trị giả định, và mở rộng vật cản trước khi lập đường bay để giữ khoảng cách an toàn.

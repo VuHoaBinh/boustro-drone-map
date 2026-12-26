@@ -1,0 +1,1134 @@
+\section{Chọn mẫu và thứ tự ô}
+\label{sec:gtsp}
+
+Mục~\ref{sec:duongquet} đã cho biết các mẫu quét của từng ô và chi phí bay giữa chúng. Kết quả ở mục~\ref{dq:sec:ketqua} cũng cho thấy thuật toán tham lam không đủ để có đường bay ngắn. Mục này trình bày các thuật toán chọn thứ tự ô và chọn mẫu quét, đo xem chúng cách lời giải tối ưu bao xa, rồi áp dụng chúng trên ruộng thật.
+
+\subsection{Bài toán TSP}
+\label{gt:sec:tsp}
+
+\subsubsection{Mô hình}
+\label{gt:sec:tspmohinh}
+
+Sau khi chia vùng bay thành các ô, câu hỏi đầu tiên là nên bay ô nào trước. Đây là Travelling Salesman Problem, viết tắt là TSP: tìm hành trình có tổng chi phí nhỏ nhất, xuất phát từ một vị trí, đi qua mỗi địa điểm đúng một lần rồi quay về vị trí xuất phát.
+
+Trong báo cáo này, TSP là cách làm cơ sở để so sánh. Mỗi ô được thay bằng một điểm đại diện, và mọi ô dùng chung một hướng quét. Bài toán được biểu diễn bằng một đồ thị đầy đủ có $K+1$ đỉnh $v_0,v_1,\dots,v_K$, trong đó $v_0=O$ là nhà và $v_i$ là điểm đại diện của ô $C_i$. Chi phí giữa hai đỉnh là độ dài đường ngắn nhất nằm hoàn toàn trong vùng bay:
+\[
+  c(v_i,v_j)=\mathrm{SP}(v_i,v_j).
+\]
+
+Với nhà cố định, $K$ ô có $K!$ thứ tự thăm. Chỉ với 10 ô, số thứ tự đã hơn 3,6 triệu, nên không thể thử hết khi số ô lớn. TSP là bài toán NP-khó~\cite{karp}. Vì vậy, ta dùng một thuật toán gần đúng gồm hai bước: Nearest Neighbor dựng nhanh một hành trình ban đầu, sau đó 2-opt sửa hành trình này cho ngắn lại.
+
+\subsubsection{Nearest Neighbor}
+\label{gt:sec:nn}
+
+Nearest Neighbor xây dựng hành trình bằng cách luôn bay tới ô gần nhất chưa ghé. Nếu drone đang ở $v_i$ và $Z$ là tập các ô chưa ghé, ô tiếp theo là
+\[
+  v^*=\underset{v\in Z}{\arg\min}\;c(v_i,v).
+\]
+Khi đã ghé hết các ô, drone quay về nhà. Thuật toán~\ref{gt:alg:nn} trình bày các bước.
+
+\begin{algorithm}[!htb]
+\caption{Nearest Neighbor}\label{gt:alg:nn}
+\KwIn{các ô $C_1,\dots,C_K$, nhà $O$, chi phí $c$}
+\KwOut{hành trình $\pi$ đi qua mọi ô và quay về $O$}
+$u \gets O$, $Z \gets \{C_1,\dots,C_K\}$, $\pi \gets [O]$\;
+\While{$Z \ne \varnothing$}{
+  $v \gets$ ô trong $Z$ có $c(u,v)$ nhỏ nhất\;
+  thêm $v$ vào cuối $\pi$, bỏ $v$ khỏi $Z$\;
+  $u \gets v$ \tcp*{drone đang ở ô vừa ghé}
+}
+thêm $O$ vào cuối $\pi$\;
+\Return{$\pi$}\;
+\end{algorithm}
+
+Khung trái của Hình~\ref{gt:fig:tsp} là một ví dụ có năm ô từ $A$ tới $E$. Từ $O$, ô gần nhất là $A$. Từ $A$ drone lần lượt tới $B$, $C$ và $D$. Lúc này chỉ còn $E$, nên drone phải bay một đoạn dài từ $D$ tới $E$ rồi mới về nhà. Hành trình dài 29,21\,đv và có hai đoạn bay cắt nhau. Đây là điểm yếu của Nearest Neighbor: mỗi bước chỉ xét chi phí trước mắt, nên ô bị bỏ sót phải được ghé bằng một đoạn dài.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/tsp_vi_du.png}
+\end{center}
+\caption{Hành trình của Nearest Neighbor (trái) và hành trình sau khi sửa bằng 2-opt (phải). Màu cam là hai cạnh bị thay (trái) và hai cạnh mới (phải)}
+\label{gt:fig:tsp}
+\end{figure}
+
+\subsubsection{2-opt}
+\label{gt:sec:2opt}
+
+2-opt là thuật toán tìm kiếm cục bộ, cải thiện một hành trình đã có bằng cách thay hai cạnh~\cite{croes}. Thuật toán chọn hai cạnh không kề nhau, bỏ hai cạnh này, đảo chiều đoạn ở giữa rồi nối lại. Nếu hành trình mới ngắn hơn thì giữ lại, nếu không thì trả về như cũ. Thuật toán thử lần lượt các cặp cạnh cho tới khi không còn cặp nào giúp hành trình ngắn hơn.
+
+Trong ví dụ ở Hình~\ref{gt:fig:tsp}, hai cạnh được chọn là $O$--$A$ và $D$--$E$. Sau khi bỏ hai cạnh này, đoạn $A$, $B$, $C$, $D$ được đảo thành $D$, $C$, $B$, $A$ rồi nối lại bằng hai cạnh $O$--$D$ và $A$--$E$. Hành trình giảm từ 29,21\,đv xuống 23,17\,đv và không còn đoạn cắt nhau. Đây cũng là hành trình ngắn nhất của ví dụ này. Nói chung, 2-opt chỉ bảo đảm không cải thiện được thêm bằng một lần thay hai cạnh, chứ không bảo đảm tối ưu.
+
+\subsubsection{Nearest Neighbor kết hợp 2-opt}
+\label{gt:sec:nn2opt}
+
+Vì mọi ô dùng chung một hướng quét, ta còn phải chọn hướng quét chung. Thuật toán~\ref{gt:alg:nn2opt} thử lần lượt các hướng trong một tập $\Theta$. Với mỗi hướng, thuật toán dựng hành trình bằng Nearest Neighbor, sửa bằng 2-opt rồi tính tổng chi phí của đường bay hoàn chỉnh. Hướng có tổng chi phí nhỏ nhất được giữ lại. Trong phần kết quả, cách làm này được gọi là TSP theo ô.
+
+\begin{algorithm}[!htb]
+\caption{Nearest Neighbor kết hợp 2-opt}\label{gt:alg:nn2opt}
+\KwIn{các ô $C_1,\dots,C_K$, tập hướng quét chung $\Theta$, nhà $O$}
+\KwOut{hành trình $\pi^*$, hướng quét $\theta^*$ và chi phí nhỏ nhất $c^*$}
+$c^* \gets \infty$\;
+\For{mỗi hướng $\theta \in \Theta$}{
+  sinh các lượt quét của mọi ô theo hướng $\theta$ và chọn điểm đại diện của từng ô\;
+  tính chi phí giữa các điểm đại diện, có xét vật cản\;
+  $\pi \gets$ hành trình của Nearest Neighbor \tcp*{Thuật toán~\ref{gt:alg:nn}}
+  \While{còn cặp cạnh không kề nhau mà việc đổi làm $\pi$ ngắn hơn}{
+    đảo đoạn nằm giữa hai cạnh đó trong $\pi$\;
+  }
+  $x \gets$ tổng chi phí của đường bay theo $\pi$ và $\theta$\;
+  \If{$x < c^*$}{
+    $c^* \gets x$, $\pi^* \gets \pi$, $\theta^* \gets \theta$\;
+  }
+}
+\Return{$\pi^*, \theta^*, c^*$}\;
+\end{algorithm}
+
+Về độ phức tạp, ở mỗi bước Nearest Neighbor so sánh các ô chưa ghé, nên tổng số phép so sánh là $K+(K-1)+\cdots+1=K(K+1)/2$, tức là $O(K^2)$. Với $K+1$ đỉnh, 2-opt có $(K+1)(K-2)/2$ cặp cạnh không kề nhau. Nếu chi phí đối xứng và mỗi phép đổi cạnh được đánh giá trong $O(1)$ thì một vòng lặp tốn $O(K^2)$, và $I$ vòng lặp tốn $O(IK^2)$. Khi thử $|\Theta|$ hướng quét chung, cả thuật toán tốn $O\big(|\Theta|(I+1)K^2\big)$.
+
+\subsection{Bài toán GTSP và E-GTSP}
+\label{gt:sec:egtsp}
+
+TSP theo ô bắt mọi ô dùng chung một hướng quét. Hình~\ref{gt:fig:bono} cho thấy hạn chế của cách làm này trên một vùng được chia thành bốn ô quanh một vật cản. Trong mục này, một lượt quét của drone còn được gọi là một đường quét, vì về sau mỗi lượt quét sẽ được xét riêng mà không gắn với ô nào. Khi mọi ô đều quét dọc, hai ô nằm ngang $B$ và $C$ buộc drone phải quay liên tục, và cả vùng cần 30 đường quét. Khi $B$ và $C$ được quét ngang, cả vùng chỉ còn 16 đường quét.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/gtsp_bon_o.png}
+\end{center}
+\caption{Cùng một vùng khi mọi ô chung một hướng quét và khi mỗi ô có mẫu quét riêng (trên), bốn mẫu quét của ô $B$ (dưới). Chấm tròn là điểm vào, mũi tên là điểm ra, màu xanh lá là đường nối}
+\label{gt:fig:bono}
+\end{figure}
+
+GTSP cho phép mỗi ô chọn mẫu quét riêng. Trong TSP, mỗi ô là một node. Trong GTSP, mỗi ô là một cụm, và mỗi mẫu quét của ô là một node trong cụm. Ô $B$ ở Hình~\ref{gt:fig:bono} có bốn node: $B_1$ và $B_2$ quét ngang, bắt đầu từ bên trái hoặc bên phải; $B_3$ và $B_4$ quét dọc, cũng bắt đầu từ bên trái hoặc bên phải. Dạng E-GTSP ở mục~\ref{md:sec:mohinh} yêu cầu hành trình đi từ nhà, qua đúng một node của mỗi cụm rồi quay về, như trong Hình~\ref{gt:fig:cum}. Nhờ vậy, thứ tự ô và mẫu quét của từng ô được tối ưu cùng lúc~\cite{bahnemann}.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.72\textwidth]{figures/gtsp_cum.png}
+\end{center}
+\caption{Hành trình E-GTSP đi từ nhà $O$, qua đúng một node của mỗi ô rồi quay về}
+\label{gt:fig:cum}
+\end{figure}
+
+\subsection{Các phương pháp giải E-GTSP}
+\label{gt:sec:phuongphap}
+
+\subsubsection{DP Selector}
+\label{gt:sec:dp}
+
+DP Selector dùng quy hoạch động để chọn mẫu quét tốt nhất cho một thứ tự ô đã biết $\pi=(\pi_1,\dots,\pi_K)$. Ta xếp mỗi ô thành một lớp, mỗi node trong lớp là một mẫu quét của ô đó. Các node của hai lớp liên tiếp được nối với nhau, và mỗi cung có trọng số là chi phí $c$. Khi đó, chọn mẫu quét cho mọi ô chính là tìm đường đi ngắn nhất từ $O$, qua lần lượt các lớp rồi về $O$.
+
+Gọi $DP_i(v)$ là chi phí nhỏ nhất để quét xong $i$ ô đầu tiên và kết thúc tại mẫu quét $v$ của ô thứ $i$. Nhiều đường có thể cùng tới một node, nhưng ta chỉ cần giữ đường rẻ nhất:
+\begin{align}
+  DP_1(v)&=c(O,v), && v\in V_{\pi_1},\nonumber\\
+  DP_i(v)&=\min_{u\in V_{\pi_{i-1}}}\left\{DP_{i-1}(u)+c(u,v)\right\}, && v\in V_{\pi_i},\ i\ge 2,\label{gt:eq:dp}\\
+  C^*_\pi&=\min_{v\in V_{\pi_K}}\left\{DP_K(v)+c(v,O)\right\}.\nonumber
+\end{align}
+Thuật toán~\ref{gt:alg:dp} lưu thêm node đứng trước của mỗi trạng thái. Sau khi về tới $O$, ta lần ngược theo các node này để biết mẫu quét của từng ô.
+
+\begin{algorithm}[!htb]
+\caption{DP Selector}\label{gt:alg:dp}
+\KwIn{thứ tự ô $\pi$, các cụm $V_1,\dots,V_K$, chi phí $c$, nhà $O$}
+\KwOut{mẫu quét tốt nhất cho từng ô và tổng chi phí nhỏ nhất}
+\For{mỗi $v \in V_{\pi_1}$}{
+  $DP_1(v) \gets c(O,v)$\;
+}
+\For{$i = 2, \dots, K$}{
+  \For{mỗi $v \in V_{\pi_i}$}{
+    $u \gets$ node của $V_{\pi_{i-1}}$ có $DP_{i-1}(u)+c(u,v)$ nhỏ nhất\;
+    $DP_i(v) \gets DP_{i-1}(u)+c(u,v)$, $\mathrm{truoc}_i(v) \gets u$\;
+  }
+}
+$v_K \gets$ node của $V_{\pi_K}$ có $DP_K(v)+c(v,O)$ nhỏ nhất\;
+\For{$i = K, \dots, 2$}{
+  $v_{i-1} \gets \mathrm{truoc}_i(v_i)$ \tcp*{lần ngược}
+}
+\Return{$(v_1,\dots,v_K)$ và $DP_K(v_K)+c(v_K,O)$}\;
+\end{algorithm}
+
+Gọi $P$ là số mẫu quét lớn nhất của một ô. Ở mỗi lớp, thuật toán xét tối đa $P$ node đích và $P$ node đứng trước, nên DP Selector tốn $O(KP^2)$. Với một thứ tự ô cho trước, kết quả của DP Selector luôn tối ưu.
+
+\subsubsection{LNS gốc}
+\label{gt:sec:lns}
+
+DP Selector cần biết trước thứ tự ô. Để tìm thứ tự ô, ta dùng Large Neighborhood Search, viết tắt là LNS, một phương pháp phá hủy rồi xây lại một phần lời giải hiện tại, lặp lại nhiều lần~\cite{shaw,lnsbook}. So với 2-opt, LNS đổi vị trí nhiều ô cùng lúc nên ít bị kẹt ở một lời giải mà mọi thay đổi nhỏ đều không giúp ngắn hơn. Phiên bản cơ bản trong mục này được gọi là LNS gốc, làm mốc so sánh cho LNS cải tiến ở mục~\ref{gt:sec:lnscaitien}.
+
+Thứ tự ô ban đầu được lấy từ Nearest Neighbor, sau đó DP Selector chọn mẫu quét cho thứ tự này. Thuật toán giữ riêng hai lời giải: lời giải hiện tại, dùng để tìm kiếm tiếp, và lời giải tốt nhất từng gặp. Nhờ vậy, thuật toán có thể tạm nhận một lời giải kém hơn để thoát khỏi chỗ kẹt mà không mất lời giải tốt nhất.
+
+Ở bước phá, gọi là Destroy, thuật toán bỏ ngẫu nhiên một tập ô $\mathcal{R}$, nhiều nhất 40\,\% số ô. Thứ tự của các ô còn lại được giữ nguyên. Ví dụ, từ hành trình $O\to A\to B\to C\to D\to E\to O$, nếu bỏ $\mathcal{R}=\{B,D\}$ thì hành trình còn lại là $O\to A\to C\to E\to O$. Ở bước xây lại, gọi là Repair, từng ô trong $\mathcal{R}$ được chèn vào vị trí làm đường bay dài thêm ít nhất. Trong lúc chèn, mẫu quét của các ô đang có trong hành trình được giữ cố định. Sau khi chèn xong, DP Selector chọn lại mẫu quét của mọi ô. Thuật toán~\ref{gt:alg:lns} tổng hợp các bước này.
+
+\begin{algorithm}[!htb]
+\caption{LNS gốc}\label{gt:alg:lns}
+\KwIn{các ô, các cụm $V_1,\dots,V_K$, chi phí $c$, nhà $O$, giới hạn thời gian}
+\KwOut{lời giải tốt nhất tìm được $S^*$}
+$S \gets$ DP Selector áp dụng cho thứ tự ô của Nearest Neighbor\;
+$S^* \gets S$\;
+\While{còn thời gian}{
+  $\mathcal{R} \gets$ tập ô chọn ngẫu nhiên, nhiều nhất 40\,\% số ô\;
+  $S' \gets S$ sau khi bỏ các ô trong $\mathcal{R}$ \tcp*{Destroy}
+  \For{mỗi ô $X \in \mathcal{R}$}{
+    chèn $X$ vào $S'$ tại vị trí và với mẫu quét làm chi phí tăng ít nhất \tcp*{Repair}
+  }
+  $S' \gets$ DP Selector áp dụng cho thứ tự ô của $S'$\;
+  \If{$S'$ được chấp nhận so với $S$}{
+    $S \gets S'$\;
+  }
+  \If{chi phí của $S'$ nhỏ hơn chi phí của $S^*$}{
+    $S^* \gets S'$\;
+  }
+}
+\Return{$S^*$}\;
+\end{algorithm}
+
+\subsubsection{Noon--Bean}
+\label{gt:sec:noonbean}
+
+Một cách khác là không giải E-GTSP trực tiếp mà đổi E-GTSP thành một bài toán TSP bằng phép đổi Noon--Bean~\cite{noonbean}. Bài toán thu được là Asymmetric TSP, viết tắt là ATSP, trong đó chi phí bay từ $u$ đến $v$ có thể khác chi phí bay từ $v$ đến $u$. Nhờ vậy, ta dùng được các bộ giải TSP rất mạnh đã có sẵn. Báo cáo này dùng bộ giải LKH~\cite{lkh}. Noon--Bean kết hợp LKH là một phương pháp đối chứng ở mục~\ref{gt:sec:heldkarp}.
+
+Điểm khó là TSP phải đi qua mọi node, còn E-GTSP chỉ đi qua đúng một node của mỗi cụm. Phép đổi giữ nguyên các node và chỉ sửa bảng chi phí theo ba bước.
+
+Bước thứ nhất nối các node của mỗi cụm thành một vòng. Gọi $succ(x)$ là node đứng ngay sau $x$ trong vòng. Cung từ $x$ đến $succ(x)$ có chi phí bằng 0, các cung khác trong cùng cụm bị cấm. Khi vào một cụm, hành trình đi hết vòng để qua đủ mọi node mà không tốn thêm chi phí.
+
+Bước thứ hai dời chi phí của cung rời cụm. Nếu hành trình vào cụm tại node $u$ thì sau khi đi hết vòng, hành trình dừng ở node $x$ đứng ngay trước $u$, tức là $succ(x)=u$. Thực tế drone chỉ quét theo mẫu quét $u$, nên cung rời cụm từ $x$ phải mang chi phí của $u$. Vì vậy, chi phí từ $x$ đến một node $w$ ở cụm khác được lấy bằng $c(succ(x),w)$.
+
+Bước thứ ba cộng một số lớn $M$ vào mọi cung nối hai cụm khác nhau. Số $M$ lớn hơn chi phí của mọi hành trình E-GTSP. Mỗi lần rời một cụm đều phải trả $M$, nên hành trình tối ưu chỉ rời mỗi cụm đúng một lần. Với $K$ ô, ta chọn $M=(K+1)\max c+1$. Sau ba bước, chi phí mới giữa hai node $x$ và $w$ là
+\begin{equation}\label{gt:eq:noonbean}
+c'(x,w)=
+\begin{cases}
+0, & w=succ(x),\\
+\infty, & w \text{ cùng cụm với } x \text{ và } w\ne succ(x),\\
+c(succ(x),w)+M, & w \text{ khác cụm với } x.
+\end{cases}
+\end{equation}
+
+Từ hành trình ATSP, node gặp đầu tiên ở mỗi cụm là mẫu quét được chọn cho ô đó, và thứ tự gặp các cụm là thứ tự thăm các ô. Nhà $O$ là một cụm chỉ có một node, nên hành trình rời cụm đúng $K+1$ lần. Do đó, chi phí tối ưu của hai bài toán chỉ lệch nhau một hằng số:
+\[
+  C^*_{\text{ATSP}}=C^*_{\text{E-GTSP}}+(K+1)M.
+\]
+
+Xét ví dụ có hai ô $A$ và $B$, mỗi ô có hai mẫu quét. Bảng~\ref{gt:tab:noonbean} cho chi phí trước và sau khi đổi. Ở đây $K=2$ và chi phí lớn nhất là 8, nên $M=3\times8+1=25$. Chẳng hạn, $succ(A_1)=A_2$ nên $c'(A_1,B_2)=c(A_2,B_2)+M=2+25=27$.
+
+\Needspace*{204pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|C|C|C|C|C|}
+\caption{Chi phí trước và sau phép đổi Noon--Bean với $M=25$. Hàng là node đi, cột là node đến, dấu gạch là cung không được dùng}\label{gt:tab:noonbean}\\
+\hline
+& \multicolumn{5}{c|}{\textbf{Chi phí $c$ của E-GTSP}} & \multicolumn{5}{c|}{\textbf{Chi phí $c'$ của ATSP}} \\
+\cline{2-6}\cline{7-11}
+\textbf{Từ} & $O$ & $A_1$ & $A_2$ & $B_1$ & $B_2$ & $O$ & $A_1$ & $A_2$ & $B_1$ & $B_2$ \\
+\hline
+\endfirsthead
+\caption[]{Chi phí trước và sau phép đổi Noon--Bean với $M=25$. Hàng là node đi, cột là node đến, dấu gạch là cung không được dùng (tiếp theo)}\\
+\hline
+& \multicolumn{5}{c|}{\textbf{Chi phí $c$ của E-GTSP}} & \multicolumn{5}{c|}{\textbf{Chi phí $c'$ của ATSP}} \\
+\cline{2-6}\cline{7-11}
+\textbf{Từ} & $O$ & $A_1$ & $A_2$ & $B_1$ & $B_2$ & $O$ & $A_1$ & $A_2$ & $B_1$ & $B_2$ \\
+\hline
+\endhead
+$O$ & -- & 4 & 6 & 5 & 3 & -- & 29 & 31 & 30 & 28 \\
+\hline
+$A_1$ & 4 & -- & -- & 3 & 8 & 31 & -- & 0 & 32 & 27 \\
+\hline
+$A_2$ & 6 & -- & -- & 7 & 2 & 29 & 0 & -- & 28 & 33 \\
+\hline
+$B_1$ & 5 & 3 & 7 & -- & -- & 28 & 33 & 27 & -- & 0 \\
+\hline
+$B_2$ & 3 & 8 & 2 & -- & -- & 30 & 28 & 32 & 0 & -- \\
+\hline
+\end{xltabular}
+\endgroup
+
+Hành trình ATSP tối ưu là $O\to A_2\to A_1\to B_2\to B_1\to O$ với chi phí $31+0+27+0+28=86$. Node gặp đầu tiên ở hai cụm là $A_2$ và $B_2$, nên lời giải của E-GTSP là $O\to A_2\to B_2\to O$ với chi phí $6+2+3=11$, đúng bằng $86-3\times25$. Hình~\ref{gt:fig:noonbean} vẽ hai hành trình này.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/noon_bean.png}
+\end{center}
+\caption{Cùng một lời giải ở hai bài toán. E-GTSP chỉ qua một node của mỗi ô (trái), còn ATSP vào ô nào thì đi hết vòng của ô đó rồi mới rời đi (phải)}
+\label{gt:fig:noonbean}
+\end{figure}
+
+Phép đổi này đúng vì hai lý do. Thứ nhất, mỗi hành trình E-GTSP có chi phí $C$ cho một hành trình ATSP có chi phí $C+(K+1)M$, bằng cách đi hết vòng ở từng cụm. Thứ hai, một hành trình ATSP phải rời mỗi cụm ít nhất một lần. Nếu rời thêm dù chỉ một lần thì chi phí ít nhất là $(K+2)M$, lớn hơn $(K+1)M+C$ vì $M>C$, nên hành trình đó không thể tối ưu. Vậy hành trình ATSP tối ưu đi trọn từng cụm rồi mới sang cụm khác, và khi đổi ngược lại ta được hành trình E-GTSP có chi phí nhỏ nhất.
+
+Thuật toán~\ref{gt:alg:noonbean} tổng hợp cả quá trình. LKH chỉ cho lời giải gần tối ưu, nên sau khi đổi ngược, DP Selector chọn lại mẫu quét theo thứ tự ô tìm được. Với $N$ mẫu quét, phép đổi chỉ cần tính một ma trận cỡ $(N+1)\times(N+1)$ nên tốn $O(N^2)$. Số node không tăng, nhưng ATSP vẫn là bài toán NP-khó, và phần lớn thời gian nằm ở bước giải ATSP.
+
+\begin{algorithm}[!htb]
+\caption{Giải E-GTSP bằng phép đổi Noon--Bean}\label{gt:alg:noonbean}
+\KwIn{các cụm $V_1,\dots,V_K$, chi phí $c$, nhà $O$}
+\KwOut{hành trình E-GTSP và chi phí của hành trình}
+$V_0 \gets \{O\}$, $M \gets (K+1)\max c+1$\;
+xếp các node của mỗi cụm thành một vòng, được $succ$\;
+\For{mỗi cặp node $x \ne w$}{
+  \uIf{$w = succ(x)$}{$c'(x,w) \gets 0$\;}
+  \uElseIf{$x$ và $w$ cùng cụm}{$c'(x,w) \gets \infty$\;}
+  \Else{$c'(x,w) \gets c(succ(x),w)+M$\;}
+}
+giải ATSP với chi phí $c'$ bằng LKH\;
+$\pi \gets$ thứ tự gặp các cụm trong hành trình ATSP, bắt đầu từ $O$\;
+\Return{kết quả của DP Selector với thứ tự ô $\pi$}\;
+\end{algorithm}
+
+\subsection{LNS cải tiến}
+\label{gt:sec:lnscaitien}
+
+LNS cải tiến là thuật toán thứ nhất do nhóm đề xuất. Thuật toán vẫn phá rồi xây lại như LNS gốc, nhưng sửa bốn điểm yếu của LNS gốc, được liệt kê trong Bảng~\ref{gt:tab:bondiem}. Dominance Pruning chạy một lần trước khi tìm kiếm. Mỗi vòng lặp sau đó gồm Variable Destruction Size, Exact Insertion và DP Selector.
+
+\Needspace*{190pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|L|>{\raggedright\arraybackslash}p{4.4cm}|}
+\caption{Bốn điểm yếu của LNS gốc và cách sửa}\label{gt:tab:bondiem}\\
+\hline
+\textbf{Điểm yếu của LNS gốc} & \textbf{Cách sửa} & \textbf{Tên phần cải tiến} \\
+\hline
+\endfirsthead
+\caption[]{Bốn điểm yếu của LNS gốc và cách sửa (tiếp theo)}\\
+\hline
+\textbf{Điểm yếu của LNS gốc} & \textbf{Cách sửa} & \textbf{Tên phần cải tiến} \\
+\hline
+\endhead
+Xét cả những mẫu quét chắc chắn không tốt hơn mẫu quét khác & Bỏ các mẫu quét đó ngay từ đầu & Dominance Pruning \\
+\hline
+Giữ cố định mẫu quét của các ô khác khi chèn một ô & Cho mọi ô chọn lại mẫu quét khi chèn & Exact Insertion \\
+\hline
+Chỉ phá tới 40\,\% số ô nên dễ mắc kẹt & Thường phá ít, thỉnh thoảng phá nhiều & Variable Destruction Size \\
+\hline
+Python chạy chậm nên thử được ít lời giải & Dịch phần tính toán ra mã máy & Numba \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Dominance Pruning}
+\label{gt:sec:pruning}
+
+LNS gốc giữ lại toàn bộ mẫu quét được sinh ra, kể cả những mẫu quét luôn có chi phí không tốt hơn một mẫu quét khác của cùng ô. Dominance Pruning bỏ các mẫu quét này trước khi tìm kiếm, theo hướng rút gọn bài toán GTSP~\cite{rutgon}.
+
+Xét ô $A$ có hai mẫu quét $A_1$ và $A_2$, nằm giữa ô trước $B$ và ô sau $C$ như trong Hình~\ref{gt:fig:ruttruoc}. Bảng~\ref{gt:tab:bac} cho chi phí từ $B$ đến $A$ và từ $A$ đến $C$. Drone có thể đến từ $B_1$ hoặc $B_2$ và đi tiếp sang $C_1$ hoặc $C_2$, nên có bốn trường hợp, được tính trong Bảng~\ref{gt:tab:bontruonghop}. Mẫu quét $A_1$ tốt hơn trong cả bốn trường hợp, nên $A_2$ bị loại, như trong Hình~\ref{gt:fig:rutsau}.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.78\textwidth]{figures/rut_gon_truoc.png}
+\end{center}
+\caption{Trước khi rút gọn, ô $A$ có hai mẫu quét $A_1$ và $A_2$}
+\label{gt:fig:ruttruoc}
+\end{figure}
+
+\Needspace*{122pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|}
+\caption{Chi phí giữa các mẫu quét trong ví dụ rút gọn}\label{gt:tab:bac}\\
+\hline
+\textbf{Từ $B$ đến $A$} & $A_1$ & $A_2$ & \textbf{Từ $A$ đến $C$} & $C_1$ & $C_2$ \\
+\hline
+\endfirsthead
+\caption[]{Chi phí giữa các mẫu quét trong ví dụ rút gọn (tiếp theo)}\\
+\hline
+\textbf{Từ $B$ đến $A$} & $A_1$ & $A_2$ & \textbf{Từ $A$ đến $C$} & $C_1$ & $C_2$ \\
+\hline
+\endhead
+$B_1$ & 10 & 13 & $A_1$ & 5 & 8 \\
+\hline
+$B_2$ & 7 & 10 & $A_2$ & 7 & 10 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\Needspace*{162pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|C|C|C|}
+\caption{Chi phí khi đi qua hai mẫu quét của ô $A$}\label{gt:tab:bontruonghop}\\
+\hline
+\textbf{Trường hợp} & \textbf{Đi qua $A_1$} & \textbf{Đi qua $A_2$} & \textbf{Mẫu quét tốt hơn} \\
+\hline
+\endfirsthead
+\caption[]{Chi phí khi đi qua hai mẫu quét của ô $A$ (tiếp theo)}\\
+\hline
+\textbf{Trường hợp} & \textbf{Đi qua $A_1$} & \textbf{Đi qua $A_2$} & \textbf{Mẫu quét tốt hơn} \\
+\hline
+\endhead
+$B_1 \to A \to C_1$ & 15 & 20 & $A_1$ \\
+\hline
+$B_1 \to A \to C_2$ & 18 & 23 & $A_1$ \\
+\hline
+$B_2 \to A \to C_1$ & 12 & 17 & $A_1$ \\
+\hline
+$B_2 \to A \to C_2$ & 15 & 20 & $A_1$ \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.6\textwidth]{figures/rut_gon_sau.png}
+\end{center}
+\caption{Sau khi rút gọn, ô $A$ chỉ còn mẫu quét $A_1$}
+\label{gt:fig:rutsau}
+\end{figure}
+
+Thuật toán~\ref{gt:alg:pruning} áp dụng phép kiểm tra này cho mọi ô, với mọi node có thể đứng trước và đứng sau. Phép loại không làm thay đổi chi phí tối ưu, vì đường bay nào dùng $A_2$ cũng đổi sang $A_1$ được mà không dài hơn. Trên ruộng thật, trung bình chỉ còn lại 25\,\% số mẫu quét.
+
+\begin{algorithm}[!htb]
+\caption{Dominance Pruning}\label{gt:alg:pruning}
+\KwIn{các cụm $V_1,\dots,V_K$, chi phí $c$, nhà $O$}
+\KwOut{các cụm sau khi bỏ những mẫu quét không cần tới}
+\For{mỗi cụm $V_i$}{
+  $W_i \gets \{O\}\cup\bigcup_{j\ne i}V_j$ \tcp*{các node đứng trước hoặc sau ô $i$}
+  \For{mỗi $a_2 \in V_i$}{
+    \If{có $a_1 \in V_i\setminus\{a_2\}$ sao cho $c(u,a_1)+c(a_1,w) \le c(u,a_2)+c(a_2,w)$ với mọi $u,w \in W_i$}{
+      bỏ $a_2$ khỏi $V_i$\;
+    }
+  }
+}
+\Return{$V_1,\dots,V_K$}\;
+\end{algorithm}
+
+\subsubsection{Exact Insertion}
+\label{gt:sec:exact}
+
+Khi chèn một ô, LNS gốc giữ nguyên mẫu quét của các ô đang có trong hành trình. Tuy nhiên, thêm một ô mới có thể làm thay đổi mẫu quét tốt nhất của các ô còn lại. Vì vậy, chi phí chèn tính theo cách này có thể khác chi phí nhỏ nhất của hành trình sau khi chèn, và thuật toán dễ chọn sai vị trí.
+
+Exact Insertion cho mọi ô được chọn lại mẫu quét mà không phải tính lại từ đầu, nhờ hai bảng tính sẵn. Bảng Forward DP, ký hiệu $F$, chứa chi phí nhỏ nhất từ $O$ tới từng mẫu quét của các ô trong hành trình, tính theo công thức~\eqref{gt:eq:dp}. Bảng Backward DP, ký hiệu $\bar F$, chứa chi phí nhỏ nhất từ từng mẫu quét đi hết phần còn lại của hành trình rồi về $O$. Để chèn ô $X$ vào giữa hai ô liên tiếp $\pi_i$ và $\pi_{i+1}$, ta chỉ cần ghép phần bên trái, một mẫu quét $x$ của $X$ và phần bên phải:
+\[
+  \min_{x\in V_X}\left\{\min_{u\in V_{\pi_i}}\{F_i(u)+c(u,x)\}+\min_{v\in V_{\pi_{i+1}}}\{c(x,v)+\bar F_{i+1}(v)\}\right\}.
+\]
+Ví dụ, với hành trình $O\to A\to B\to C\to D\to O$, để thử chèn $X$ vào giữa $B$ và $C$, ta lấy giá trị của bảng Forward DP tại $B$ và giá trị của bảng Backward DP tại $C$. Thuật toán~\ref{gt:alg:exact} thử mọi vị trí và giữ vị trí rẻ nhất. Với $K$ ô và tối đa $P$ mẫu quét mỗi ô, một lần chèn tốn $O(KP^2)$, cùng bậc với một lần chạy DP Selector.
+
+\begin{algorithm}[!htb]
+\caption{Exact Insertion}\label{gt:alg:exact}
+\KwIn{thứ tự ô $\pi=(\pi_1,\dots,\pi_K)$, ô cần chèn $X$, các cụm, chi phí $c$, nhà $O$}
+\KwOut{thứ tự ô sau khi chèn $X$ và chi phí nhỏ nhất $x^*$}
+$V_{\pi_0} \gets \{O\}$, $V_{\pi_{K+1}} \gets \{O\}$, $x^* \gets \infty$\;
+$F \gets$ bảng Forward DP của $\pi$, $\bar F \gets$ bảng Backward DP của $\pi$\;
+\For{$i = 0, 1, \dots, K$}{
+  \For{mỗi $x \in V_X$}{
+    $l \gets \min\,\{F_i(u)+c(u,x) : u \in V_{\pi_i}\}$ \tcp*{phần bên trái}
+    $r \gets \min\,\{c(x,v)+\bar F_{i+1}(v) : v \in V_{\pi_{i+1}}\}$ \tcp*{phần bên phải}
+    \If{$l+r < x^*$}{
+      $x^* \gets l+r$, $i^* \gets i$\;
+    }
+  }
+}
+chèn $X$ vào $\pi$ ngay sau vị trí $i^*$\;
+\Return{$\pi$, $x^*$}\;
+\end{algorithm}
+
+\subsubsection{Variable Destruction Size}
+\label{gt:sec:vds}
+
+Trong LNS gốc, mỗi vòng phá nhiều nhất 40\,\% số ô. Variable Destruction Size cho phép số ô bị phá thay đổi từ một ô tới tất cả các ô. Các phép phá nhỏ xuất hiện thường xuyên để chỉnh lời giải đang tốt, còn các phép phá lớn xuất hiện ít hơn để thoát khỏi chỗ kẹt. Ý tưởng này lấy từ phép đột biến có phân phối đuôi nặng trong thuật toán di truyền~\cite{duoinang}.
+
+Mỗi vòng lấy $U$ ngẫu nhiên đều trong khoảng từ 0 đến 1, rồi tính số ô bị phá
+\begin{equation}\label{gt:eq:kichthuocpha}
+  m=\left\lfloor (K+1)^U \right\rfloor .
+\end{equation}
+Từ đó suy ra phân phối xác suất của $m$:
+\[
+  P(m)=\frac{\log\left(\dfrac{m+1}{m}\right)}{\log(K+1)},\qquad m\in\{1,2,\dots,K\}.
+\]
+Với $K=20$, khoảng 45\,\% số vòng chỉ phá từ một đến ba ô, còn 24\,\% số vòng phá từ mười ô trở lên.
+
+Xét hành trình có 10 ô $O\to A\to B\to C\to D\to E\to F\to G\to H\to I\to J\to O$. LNS gốc phá tối đa 4 ô. Nếu bốn ô bị phá là $C$, $D$, $F$ và $H$ thì hành trình còn lại là $O\to A\to B\to E\to G\to I\to J\to O$, sau đó bốn ô được chèn lại. Với LNS cải tiến, nếu $U=0{,}6$ thì $m=\lfloor 11^{0{,}6}\rfloor=\lfloor 4{,}22\rfloor=4$. Thuật toán~\ref{gt:alg:vds} chọn một trong hai cách phá với xác suất bằng nhau. Cách thứ nhất phá rải rác, ví dụ bỏ $B$, $D$, $G$, $J$, để lại $O\to A\to C\to E\to F\to H\to I\to O$. Cách thứ hai phá một đoạn liên tiếp, ví dụ bỏ $C$, $D$, $E$, $F$, để lại $O\to A\to B\to G\to H\to I\to J\to O$. Các ô bị phá được chèn lại lần lượt bằng Exact Insertion.
+
+\begin{algorithm}[!htb]
+\caption{Variable Destruction Size}\label{gt:alg:vds}
+\KwIn{hành trình hiện tại $\pi$ gồm $K$ ô}
+\KwOut{hành trình sau khi phá và tập ô bị phá $\mathcal{R}$}
+$U \gets$ số ngẫu nhiên trong $[0,1)$, $m \gets \lfloor (K+1)^U \rfloor$\;
+$r \gets$ số ngẫu nhiên trong $[0,1)$\;
+\eIf{$r < 0{,}5$}{
+  $\mathcal{R} \gets$ $m$ ô ngẫu nhiên của $\pi$ \tcp*{phá rải rác}
+}{
+  $i \gets$ vị trí ngẫu nhiên từ 1 đến $K-m+1$\;
+  $\mathcal{R} \gets \{\pi_i,\dots,\pi_{i+m-1}\}$ \tcp*{phá một đoạn liên tiếp}
+}
+\Return{$\pi$ sau khi bỏ các ô trong $\mathcal{R}$, và $\mathcal{R}$}\;
+\end{algorithm}
+
+\subsubsection{Tăng tốc bằng Numba}
+\label{gt:sec:numba}
+
+Trong LNS cải tiến, việc tính bảng Forward DP, bảng Backward DP, chi phí chèn và chọn mẫu quét được lặp lại rất nhiều lần. Python thông thường chạy tới đâu dịch tới đó, nên các vòng lặp này chiếm phần lớn thời gian. Trong thời gian giới hạn, tốc độ tính toán quyết định số lời giải thử được. Numba là công cụ dịch cả một hàm số học của Python thành mã máy ở lần gọi đầu tiên~\cite{numba}. Các lần gọi sau dùng thẳng mã máy này nên nhanh hơn nhiều.
+
+Để dùng được Numba, chi phí giữa các mẫu quét, danh sách node của từng cụm, hai bảng quy hoạch động và thứ tự ô đều được lưu dưới dạng mảng số. Các hàm được gọi nhiều nhất được đánh dấu để dịch, rồi được dùng trong suốt quá trình tìm kiếm cho tới khi hết thời gian. Thuật toán~\ref{gt:alg:numba} là một ví dụ: bước cập nhật bảng Forward DP khi chuyển từ một ô sang ô kế tiếp.
+
+\begin{algorithm}[!htb]
+\caption{Cập nhật bảng Forward DP bằng Numba}\label{gt:alg:numba}
+\KwIn{bảng $F_{i-1}$ của ô trước, hai cụm $V_{\pi_{i-1}}$ và $V_{\pi_i}$, chi phí $c$}
+\KwOut{bảng $F_i$ của ô hiện tại}
+dịch hàm ra mã máy \tcp*{chỉ ở lần gọi đầu}
+\For{mỗi $v \in V_{\pi_i}$}{
+  $y \gets \infty$\;
+  \For{mỗi $u \in V_{\pi_{i-1}}$}{
+    \If{$F_{i-1}(u)+c(u,v) < y$}{
+      $y \gets F_{i-1}(u)+c(u,v)$\;
+    }
+  }
+  $F_i(v) \gets y$\;
+}
+\Return{$F_i$}\;
+\end{algorithm}
+
+\subsubsection{Hiệu quả của các cải tiến}
+\label{gt:sec:hieuqua}
+
+Bảng~\ref{gt:tab:hieuqua} so sánh bốn phiên bản LNS trên 20 vùng ngẫu nhiên không dùng trong lúc phát triển, mỗi lần chạy 1 giây. Cột thứ hai là mức chi phí cao hơn lời giải tốt nhất từng thấy, cột thứ ba là tỉ lệ số lần chạy đạt lời giải đó, còn cột cuối là giá trị $p$ khi so với phiên bản đầy đủ. Phiên bản đầy đủ giảm mức chênh lệch từ 0,88\,\% xuống 0,16\,\%. Dominance Pruning là điều kiện để các phần còn lại có tác dụng. Thiếu phần này, LNS cải tiến không hơn LNS gốc, vì Exact Insertion tốn nhiều thời gian khi mỗi ô còn quá nhiều mẫu quét.
+
+\Needspace*{162pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|C|C|C|}
+\caption{So sánh bốn phiên bản LNS trên 20 vùng kiểm tra}\label{gt:tab:hieuqua}\\
+\hline
+\textbf{Phiên bản} & \textbf{Chênh lệch với lời giải tốt nhất} & \textbf{Tỉ lệ đạt lời giải tốt nhất} & \textbf{$p$} \\
+\hline
+\endfirsthead
+\caption[]{So sánh bốn phiên bản LNS trên 20 vùng kiểm tra (tiếp theo)}\\
+\hline
+\textbf{Phiên bản} & \textbf{Chênh lệch với lời giải tốt nhất} & \textbf{Tỉ lệ đạt lời giải tốt nhất} & \textbf{$p$} \\
+\hline
+\endhead
+LNS gốc & 0,88\,\% & 19\,\% & $<0{,}001$ \\
+\hline
+LNS gốc có Dominance Pruning & 0,46\,\% & 26\,\% & $<0{,}001$ \\
+\hline
+LNS cải tiến, không có Dominance Pruning & 0,94\,\% & 18\,\% & $<0{,}001$ \\
+\hline
+LNS cải tiến đầy đủ & 0,16\,\% & 55\,\% & -- \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsection{LaneSearch}
+\label{gt:sec:lanesearch}
+
+\subsubsection{Ý tưởng}
+\label{gt:sec:lsytuong}
+
+LaneSearch là thuật toán thứ hai do nhóm đề xuất. Dù thứ tự ô đã tối ưu, đường bay vẫn còn phần thừa nằm trong chính các đường quét. Mỗi ô tự làm tròn số đường quét của mình lên, các dải quét chồng lên nhau ở chỗ giáp ranh, và drone đã vào một ô thì phải quét xong mới được ra. LaneSearch bỏ ranh giới giữa các ô và tìm kiếm trực tiếp trên tập đường quét.
+
+Giả sử có hai ô nằm cạnh nhau, giữa hai ô không có vật cản. Mỗi ô dài 100\,m, rộng 25\,m, và dải quét rộng 20\,m. Nếu quét riêng, mỗi ô cần $\lceil 25/20\rceil=2$ đường quét, nên hai ô cần 4 đường, dài 400\,m. Nếu quét liền cả vùng rộng 50\,m thì chỉ cần $\lceil 50/20\rceil=3$ đường, dài 300\,m.
+
+LaneSearch bắt đầu từ một đường bay đã phủ kín vùng, bỏ một số đường quét nằm gần nhau, tìm phần diện tích bị hở, rồi tạo các đường quét mới để phủ lại phần đó. Đường bay mới được giữ nếu có chi phí thấp hơn mà vẫn bảo đảm độ phủ yêu cầu. Mỗi đường quét được coi là một cụm gồm hai node, ứng với hai chiều bay, nên dùng lại được Exact Insertion của LNS cải tiến. Thuật toán gồm một bước khởi tạo và năm bước lặp: Destroy, Cover, Trim, Reorder và Accept.
+
+\subsubsection{Khởi tạo}
+\label{gt:sec:lskhoitao}
+
+Đường bay ban đầu được chọn từ hai phương án. Phương án thứ nhất là GTSP theo ô: vùng bay được chia thành các ô, và thứ tự ô cùng mẫu quét được chọn bằng LNS cải tiến. Phương án thứ hai quét cả vùng theo một hướng, với các đường quét song song không phụ thuộc vào ranh giới giữa các ô. Cả hai phương án đều được cắt bỏ phần đường quét thừa và sắp lại thứ tự. Phương án có chi phí thấp hơn được chọn làm lời giải ban đầu.
+
+\subsubsection{Bước Destroy}
+\label{gt:sec:lsdestroy}
+
+Bước này bỏ một nhóm đường quét nằm gần nhau để tạo ra một vùng trống và thiết kế lại cách quét tại đó. Thuật toán chọn ngẫu nhiên một đường quét làm trung tâm, tính số đường cần bỏ $m$ theo công thức~\eqref{gt:eq:kichthuocpha} với $K$ được thay bằng số đường quét $k$, rồi bỏ $m$ đường gần đường trung tâm nhất, kể cả đường trung tâm.
+
+Ví dụ, hành trình hiện tại có 10 đường quét $L_1,\dots,L_{10}$ và $U=0{,}5$. Số đường cần bỏ là $m=\lfloor 11^{0{,}5}\rfloor=\lfloor 3{,}317\rfloor=3$. Nếu đường trung tâm là $L_5$ và hai đường gần nhất là $L_4$, $L_6$ thì ba đường $L_4$, $L_5$, $L_6$ bị bỏ, còn lại bảy đường.
+
+\subsubsection{Bước Cover}
+\label{gt:sec:lscover}
+
+Vùng bị hở là phần diện tích do các đường quét bị bỏ từng phủ mà các đường còn lại không phủ tới. Chỉ vùng này mới cần thêm đường quét. Mỗi mảnh hở được lấp bằng các đường song song cách nhau không quá bề rộng dải quét, theo hướng của một cạnh được chọn ngẫu nhiên trong các cạnh của vùng bay.
+
+Tiếp tục ví dụ trên, ba đường bị bỏ đều dài 100\,m, và một phần diện tích của chúng đã được các đường lân cận phủ tới. Khi đổi hướng quét, chỉ cần hai đường mới $X_1$ và $X_2$ là phủ đủ vùng bị hở. Bảng~\ref{gt:tab:cover} cho thấy tổng chiều dài của các đường này giảm từ 300\,m xuống 220\,m, và số đường quét của hành trình giảm từ 10 xuống 9.
+
+\Needspace*{162pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|}
+\caption{Ví dụ bước Cover, ba đường quét cũ được thay bằng hai đường mới}\label{gt:tab:cover}\\
+\hline
+\textbf{Đường bị bỏ} & \textbf{Chiều dài} & \textbf{Đường mới} & \textbf{Chiều dài} \\
+\hline
+\endfirsthead
+\caption[]{Ví dụ bước Cover, ba đường quét cũ được thay bằng hai đường mới (tiếp theo)}\\
+\hline
+\textbf{Đường bị bỏ} & \textbf{Chiều dài} & \textbf{Đường mới} & \textbf{Chiều dài} \\
+\hline
+\endhead
+$L_4$ & 100\,m & $X_1$ & 110\,m \\
+\hline
+$L_5$ & 100\,m & $X_2$ & 110\,m \\
+\hline
+$L_6$ & 100\,m & & \\
+\hline
+Tổng & 300\,m & Tổng & 220\,m \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Bước Trim}
+\label{gt:sec:lstrim}
+
+Sau khi tạo các đường quét mới, một số đoạn đường có thể đi qua những chỗ đã được các đường khác phủ đầy đủ. Các đoạn này tốn thời gian và năng lượng mà không làm tăng diện tích được phủ. Với mỗi đường quét, thuật toán so diện tích mà đường này phủ với diện tích đã được các đường còn lại phủ, rồi cắt ngắn hai đầu của đường nếu việc cắt không làm mất diện tích được phủ. Nếu toàn bộ dải quét của một đường đã được các đường khác phủ thì đường đó bị bỏ hẳn.
+
+Trong ví dụ, đường $X_1$ dài 110\,m, nhưng phần diện tích ứng với 20\,m đầu đã được đường $L_3$ phủ. Bảng~\ref{gt:tab:trim} cho thấy sau khi cắt 20\,m này, hai đường mới dài tổng cộng 200\,m, so với 300\,m của ba đường ban đầu.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|}
+\caption{Ví dụ bước Trim}\label{gt:tab:trim}\\
+\hline
+\textbf{Đường quét} & \textbf{Trước khi cắt} & \textbf{Sau khi cắt} \\
+\hline
+\endfirsthead
+\caption[]{Ví dụ bước Trim (tiếp theo)}\\
+\hline
+\textbf{Đường quét} & \textbf{Trước khi cắt} & \textbf{Sau khi cắt} \\
+\hline
+\endhead
+$X_1$ & 110\,m & 90\,m \\
+\hline
+$X_2$ & 110\,m & 110\,m \\
+\hline
+Tổng & 220\,m & 200\,m \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Bước Reorder}
+\label{gt:sec:lsreorder}
+
+Sau ba bước trên, các đường quét của hành trình đã thay đổi. Nếu chèn các đường mới vào vị trí tùy ý, drone có thể phải bay rất xa giữa các đường quét. LaneSearch dùng lại các thành phần của LNS cải tiến để sắp lại hành trình, như trong Bảng~\ref{gt:tab:thanhphan}.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{6cm}|L|}
+\caption{Các thành phần của LNS cải tiến được dùng lại trong bước Reorder}\label{gt:tab:thanhphan}\\
+\hline
+\textbf{Thành phần} & \textbf{Nhiệm vụ trong LaneSearch} \\
+\hline
+\endfirsthead
+\caption[]{Các thành phần của LNS cải tiến được dùng lại trong bước Reorder (tiếp theo)}\\
+\hline
+\textbf{Thành phần} & \textbf{Nhiệm vụ trong LaneSearch} \\
+\hline
+\endhead
+Exact Insertion & Tìm vị trí tốt nhất để chèn các đường quét mới \\
+\hline
+Bảng Forward DP và Backward DP & Tính chi phí chính xác của từng vị trí chèn \\
+\hline
+LNS cải tiến và DP Selector & Cải thiện thứ tự và chọn chiều bay cho từng đường quét \\
+\hline
+\end{xltabular}
+\endgroup
+
+Trong ví dụ, sau khi bỏ ba đường cũ, thứ tự còn lại là $O\to L_1\to L_2\to L_3\to L_7\to L_8\to L_9\to L_{10}\to O$. Exact Insertion thử các vị trí chèn $X_1$, và Bảng~\ref{gt:tab:chen} cho thấy vị trí giữa $L_3$ và $L_7$ có chi phí thấp nhất. Sau khi chèn $X_1$, thuật toán cập nhật hai bảng quy hoạch động rồi chèn tiếp $X_2$. Cuối cùng, một phiên LNS cải tiến ngắn cải thiện thêm thứ tự các đường, và DP Selector chọn chiều bay cho từng đường, ví dụ $O\to L_1^+\to L_2^-\to L_3^+\to X_1^-\to X_2^+\to L_7^-\to\cdots\to O$. Dấu $+$ và dấu $-$ chỉ hai chiều bay ngược nhau trên cùng một đường quét.
+
+\Needspace*{182pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|}
+\caption{Chi phí tăng thêm khi chèn $X_1$ trong ví dụ}\label{gt:tab:chen}\\
+\hline
+\textbf{Vị trí chèn $X_1$} & \textbf{Chi phí tăng thêm} \\
+\hline
+\endfirsthead
+\caption[]{Chi phí tăng thêm khi chèn $X_1$ trong ví dụ (tiếp theo)}\\
+\hline
+\textbf{Vị trí chèn $X_1$} & \textbf{Chi phí tăng thêm} \\
+\hline
+\endhead
+Giữa $L_1$ và $L_2$ & 150\,m \\
+\hline
+Giữa $L_2$ và $L_3$ & 130\,m \\
+\hline
+Giữa $L_3$ và $L_7$ & 95\,m \\
+\hline
+Giữa $L_7$ và $L_8$ & 140\,m \\
+\hline
+Giữa $L_8$ và $L_9$ & 160\,m \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Bước Accept}
+\label{gt:sec:lsaccept}
+
+Một đường bay ngắn hơn chưa chắc tốt hơn nếu bỏ sót một phần diện tích cần quét. Do đó, đường bay mới chỉ được chấp nhận khi thỏa mãn cả ba điều kiện: chi phí nhỏ hơn chi phí của đường bay hiện tại, độ phủ đạt ít nhất 99,9\,\%, và đường bay không đi xuyên qua vật cản cũng không ra ngoài vùng bay.
+
+Giả sử đường bay hiện tại dài 1200\,m và phủ 100\,\%. Bảng~\ref{gt:tab:accept} đánh giá độc lập bốn phương án so với đường bay này. Chỉ phương án A được chấp nhận và trở thành đường bay hiện tại của vòng lặp tiếp theo.
+
+\Needspace*{162pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|L|}
+\caption{Ví dụ bước Accept}\label{gt:tab:accept}\\
+\hline
+\textbf{Phương án} & \textbf{Chiều dài} & \textbf{Độ phủ} & \textbf{Hợp lệ} & \textbf{Kết quả} \\
+\hline
+\endfirsthead
+\caption[]{Ví dụ bước Accept (tiếp theo)}\\
+\hline
+\textbf{Phương án} & \textbf{Chiều dài} & \textbf{Độ phủ} & \textbf{Hợp lệ} & \textbf{Kết quả} \\
+\hline
+\endhead
+A & 1100\,m & 99,95\,\% & Có & Chấp nhận \\
+\hline
+B & 950\,m & 99,50\,\% & Có & Loại vì thiếu độ phủ \\
+\hline
+C & 1250\,m & 100\,\% & Có & Loại vì dài hơn \\
+\hline
+D & 1000\,m & 99,98\,\% & Không & Loại vì không hợp lệ \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Thuật toán và độ phức tạp}
+\label{gt:sec:lsdophuctap}
+
+Thuật toán~\ref{gt:alg:lane} tổng hợp bước khởi tạo và năm bước lặp. Giới hạn thời gian được đặt là 20 giây CPU cho mỗi lần chạy.
+
+\begin{algorithm}[!htb]
+\caption{LaneSearch}\label{gt:alg:lane}
+\KwIn{vùng bay $\Omega$, bề rộng dải quét, nhà $O$, giới hạn thời gian}
+\KwOut{đường bay tốt nhất và chi phí của đường bay}
+$A \gets$ GTSP theo ô, $B \gets$ quét cả vùng theo một hướng \tcp*{khởi tạo}
+cắt phần thừa và sắp lại thứ tự của $A$ và $B$\;
+$S \gets$ đường bay hợp lệ có chi phí nhỏ hơn trong $A$ và $B$\;
+\While{còn thời gian}{
+  $k \gets$ số đường quét của $S$, $m \gets \lfloor (k+1)^U \rfloor$ với $U$ ngẫu nhiên trong $[0,1)$\;
+  $\mathcal{R} \gets$ $m$ đường gần một đường trung tâm ngẫu nhiên nhất \tcp*{Destroy}
+  $H \gets$ phần diện tích chỉ do $\mathcal{R}$ phủ\;
+  $S' \gets S$ sau khi bỏ $\mathcal{R}$ và thêm các đường song song lấp $H$ \tcp*{Cover}
+  \For{mỗi đường quét của $S'$}{
+    cắt phần thừa ở hai đầu, bỏ hẳn nếu đường này thừa hoàn toàn \tcp*{Trim}
+  }
+  \For{mỗi đường quét mới còn trong $S'$}{
+    chèn đường này bằng Exact Insertion \tcp*{Reorder}
+  }
+  cải thiện thứ tự bằng một phiên LNS cải tiến ngắn, chọn chiều bay bằng DP Selector\;
+  \If{chi phí của $S'$ nhỏ hơn của $S$, độ phủ đạt 99,9\,\% và $S'$ hợp lệ}{
+    $S \gets S'$ \tcp*{Accept}
+  }
+}
+\Return{$S$ và chi phí của $S$}\;
+\end{algorithm}
+
+Xét một vòng lặp. Gọi $k$ là số đường quét của lời giải hiện tại, $r$ là số đường mới hoặc bị đổi trong vòng lặp, $n$ là số đỉnh của vùng bay kể cả vật cản, $G$ là chi phí của một phép hợp, giao hoặc hiệu trên các dải quét, và $R$ là số vòng của phiên LNS ngắn ở bước Reorder. Trong cài đặt của nhóm, $R=60$. Bảng~\ref{gt:tab:lsphuctap} cho chi phí của từng bước.
+
+\Needspace*{202pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.2cm}|L|>{\centering\arraybackslash}p{3.4cm}|}
+\caption{Độ phức tạp của một vòng lặp LaneSearch}\label{gt:tab:lsphuctap}\\
+\hline
+\textbf{Bước} & \textbf{Công việc chính} & \textbf{Chi phí} \\
+\hline
+\endfirsthead
+\caption[]{Độ phức tạp của một vòng lặp LaneSearch (tiếp theo)}\\
+\hline
+\textbf{Bước} & \textbf{Công việc chính} & \textbf{Chi phí} \\
+\hline
+\endhead
+Destroy & Sắp xếp các đường quét theo khoảng cách tới đường trung tâm & $O(k\log k)$ \\
+\hline
+Cover & Tìm vùng hở và tạo các đường quét mới & $O(rG)$ \\
+\hline
+Trim & So từng đường quét với các đường lân cận & $O(k^2+kG)$ \\
+\hline
+Reorder & Cập nhật ma trận chi phí của $r$ đường quét & $O(rn^2+rkn)$ \\
+\hline
+Reorder & Chèn chính xác trong $R$ vòng LNS & $O(Rk^2)$ \\
+\hline
+Accept & Tính lại độ phủ trên toàn vùng & $O(G)$ \\
+\hline
+\end{xltabular}
+\endgroup
+
+Mỗi đường quét chỉ có hai chiều bay, tức là $P=2$, nên một lần chèn chính xác tốn $O(kP^2)=O(k)$. Mỗi vòng LNS chèn lại nhiều nhất $k$ đường, do đó tốn $O(k^2)$. Vì $r=O(k)$, một vòng lặp tốn
+\[
+  O\big(kG+rn^2+rkn+Rk^2\big).
+\]
+Số vòng lặp không cố định mà do giới hạn thời gian quyết định. Bộ nhớ cần dùng là $O(k^2+kn+n^2)$, chủ yếu để lưu ma trận chi phí giữa các đường quét và khoảng cách tới các đỉnh của vùng bay. Khi đo thực tế, phần lớn thời gian nằm ở các phép toán đa giác của bước Cover và bước Trim, tức là số hạng $kG$.
+
+\subsection{Kiểm chứng bằng Held--Karp}
+\label{gt:sec:heldkarp}
+
+LNS và LaneSearch là các thuật toán gần đúng, nên bản thân chúng không cho biết lời giải đã là tốt nhất hay chưa. Để kiểm chứng, ta tính trước chi phí tối ưu của các vùng nhỏ bằng phương pháp chính xác Held--Karp~\cite{heldkarp}, rồi đo xem kết quả của từng thuật toán lệch bao nhiêu so với chi phí này. Held--Karp chỉ được dùng để đối chứng, không dùng để lập đường bay.
+
+\subsubsection{Tính chi phí tối ưu}
+\label{gt:sec:hkcongthuc}
+
+DP Selector cần biết trước thứ tự ô, còn Held--Karp tự tìm ra thứ tự tốt nhất. Held--Karp xét mọi tập ô đã quét, và với mỗi tập chỉ nhớ đường rẻ nhất. Gọi $D(S,v)$ là chi phí nhỏ nhất để xuất phát từ $O$, quét hết các ô trong tập $S$ và kết thúc tại mẫu quét $v$. Khi mới quét một ô $i$,
+\[
+  D(\{i\},v)=c(O,v),\qquad v\in V_i .
+\]
+Khi quét thêm ô $i$ ngay sau một ô $j$ đã có trong $S$,
+\[
+  D(S,v)=\min_{j\in S\setminus\{i\}}\ \min_{u\in V_j}\left\{D(S\setminus\{i\},u)+c(u,v)\right\},\qquad v\in V_i .
+\]
+Khi đã quét đủ $K$ ô, drone quay về $O$ và chi phí tối ưu là
+\[
+  C^*=\min_{v}\left\{D(\{1,2,\dots,K\},v)+c(v,O)\right\}.
+\]
+Với cùng các ô và cùng các mẫu quét, không hành trình nào có chi phí nhỏ hơn $C^*$.
+
+Có $2^K$ tập ô, nên Held--Karp tốn $O(2^KN^2)$ thời gian và $O(2^KN)$ bộ nhớ. Thêm một ô thì số tập ô tăng gấp đôi, nên $C^*$ chỉ được tính cho các vùng có không quá 14 ô. Giá trị $C^*$ cũng đã được so với cách thử hết mọi khả năng trên 11 bài nhỏ, và trùng nhau ở cả 11 bài.
+
+\subsubsection{Cách đo}
+\label{gt:sec:hkcachdo}
+
+Mỗi thuật toán được chạy 30 lần trên mỗi vùng. Với một lần chạy có chi phí $C$, sai số so với tối ưu là $(C-C^*)/C^*\times100\,\%$. Sai số 0\,\% nghĩa là đã tìm đúng lời giải tối ưu, và tỉ lệ tìm đúng là tỉ lệ số lần chạy có $C=C^*$. Ví dụ, trên một vùng có 14 ô, chi phí tối ưu là $C^*=1275{,}3$, còn TSP theo ô cho đường bay có chi phí $C=1386{,}9$. Sai số của TSP theo ô là $(1386{,}9-1275{,}3)/1275{,}3\times100\,\%=8{,}75\,\%$.
+
+Có năm phương pháp được so sánh: TSP theo ô, Memetic~\cite{gutin}, ACO~\cite{mmas}, LNS cải tiến và Noon--Bean kết hợp LKH. Memetic kết hợp thuật toán di truyền với tìm kiếm cục bộ, còn ACO mô phỏng cách đàn kiến tìm đường. Memetic, ACO và LNS cải tiến chạy 0,5 giây mỗi lần. Noon--Bean kết hợp LKH cần khoảng 0,9 giây ở vùng nhỏ và 1,6 giây ở vùng lớn. TSP theo ô dùng hướng quét chung tốt nhất.
+
+\subsubsection{Kết quả kiểm chứng}
+\label{gt:sec:hkketqua}
+
+Bảng~\ref{gt:tab:heldkarp} xếp các phương pháp từ kém chính xác đến chính xác nhất. Bốn vùng nhỏ có 7 đến 14 ô nên so được với chi phí tối ưu $C^*$. Tám vùng lớn có 15 đến 26 ô, không tính được $C^*$, nên được so với lời giải tốt nhất mà các phương pháp tìm được.
+
+\Needspace*{204pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{4.6cm}|C|C|C|C|}
+\caption{Sai số của năm phương pháp so với lời giải tối ưu hoặc lời giải tốt nhất}\label{gt:tab:heldkarp}\\
+\hline
+& \multicolumn{3}{c|}{\textbf{Bốn vùng nhỏ}} & \textbf{Tám vùng lớn} \\
+\cline{2-4}
+\textbf{Phương pháp} & \textbf{Sai số trung bình} & \textbf{Sai số lớn nhất} & \textbf{Tỉ lệ tìm đúng} & \textbf{Sai số trung bình} \\
+\hline
+\endfirsthead
+\caption[]{Sai số của năm phương pháp so với lời giải tối ưu hoặc lời giải tốt nhất (tiếp theo)}\\
+\hline
+& \multicolumn{3}{c|}{\textbf{Bốn vùng nhỏ}} & \textbf{Tám vùng lớn} \\
+\cline{2-4}
+\textbf{Phương pháp} & \textbf{Sai số trung bình} & \textbf{Sai số lớn nhất} & \textbf{Tỉ lệ tìm đúng} & \textbf{Sai số trung bình} \\
+\hline
+\endhead
+TSP theo ô & 6,01\,\% & 9,30\,\% & 0,0\,\% & 12,89\,\% \\
+\hline
+Memetic & 0,30\,\% & 2,80\,\% & 55,0\,\% & 5,35\,\% \\
+\hline
+ACO & 0,03\,\% & 0,22\,\% & 80,8\,\% & 1,32\,\% \\
+\hline
+LNS cải tiến & 0,05\,\% & 0,79\,\% & 85,0\,\% & 0,55\,\% \\
+\hline
+Noon--Bean kết hợp LKH & 0,02\,\% & 0,26\,\% & 86,7\,\% & 0,22\,\% \\
+\hline
+\end{xltabular}
+\endgroup
+
+LNS cải tiến rất gần tối ưu: sai số trung bình là 0,05\,\% trên các vùng nhỏ, và thuật toán tìm đúng lời giải tối ưu trong 85,0\,\% số lần chạy. Khi cùng chạy 0,5 giây, LNS cải tiến tìm đúng thường xuyên hơn ACO và Memetic, và lợi thế càng rõ ở vùng lớn. Noon--Bean kết hợp LKH chính xác hơn một chút nhưng cần thời gian gấp 2 đến 3 lần.
+
+\subsection{Chụp ảnh trên ruộng thật}
+\label{gt:sec:ruongthat}
+
+Các mục trước xem đường bay ngắn nhất là đường bay tốt nhất và chỉ thử trên vùng sinh ngẫu nhiên. Ngoài thực tế, ruộng có hình dạng bất kỳ và có vật cản, drone phải giảm tốc mỗi lần quay, và pin có hạn. Mục này áp dụng LNS cải tiến và LaneSearch cho việc chụp ảnh ruộng thật. Mục~\ref{gt:sec:ungdung} mở rộng sang bốn công việc có thiết bị và mục tiêu khác nhau.
+
+\subsubsection{Dữ liệu}
+\label{gt:sec:ruongdulieu}
+
+Dữ liệu là Fields2Benchmark, gồm 350 ruộng ở Hà Lan, Estonia và Litva~\cite{f2b}. Nhóm lấy tất cả 49 ruộng có vật cản. Các ruộng này rộng từ 0,5 đến 20,4\,ha. Sau khi đổi kinh độ, vĩ độ sang mét và bỏ bớt những đỉnh quá sát nhau trên biên, diện tích chỉ sai khác trung bình 1,7\,\%. Mỗi ruộng được phân rã thành 4 đến 23 ô.
+
+Vì dữ liệu có tọa độ thật, từng ruộng có thể đặt lên ảnh chụp từ trên cao. Ảnh lấy từ dịch vụ bản đồ công khai của Estonia~\cite{maaamet}, có cho 26 trong 49 ruộng. Hình~\ref{gt:fig:bandau} là năm ruộng được dùng để minh họa. Để không chỉ chọn những ruộng có lợi, ba ruộng A, B, C được lấy theo mức giảm thời gian của LaneSearch: A là ruộng giảm ít nhất, B ở giữa và C giảm nhiều nhất.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/ruong_ban_dau.jpg}
+\end{center}
+\caption{Năm ruộng thật trước khi bay. Viền trắng là biên ruộng, viền đỏ là vật cản, ngôi sao là nhà, nơi drone xuất phát. Ảnh nền của Maa- ja Ruumiamet}
+\label{gt:fig:bandau}
+\end{figure}
+
+\subsubsection{Cách so sánh}
+\label{gt:sec:ruongsosanh}
+
+Hai thuật toán đề xuất được so với bốn cách làm đã có. Cách thứ nhất là TSP theo ô: mọi ô quét cùng một hướng, thử lần lượt các hướng rồi giữ hướng tốt nhất. Cách thứ hai cũng là TSP theo ô nhưng cắt bỏ phần đường quét bị thừa. Cách thứ ba chọn cho mỗi ô hướng cần ít đường quét nhất~\cite{bochkarev}. Cách thứ tư không chia ô mà quét song song cả ruộng theo cùng một hướng~\cite{hameed}. Ba cách sau do nhóm cài đặt lại, dùng chung bước cắt phần thừa và bộ sắp thứ tự của nhóm, nên chúng mạnh hơn bản gốc.
+
+Mỗi lần quay, drone phải dừng rồi tăng tốc lại. Vì vậy chi phí ở đây là thời gian bay chứ không phải độ dài:
+\begin{equation}\label{gt:eq:thoigian}
+  T=\frac{L}{v}+t_q\,N_q ,
+\end{equation}
+trong đó $L$ là độ dài đường bay, $v$ là tốc độ, $N_q$ là số lần quay và $t_q$ là thời gian cho mỗi lần quay. Drone chụp ảnh có dải quét rộng 20\,m, bay 10\,m/s và mất 4 giây cho một lần quay. Mọi đường bay đều phải phủ ít nhất 99,9\,\% diện tích và không được ra ngoài ruộng.
+
+\subsubsection{Kết quả}
+\label{gt:sec:ruongketqua}
+
+Hình~\ref{gt:fig:saukhibay} cho thấy đường bay và vùng đã phủ trên ba ruộng A, B, C. Cả bốn cách trong hình đều đạt độ phủ yêu cầu và chỉ khác nhau ở thời gian bay. Trên ruộng B, TSP theo ô bay 930\,m, quay 19 lần và mất 169 giây. Cách quét cả ruộng một hướng bay 725\,m, quay 13 lần và mất 124 giây. LaneSearch bay 702\,m, chỉ quay 10 lần và xong sau 110 giây. Ruộng C hẹp và dài nên việc chia ô làm đường bay bị vụn, và đây là nơi LaneSearch có lợi nhất. Ngược lại, ruộng A rất rộng nên cách nào cũng phải bay nhiều đường song song, và chênh lệch không còn lớn.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/ruong_sau_khi_bay.jpg}
+\end{center}
+\caption{Vùng phủ và đường bay sau khi chụp ảnh xong. Thanh dưới mỗi hình là thời gian bay so với TSP theo ô}
+\label{gt:fig:saukhibay}
+\end{figure}
+
+Hình~\ref{gt:fig:tientrinh} so sánh bốn cách tại cùng một thời điểm trên ruộng B. Khi LaneSearch bay xong ở giây thứ 110, TSP theo ô mới phủ được 60\,\% ruộng, cách quét cả ruộng một hướng phủ được 89\,\% và LNS cải tiến phủ được 93\,\%. TSP theo ô chậm hơn vì phải quay nhiều hơn và hay bay lại qua những chỗ đã chụp.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.88\textwidth]{figures/ruong_tien_trinh.jpg}
+\end{center}
+\caption{Tiến độ phủ ruộng B tại cùng một thời điểm. Phần tối là chỗ chưa được chụp, thanh dưới mỗi hình là tỉ lệ đã phủ}
+\label{gt:fig:tientrinh}
+\end{figure}
+
+Bảng~\ref{gt:tab:ruongthat} tổng hợp kết quả trên cả 49 ruộng. Mỗi giá trị là trung bình trên 49 ruộng của trung vị 3 lần chạy. Cột cuối là trung bình mức giảm của từng ruộng, nên không bằng tỉ số giữa hai giá trị ở cột thời gian.
+
+\Needspace*{210pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{1.5cm}|>{\centering\arraybackslash}p{1.6cm}|>{\centering\arraybackslash}p{2.7cm}|}
+\caption{Kết quả chụp ảnh trên 49 ruộng thật}\label{gt:tab:ruongthat}\\
+\hline
+\textbf{Phương pháp} & \textbf{Thời gian (giây)} & \textbf{Độ dài (m)} & \textbf{Số lần quay} & \textbf{Số đường quét} & \textbf{Giảm thời gian so với TSP theo ô (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Kết quả chụp ảnh trên 49 ruộng thật (tiếp theo)}\\
+\hline
+\textbf{Phương pháp} & \textbf{Thời gian (giây)} & \textbf{Độ dài (m)} & \textbf{Số lần quay} & \textbf{Số đường quét} & \textbf{Giảm thời gian so với TSP theo ô (\%)} \\
+\hline
+\endhead
+TSP theo ô & 434 & 2976 & 34,1 & 17,0 & -- \\
+\hline
+TSP theo ô, có cắt phần thừa & 381 & 2595 & 30,3 & 16,0 & 14,3 \\
+\hline
+Mỗi ô ít đường quét nhất & 371 & 2575 & 28,3 & 14,9 & 16,6 \\
+\hline
+Cả ruộng một hướng & 326 & 2287 & 24,4 & 13,1 & 27,2 \\
+\hline
+LNS cải tiến & 410 & 2869 & 30,7 & 16,5 & 6,2 \\
+\hline
+LaneSearch & 300 & 2195 & 20,1 & 12,3 & 34,1 \\
+\hline
+\end{xltabular}
+\endgroup
+
+LaneSearch đạt thời gian bay ngắn nhất trên cả 49 ruộng, giảm trung bình 34,1\,\% so với TSP theo ô và 9,4\,\% so với cách quét cả ruộng một hướng. Hiệu quả này đến từ việc loại bỏ đường quét thừa, giảm số đường quét và chọn hướng quét linh hoạt theo từng khu vực. LNS cải tiến nhanh hơn TSP theo ô trung bình 6,2\,\% và đạt lời giải tối ưu về độ dài trên 44 trong 45 ruộng được kiểm chứng bằng Held--Karp. Tuy nhiên, LNS cải tiến vẫn chậm hơn cách quét cả ruộng một hướng trên cả 49 ruộng, do việc chia ô buộc mỗi ô phải làm tròn số đường quét. Đây là lý do nhóm phát triển LaneSearch.
+
+Hình~\ref{gt:fig:mucgiam} cho thấy mức giảm trên từng ruộng. So với cách quét cả ruộng một hướng, LaneSearch giảm thời gian bay từ 0,3\,\% đến 44,2\,\%, tùy hình dạng ruộng. Khác biệt của LaneSearch so với TSP theo ô và so với cách quét cả ruộng một hướng đều có ý nghĩa thống kê theo kiểm định Wilcoxon với $p<0{,}001$. LaneSearch đạt độ phủ 99,9\,\% khi dải quét có hai đầu vuông. Nếu dải quét có hai đầu tròn cùng bề rộng, độ phủ trung vị giảm xuống 99,48\,\%, so với 99,99\,\% của TSP theo ô. Do đó, cần kéo dài các đường quét ở hai đầu để bảo đảm độ phủ.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.9\textwidth]{figures/ruong_muc_giam.png}
+\end{center}
+\caption{Mức giảm thời gian so với TSP theo ô trên từng ruộng}
+\label{gt:fig:mucgiam}
+\end{figure}
+
+LaneSearch có yếu tố ngẫu nhiên, nên nhóm chạy lại 30 lần trên ba ruộng khác, ký hiệu là F, G, H, để xem kết quả có ổn định không. Bảng~\ref{gt:tab:ondinh} cho thấy ở cả ba ruộng, LaneSearch đều nhanh hơn cách quét cả ruộng một hướng, dù mức chênh lệch ở ruộng H rất nhỏ. Khi thử trên 20 vùng ngẫu nhiên lớn, mỗi vùng cần khoảng 37 đường quét, LaneSearch chỉ còn nhanh hơn 0,7\,\%. Như vậy, ruộng càng lớn so với dải quét thì cách quét cả ruộng một hướng càng gần với phương án tốt nhất.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|}
+\caption{Thời gian bay khi chạy LaneSearch 30 lần trên ba ruộng, tính bằng giây}\label{gt:tab:ondinh}\\
+\hline
+\textbf{Ruộng} & \textbf{Cả ruộng một hướng} & \textbf{Trung vị của LaneSearch} & \textbf{Khoảng tứ phân vị của LaneSearch} & \textbf{Mức giảm (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Thời gian bay khi chạy LaneSearch 30 lần trên ba ruộng, tính bằng giây (tiếp theo)}\\
+\hline
+\textbf{Ruộng} & \textbf{Cả ruộng một hướng} & \textbf{Trung vị của LaneSearch} & \textbf{Khoảng tứ phân vị của LaneSearch} & \textbf{Mức giảm (\%)} \\
+\hline
+\endhead
+F & 191,6 & 169,4 & 164,6--170,0 & 11,6 \\
+\hline
+G & 99,5 & 79,9 & 76,3--80,9 & 19,7 \\
+\hline
+H & 74,3 & 73,7 & 73,6--74,0 & 0,9 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsection{Bốn ứng dụng}
+\label{gt:sec:ungdung}
+
+\subsubsection{Thiết lập}
+\label{gt:sec:udthietlap}
+
+Bốn ứng dụng đều phải phủ hết 49 ruộng thật và tránh vật cản. Chúng dùng chung công thức thời gian~\eqref{gt:eq:thoigian} và khác nhau ở thiết bị và mục tiêu, như trong Bảng~\ref{gt:tab:thietlap}. Chụp ảnh và cứu nạn có dải quét rộng nên mỗi ruộng chỉ cần ít đường quét. Phun thuốc và cắt cỏ có dải quét hẹp nên cần rất nhiều đường quét. Chẳng hạn, một ruộng rộng 100\,m chỉ cần 4 đường quét khi cứu nạn nhưng cần 50 đường quét khi cắt cỏ. Khi phun thuốc, pin của mỗi chuyến bằng 1,5 lần mức nhỏ nhất đủ để quét riêng từng ô theo một hướng chung. Các thông số được chọn theo cỡ thiết bị phổ biến. Đây là giá trị giả định, chưa được đo trên thiết bị thật.
+
+\Needspace*{190pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.5cm}|L|>{\centering\arraybackslash}p{1.7cm}|>{\centering\arraybackslash}p{1.4cm}|>{\centering\arraybackslash}p{1.7cm}|L|}
+\caption{Thiết lập của bốn ứng dụng}\label{gt:tab:thietlap}\\
+\hline
+\textbf{Ứng dụng} & \textbf{Thiết bị} & \textbf{Dải quét (m)} & \textbf{Tốc độ (m/s)} & \textbf{Mỗi lần quay (giây)} & \textbf{Mục tiêu} \\
+\hline
+\endfirsthead
+\caption[]{Thiết lập của bốn ứng dụng (tiếp theo)}\\
+\hline
+\textbf{Ứng dụng} & \textbf{Thiết bị} & \textbf{Dải quét (m)} & \textbf{Tốc độ (m/s)} & \textbf{Mỗi lần quay (giây)} & \textbf{Mục tiêu} \\
+\hline
+\endhead
+Chụp ảnh ruộng & Một drone & 20 & 10 & 4 & Bay xong sớm nhất \\
+\hline
+Tìm kiếm cứu nạn & Ba drone & 30 & 12 & 4 & Cả ba về sớm nhất \\
+\hline
+Phun thuốc & Một drone, pin có hạn & 6 & 5 & 3 & Tổng thời gian bay ngắn nhất \\
+\hline
+Cắt cỏ & Một robot mặt đất & 2 & 1 & 5 & Cắt xong sớm nhất \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Kết quả}
+\label{gt:sec:udketqua}
+
+Bảng~\ref{gt:tab:ungdung} cho thời gian và năng lượng trung bình trên 49 ruộng, càng nhỏ càng tốt. Năng lượng được quy ra số km bay thẳng, trong đó mỗi lần quay tính bằng một đoạn dài 0,6 lần bề rộng dải quét. Với $d=0{,}5$\,đv, mức này đúng bằng $c_q=0{,}3$ ở mục~\ref{dq:sec:pin}. Với cứu nạn, thời gian là lúc drone cuối cùng về tới nhà, còn năng lượng là của cả ba drone. Kết quả chụp ảnh và cứu nạn là trung vị của 3 lần chạy trên mỗi ruộng, phun thuốc và cắt cỏ là kết quả của 1 lần chạy. Hai cột cuối là mức giảm trung bình của từng ruộng khi dùng LaneSearch, số âm nghĩa là LaneSearch kém hơn.
+
+LaneSearch có lợi nhất ở các ứng dụng có dải quét rộng. So với TSP theo ô, LaneSearch giảm khoảng 30\,\% năng lượng khi chụp ảnh và cứu nạn, và giảm 12,1\,\% khi phun thuốc. Dải quét càng hẹp thì số đường quét càng nhiều, nên bớt được một đường cũng ít lợi hơn. Với robot cắt cỏ, LaneSearch chậm hơn cách quét cả ruộng một hướng trung bình 0,1\,\% và kém hơn ở 33 trong 49 ruộng. Do đó, cách quét cả ruộng một hướng phù hợp hơn với thiết bị có dải quét rất hẹp.
+
+\Needspace*{400pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|C|C|C|C|C|C|C|}
+\caption{Thời gian và năng lượng của bốn ứng dụng, trung bình trên 49 ruộng thật}\label{gt:tab:ungdung}\\
+\hline
+ & \textbf{TSP theo ô} & \textbf{Mỗi ô ít đường nhất} & \textbf{Cả ruộng một hướng} & \textbf{LNS cải tiến} & \textbf{Lane\-Search} & \textbf{Giảm so với TSP theo ô} & \textbf{Giảm so với một hướng} \\
+\hline
+\endfirsthead
+\caption[]{Thời gian và năng lượng của bốn ứng dụng, trung bình trên 49 ruộng thật (tiếp theo)}\\
+\hline
+ & \textbf{TSP theo ô} & \textbf{Mỗi ô ít đường nhất} & \textbf{Cả ruộng một hướng} & \textbf{LNS cải tiến} & \textbf{Lane\-Search} & \textbf{Giảm so với TSP theo ô} & \textbf{Giảm so với một hướng} \\
+\hline
+\endhead
+\multicolumn{8}{|l|}{Chụp ảnh ruộng bằng một drone} \\
+\hline
+Thời gian (giây) & 434 & 371 & 326 & 410 & 300 & 34,1\,\% & 9,4\,\% \\
+\hline
+Năng lượng (km) & 3,39 & 2,92 & 2,58 & 3,24 & 2,44 & 31,4\,\% & 6,8\,\% \\
+\hline
+\multicolumn{8}{|l|}{Tìm kiếm cứu nạn bằng ba drone bay cùng lúc} \\
+\hline
+Thời gian (giây) & 134,1 & 100,7 & 90,3 & 125,9 & 85,7 & 36,0\,\% & 5,3\,\% \\
+\hline
+Năng lượng (km) & 3,41 & 2,85 & 2,52 & 3,28 & 2,42 & 30,3\,\% & 1,9\,\% \\
+\hline
+\multicolumn{8}{|l|}{Phun thuốc bằng một drone có giới hạn pin} \\
+\hline
+Thời gian (phút) & 29,5 & 28,5 & 26,8 & 29,2 & 26,4 & 12,8\,\% & 2,3\,\% \\
+\hline
+Năng lượng (km) & 7,80 & 7,56 & 7,07 & 7,75 & 7,03 & 12,1\,\% & 1,0\,\% \\
+\hline
+\multicolumn{8}{|l|}{Cắt cỏ bằng một robot mặt đất} \\
+\hline
+Thời gian (phút) & 336,7 & 333,8 & 325,6 & 335,3 & 326,1 & 4,1\,\% & $-0{,}1$\,\% \\
+\hline
+Năng lượng (km) & 19,29 & 19,15 & 18,67 & 19,23 & 18,71 & 3,9\,\% & $-0{,}2$\,\% \\
+\hline
+\end{xltabular}
+\endgroup
+
+Hình~\ref{gt:fig:vetrong} minh họa hai ứng dụng có dải quét rộng. Trên ruộng E, khi cứu nạn bằng ba drone, TSP theo ô cần 192 giây, cách quét cả ruộng một hướng cần 139 giây, LNS cải tiến cần 164 giây, còn LaneSearch chỉ cần 123 giây, ít hơn TSP theo ô 36\,\%. Hình~\ref{gt:fig:vethep} minh họa hai ứng dụng có dải quét hẹp.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.86\textwidth]{figures/ruong_vet_rong.jpg}
+\end{center}
+\caption{Hai ứng dụng có dải quét rộng. Ở hàng cứu nạn, mỗi màu đường là một drone. Số km là năng lượng quy ra quãng đường bay thẳng}
+\label{gt:fig:vetrong}
+\end{figure}
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/ruong_vet_hep.jpg}
+\end{center}
+\caption{Hai ứng dụng có dải quét hẹp. Số km là năng lượng quy ra quãng đường đi thẳng}
+\label{gt:fig:vethep}
+\end{figure}
+
+Bay xong sớm hơn không phải lúc nào cũng tiết kiệm hơn. Trên ruộng G, khi cứu nạn, LaneSearch dùng cả ba drone và xong sau 46,1 giây. Cách quét cả ruộng một hướng chỉ cần hai drone và xong sau 52,8 giây, nhưng tổng năng lượng chưa bằng một nửa của LaneSearch. Nếu pin quan trọng hơn thời gian thì mục tiêu tối ưu cần được đổi lại cho phù hợp.
+
+\subsection{So sánh với các công trình gần đây}
+\label{gt:sec:congtrinh}
+
+\subsubsection{Phủ vùng bằng nhiều drone}
+\label{gt:sec:mrcpp}
+
+Ta so sánh LaneSearch với bốn phương pháp phủ vùng bằng nhiều drone là MRCPP~\cite{mrcpp}, EAMCMP~\cite{eamcmp}, DARP kết hợp MST~\cite{darp} và POPCORN kết hợp SALT~\cite{popcorn}. Dữ liệu là các bản đồ và đường bay ba drone được công bố cùng MRCPP, với cùng vị trí nhà, bề rộng dải quét và mô hình năng lượng. MRCPP chừa lề an toàn và chỉ phủ 78 đến 92\,\% diện tích, nên được so ở hai mức phủ. Các bản đồ được ghi là không có lời giải hợp lệ bị bỏ khỏi phép so sánh.
+
+\Needspace*{240pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{5.6cm}|C|C|C|C|}
+\caption{Năng lượng LaneSearch tiết kiệm được so với bốn phương pháp đã công bố, ba drone}\label{gt:tab:mrcpp}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Tổng năng lượng ba drone}} & \multicolumn{2}{c|}{\textbf{Drone tốn năng lượng nhất}} \\
+\cline{2-3}\cline{4-5}
+\textbf{LaneSearch so với} & \textbf{Tiết kiệm} & \textbf{Số bản đồ tốt hơn} & \textbf{Tiết kiệm} & \textbf{Số bản đồ tốt hơn} \\
+\hline
+\endfirsthead
+\caption[]{Năng lượng LaneSearch tiết kiệm được so với bốn phương pháp đã công bố, ba drone (tiếp theo)}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Tổng năng lượng ba drone}} & \multicolumn{2}{c|}{\textbf{Drone tốn năng lượng nhất}} \\
+\cline{2-3}\cline{4-5}
+\textbf{LaneSearch so với} & \textbf{Tiết kiệm} & \textbf{Số bản đồ tốt hơn} & \textbf{Tiết kiệm} & \textbf{Số bản đồ tốt hơn} \\
+\hline
+\endhead
+MRCPP, cùng mức phủ & 3,5\,\% & 4/7 & 17,6\,\% & 6/7 \\
+\hline
+MRCPP, LaneSearch phủ 99,9\,\% & $-9{,}4$\,\% & 1/7 & 5,9\,\% & 5/7 \\
+\hline
+EAMCMP & 9,4\,\% & 5/6 & 11,3\,\% & 4/6 \\
+\hline
+DARP kết hợp MST & $-0{,}1$\,\% & 4/7 & 0,7\,\% & 4/7 \\
+\hline
+POPCORN kết hợp SALT & 36,3\,\% & 3/3 & 41,3\,\% & 3/3 \\
+\hline
+\end{xltabular}
+\endgroup
+
+Trong Bảng~\ref{gt:tab:mrcpp}, số âm nghĩa là LaneSearch tốn năng lượng hơn. Khi cùng mức phủ, LaneSearch tiết kiệm hơn MRCPP 3,5\,\% tổng năng lượng. Khi LaneSearch phải phủ 99,9\,\% diện tích, tổng năng lượng cao hơn MRCPP 9,4\,\% vì phải phủ nhiều diện tích hơn. Mỗi phép so sánh chỉ có 3 đến 7 bản đồ nên các khác biệt chưa có ý nghĩa thống kê.
+
+\subsubsection{Phủ vùng bằng một drone}
+\label{gt:sec:pugs}
+
+Với một drone, ta so sánh LaneSearch với PUGS, một phương pháp công bố năm 2026~\cite{pugs}, trên 13 vùng được công bố cùng phương pháp này. Đường bay của PUGS được sinh bằng mã nguồn của chính tác giả. Trong Bảng~\ref{gt:tab:pugs}, đơn vị chi phí là bề rộng dải quét. Kết quả của LaneSearch là trung vị của 3 lần chạy, và đường bay luôn ở trong vùng. Mức tiết kiệm là trung bình của từng vùng, số âm nghĩa là PUGS tốt hơn.
+
+\Needspace*{290pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{4cm}|C|C|C|C|C|C|}
+\caption{So sánh LaneSearch với PUGS, trung bình trên 13 vùng}\label{gt:tab:pugs}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{PUGS}} & \multicolumn{2}{c|}{\textbf{LaneSearch}} & \multicolumn{2}{c|}{\textbf{LaneSearch so với PUGS}} \\
+\cline{2-3}\cline{4-5}\cline{6-7}
+\textbf{Cách tính chi phí} & \textbf{Chi phí} & \textbf{Số lần quay} & \textbf{Chi phí} & \textbf{Số lần quay} & \textbf{Tiết kiệm} & \textbf{Số vùng tốt hơn} \\
+\hline
+\endfirsthead
+\caption[]{So sánh LaneSearch với PUGS, trung bình trên 13 vùng (tiếp theo)}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{PUGS}} & \multicolumn{2}{c|}{\textbf{LaneSearch}} & \multicolumn{2}{c|}{\textbf{LaneSearch so với PUGS}} \\
+\cline{2-3}\cline{4-5}\cline{6-7}
+\textbf{Cách tính chi phí} & \textbf{Chi phí} & \textbf{Số lần quay} & \textbf{Chi phí} & \textbf{Số lần quay} & \textbf{Tiết kiệm} & \textbf{Số vùng tốt hơn} \\
+\hline
+\endhead
+\multicolumn{7}{|l|}{Quay về nhà, không ra ngoài vùng} \\
+\hline
+Độ dài & 918 & 165 & 882 & 148 & 6,0\,\% & 12/13 \\
+\hline
+Độ dài, cộng 2 cho mỗi lần quay & 1246 & 163 & 1119 & 111 & 10,7\,\% & 13/13 \\
+\hline
+\multicolumn{7}{|l|}{Theo điều kiện của PUGS, không quay về và được cắt ra ngoài vùng} \\
+\hline
+Độ dài & 859 & 150 & 876 & 146 & $-1{,}4$\,\% & 2/13 \\
+\hline
+Độ dài, cộng 2 cho mỗi lần quay & 1159 & 150 & 1107 & 109 & 3,7\,\% & 12/13 \\
+\hline
+\end{xltabular}
+\endgroup
+
+Khi cả hai phương pháp phải quay về nhà và không ra ngoài vùng, LaneSearch tốt hơn trên hầu hết các vùng. Khi dùng điều kiện của PUGS và chỉ tính độ dài, PUGS ngắn hơn 1,4\,\%. Nếu tính thêm chi phí cho mỗi lần quay, LaneSearch lại tốt hơn 3,7\,\% vì quay ít hơn. Mọi khác biệt trong bảng đều có ý nghĩa thống kê theo kiểm định Wilcoxon với $p\le0{,}007$.

@@ -1,0 +1,103 @@
+\newpage
+\section*{Phụ lục}
+\addcontentsline{toc}{section}{Phụ lục}
+\addtocontents{toc}{\protect\setlength{\protect\cftsubsecnumwidth}{3.2em}}
+\label{sec:phu-luc}
+\renewcommand{\thesubsection}{PL.\arabic{subsection}}\setcounter{subsection}{0}%
+\renewcommand{\thetable}{PL.\arabic{table}}\setcounter{table}{0}%
+
+\subsection{Phân công công việc}
+\label{pl:sec:phancong}
+
+Công việc được chia theo ba phần là mã nguồn, báo cáo và video. Bảng~\ref{pl:tab:phancong} ghi phần việc chính của từng thành viên, trong đó số mục là số mục của báo cáo này.
+
+\Needspace*{320pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{2.6cm}|L|>{\raggedright\arraybackslash}p{3.5cm}|>{\raggedright\arraybackslash}p{3.3cm}|}
+\caption{Phân công theo mã nguồn, báo cáo và video}\label{pl:tab:phancong}\\
+\hline
+\textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo} & \textbf{Video} \\
+\hline
+\endfirsthead
+\caption[]{Phân công theo mã nguồn, báo cáo và video (tiếp theo)}\\
+\hline
+\textbf{Thành viên} & \textbf{Mã nguồn} & \textbf{Báo cáo} & \textbf{Video} \\
+\hline
+\endhead
+Nguyễn Mạnh Phú Quý (trưởng nhóm) & Kiểm tra vùng bay đầu vào, phân rã boustrophedon với cây AVL, kiểm thử phép phân rã, ghép các bước thành chương trình chung & Mục~\ref{sec:modau}, mục~\ref{sec:bcd}, mục~\ref{sec:ketluan} và phụ lục & Kịch bản, phần mở đầu, phân rã và kết luận \\
+\hline
+Dương Chấn Việt & Hướng quét, mẫu quét zig-zag, đường nối tránh vật cản, ma trận chi phí, các chỉ số của đường bay, chia chuyến theo pin & Mục~\ref{sec:duongquet}, phần số ô ở mục~\ref{pr:sec:soo}, đọc soát và ghép báo cáo chung & Phần đường quét và giới hạn pin \\
+\hline
+Hoàng Ngọc Tuấn & TSP, E-GTSP, phép biến đổi Noon--Bean, Held--Karp, LNS cải tiến, LaneSearch, thử nghiệm trên ruộng thật và bốn ứng dụng & Mục~\ref{sec:gtsp} & Phần chọn mẫu và thứ tự ô \\
+\hline
+Vũ Hòa Bình & Sinh vùng ngẫu nhiên, đọc bản đồ mẫu của ETH Zürich và ruộng từ OpenStreetMap, chạy thực nghiệm trên 30 vùng, vẽ biểu đồ và ảnh động đường bay & Mục~\ref{sec:thucnghiem}, hướng dẫn chạy mã nguồn & Phần thực nghiệm và mô phỏng, dựng video \\
+\hline
+\end{xltabular}
+\endgroup
+
+\Needspace*{190pt}
+\subsection{Tỉ lệ đóng góp}
+\label{pl:sec:donggop}
+
+Nhóm thống nhất bốn thành viên đóng góp bằng nhau. Tỉ lệ của từng người được ghi ở Bảng~\ref{pl:tab:donggop}.
+
+\Needspace*{120pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{6.6cm}|C|C|}
+\caption{Tỉ lệ đóng góp của các thành viên}\label{pl:tab:donggop}\\
+\hline
+\textbf{Thành viên} & \textbf{MSSV} & \textbf{Tỉ lệ đóng góp} \\
+\hline
+\endfirsthead
+\caption[]{Tỉ lệ đóng góp của các thành viên (tiếp theo)}\\
+\hline
+\textbf{Thành viên} & \textbf{MSSV} & \textbf{Tỉ lệ đóng góp} \\
+\hline
+\endhead
+Nguyễn Mạnh Phú Quý & 2670359 & 25\,\% \\
+\hline
+Dương Chấn Việt & 2670397 & 25\,\% \\
+\hline
+Hoàng Ngọc Tuấn & 2670390 & 25\,\% \\
+\hline
+Vũ Hòa Bình & 2670256 & 25\,\% \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsection{Khai báo sử dụng AI}
+\label{pl:sec:ai}
+
+Nhóm dùng Claude của Anthropic để hỗ trợ viết mã nguồn và bản nháp báo cáo. Riêng phần phân rã còn dùng Codex của OpenAI. Bảng~\ref{pl:tab:ai} ghi phạm vi sử dụng trong phần việc của từng thành viên.
+
+\Needspace*{250pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{2.4cm}|L|}
+\caption{Công cụ AI và phạm vi sử dụng}\label{pl:tab:ai}\\
+\hline
+\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng} \\
+\hline
+\endfirsthead
+\caption[]{Công cụ AI và phạm vi sử dụng (tiếp theo)}\\
+\hline
+\textbf{Thành viên} & \textbf{Công cụ} & \textbf{Phạm vi sử dụng} \\
+\hline
+\endhead
+Nguyễn Mạnh Phú Quý & Claude, Codex & Claude hỗ trợ viết mã nguồn và bản nháp báo cáo. Codex hỗ trợ tích hợp cây AVL, bổ sung kiểm tra hình học và đường bay, phân tích bất biến, thiết kế và chạy thực nghiệm, cập nhật báo cáo theo kết quả đã lưu. \\
+\hline
+Dương Chấn Việt & Claude & Hỗ trợ viết mã nguồn, tra cứu tài liệu, soạn và sửa câu chữ mục~\ref{sec:duongquet}. \\
+\hline
+Hoàng Ngọc Tuấn & Claude & Viết và sửa mã nguồn, viết kiểm thử, chạy thí nghiệm, tra cứu tài liệu và soạn thảo mục~\ref{sec:gtsp}. \\
+\hline
+Vũ Hòa Bình & Claude & Hỗ trợ viết mã nguồn và bản nháp mục~\ref{sec:thucnghiem}. \\
+\hline
+\end{xltabular}
+\endgroup
+
+Số liệu trong các bảng kết quả lấy từ kết quả chạy mã nguồn đã lưu lại. Mỗi thành viên chịu trách nhiệm rà soát nội dung thuộc phần mình.
