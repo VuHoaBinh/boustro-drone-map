@@ -1,0 +1,51 @@
+\section{Bài toán con và dữ liệu vào}
+\label{tv2:sec:baitoan}
+
+Drone phải bay theo một lộ trình sao cho có thể phủ kín một vùng quét có chướng ngại vật. Từ boustrophedon decomposition~\cite{galceran}, vùng quét đã được phân ra thành các ô (cell), nhưng vẫn còn ba vấn đề cần phải được giải quyết: hướng bay trong từng ô, những điểm đi qua trên đường bay trong ô, bay từ ô này sang ô khác ngắn nhất mà không cắt vật cản.
+
+Dữ liệu vào gồm vùng quét, từ đây còn gọi là vùng bay (gồm biên ngoài và các vật cản, đều là đa giác), danh sách ô, khoảng cách $d$ giữa hai lượt bay, và vị trí nhà (home), nơi drone cất cánh và hạ cánh. Kết quả cần có là một số cách bay phủ cho mỗi ô, gọi là mẫu quét, cùng với một bảng chi phí để đi từ mẫu này sang mẫu khác. Bước sau dùng bảng này để chọn thứ tự thăm các ô.
+
+Mọi hình và con số trong báo cáo dùng cùng một vùng bay (Hình~\ref{tv2:fig:dauvao}). Biên ngoài của vùng có 11 đỉnh, bên trong có 2 vật cản với 4 và 3 đỉnh. Nhà ở điểm $(0{,}8;\ 1{,}2)$ và $d = 0{,}5$. Phép phân rã cho 9 ô. Tọa độ và độ dài không gắn với mét, nên ta gọi chung là đơn vị. Bảng~\ref{tv2:tab:kyhieu} ghi các ký hiệu dùng nhiều lần.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.72\textwidth]{figures/tv2_dau_vao.png}
+\end{center}
+\caption{Vùng bay ví dụ với 2 vật cản, 9 ô và nhà}
+\label{tv2:fig:dauvao}
+\end{figure}
+
+\needspace{267pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\centering\arraybackslash}p{2.2cm}|L|}
+\caption{Các ký hiệu dùng nhiều lần}
+\label{tv2:tab:kyhieu} \\
+\hline
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\hline
+\endfirsthead
+\caption[]{Các ký hiệu dùng nhiều lần (tiếp theo)} \\
+\hline
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\hline
+\endhead
+$\theta$ & hướng quét, là góc so với trục $x$ \\
+\hline
+$d$ & khoảng cách lượt quét \\
+\hline
+$H$ & chiều cao ô, vuông góc với lượt quét \\
+\hline
+$k$ & số lượt quét của một ô \\
+\hline
+$N$ & tổng số mẫu quét của mọi ô \\
+\hline
+$n$ & số đỉnh vùng bay, kể cả vật cản \\
+\hline
+$m$ & số đỉnh của bao lồi \\
+\hline
+$h$ & số vật cản \\
+\hline
+\end{xltabular}
+\endgroup

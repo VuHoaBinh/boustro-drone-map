@@ -1,0 +1,69 @@
+\section{Phân tích độ phức tạp phần hình học}
+\label{tv2:sec:phantich}
+
+\subsection{Bề rộng nhỏ nhất và cạnh của bao lồi}
+\label{tv2:sec:canh}
+
+Bề rộng nhỏ nhất của một đa giác lồi luôn đạt được khi một trong hai đường tựa chứa một cạnh của đa giác. Để chứng minh, ta xoay dần hai đường tựa quanh đa giác. Gọi $\varphi$ là góc của vectơ đơn vị $\mathbf{n}(\varphi)$ vuông góc với hai đường tựa. Xét một khoảng góc trong đó mỗi đường tựa chỉ chạm một đỉnh, và hai đỉnh chạm $p, q$ không đổi. Trong khoảng này bề rộng là
+\[
+  w(\varphi) = (p-q)\cdot \mathbf{n}(\varphi) = |p-q|\cos(\varphi-\varphi_0),
+\]
+với $\varphi_0$ là góc của vectơ $p-q$. Vì $w>0$ nên $w'' = -w < 0$, tức $w$ là hàm lõm (concave) và đồ thị của nó cong xuống như một mái vòm. Hàm như vậy đạt giá trị nhỏ nhất trên một khoảng ở đầu mút của khoảng. Tại đầu mút, một đỉnh chạm sắp đổi sang đỉnh kế tiếp, tức là đường tựa đang chạm cả hai đỉnh và nằm dọc theo cạnh nối chúng. Chỉ có hữu hạn khoảng góc, nên giá trị nhỏ nhất chung cũng nằm ở một đầu mút như vậy.
+
+\subsection{Chi phí của thước cặp xoay}
+\label{tv2:sec:chiphicalipers}
+
+Thước cặp xoay chạy trong $O(m)$. Khi chuyển sang cạnh kế tiếp, hướng của cạnh xoay ngược chiều kim đồng hồ, nên đỉnh đối cực cũng chỉ đi tới, không lùi. Con trỏ $j$ vì vậy không bao giờ giảm. Nó bắt đầu từ 1. Ở cạnh cuối ($i=m-1$), nó không vượt quá $i + (m-1) = 2m-2$. Vậy $j$ tăng ít hơn $2m$ lần trong toàn bộ thuật toán. Mỗi cạnh còn thêm một phép so sánh làm vòng lặp dừng. Tổng cộng có ít hơn $3m$ phép so sánh, tức là $O(m)$.
+
+\subsection{Chi phí phân rã và số ô}
+\label{tv2:sec:soo}
+
+Phép phân rã boustrophedon cho một đường thẳng đứng quét từ trái sang phải (sweep line). Đường này chỉ cần dừng tại các đỉnh, mỗi lần dừng gọi là một sự kiện (event). Đây là đường tưởng tượng dùng để tính toán, không phải lượt quét của drone. Các cạnh đang cắt đường quét được giữ theo thứ tự từ dưới lên trong một cây tìm kiếm nhị phân cân bằng (balanced binary search tree), là cấu trúc cho phép thêm, xoá và tìm phần tử kề trong $O(\log n)$. Sắp xếp $n$ đỉnh theo $x$ tốn $O(n\log n)$. Sau đó có $n$ sự kiện; mỗi sự kiện chỉ thêm, xoá hoặc tìm một số lượng cạnh không đổi, nên tốn $O(\log n)$. Tổng cộng là $O(n\log n)$. Lập luận này giống cách chia đa giác thành các phần đơn điệu trong~\cite[ch.~3]{deberg}.
+
+Có bốn loại sự kiện làm thay đổi số ô. OPEN bắt đầu một phần mới của vùng bay nên mở 1 ô. IN tách một phần thành hai nên đóng 1 ô và mở 2 ô. OUT nhập hai phần lại nên đóng 2 ô và mở 1 ô. CLOSE kết thúc một phần nên đóng 1 ô và không mở ô nào. Tại mỗi đỉnh IN hoặc OUT, vùng bay được cắt theo đoạn thẳng đứng đi qua đỉnh đó, gọi là nhát cắt. Giả sử vùng bay không có cạnh thẳng đứng và mỗi nhát cắt chỉ ứng với một đỉnh IN hoặc OUT. Khi đó các sự kiện không trùng nhau, nên mỗi đỉnh mở đúng số ô ghi ở trên và mỗi ô được mở đúng một lần. Cộng lại ta được
+\begin{equation}\label{tv2:eq:soo}
+  \text{số ô} = \#\mathrm{OPEN} + 2\,\#\mathrm{IN} + \#\mathrm{OUT} \le 2n ,
+\end{equation}
+trong đó cận $2n$ có được vì mỗi đỉnh mở nhiều nhất 2 ô.
+
+Nếu thêm điều kiện biên ngoài lồi và cả $h$ vật cản đều lồi thì số ô bằng $1+3h$. Vì không có cạnh thẳng đứng, đỉnh trái nhất và đỉnh phải nhất của mỗi hình lồi là duy nhất. Với biên ngoài lồi, chỉ đỉnh trái nhất là OPEN và chỉ đỉnh phải nhất là CLOSE. Mỗi vật cản lồi có đúng một đỉnh trái nhất (IN) và một đỉnh phải nhất (OUT). Vậy số ô là $1 + 2h + h = 1+3h$.
+
+Vùng ví dụ có biên ngoài không lồi nên phải dùng công thức chung. Vùng này có 1 OPEN, 3 IN (hai vật cản và đỉnh lõm $(8;4)$ của biên) và 2 OUT, cho $1 + 2\cdot 3 + 2 = 9$ ô, đúng bằng số ô thật. Giả thiết vẫn thoả dù có hai cặp đỉnh cùng hoành độ. Cặp $(12;2)$ và $(12;6)$ đều là CLOSE nên không tạo nhát cắt. Trong cặp $(6;3{,}5)$ và $(6;8{,}5)$, chỉ đỉnh đầu là OUT.
+
+\subsection{Tổng hợp độ phức tạp}
+\label{tv2:sec:tonghop}
+
+Bảng~\ref{tv2:tab:dophuctap} gom thời gian của các bước trong trường hợp xấu nhất, với ký hiệu như Bảng~\ref{tv2:tab:kyhieu} và $n_c$ là số đỉnh của ô. Nếu có rất nhiều đỉnh, đồ thị tầm nhìn có thể dựng trong $O(n^2\log n)$~\cite[ch.~15]{deberg}. Khi số mẫu quét nhiều hơn số đỉnh ($N \ge n$), phần $N^2 n$ lớn hơn phần $Nn^2$, và thời gian tính ma trận tăng theo bình phương số mẫu quét. Nếu không tách hai bước như Thuật toán~\ref{tv2:alg:cost} thì mất $O(N^2n^2)$.
+
+\needspace{243pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{4.3cm}|>{\centering\arraybackslash}p{3cm}|L|}
+\caption{Thời gian các bước hình học trong trường hợp xấu nhất}
+\label{tv2:tab:dophuctap} \\
+\hline
+\textbf{Bước} & \textbf{Thời gian} & \textbf{Lý do} \\
+\hline
+\endfirsthead
+\caption[]{Thời gian các bước hình học trong trường hợp xấu nhất (tiếp theo)} \\
+\hline
+\textbf{Bước} & \textbf{Thời gian} & \textbf{Lý do} \\
+\hline
+\endhead
+Bao lồi (Andrew) & $O(n\log n)$ & sắp xếp đỉnh là bước tốn nhất \\
+\hline
+Thước cặp xoay & $O(m)$ & con trỏ chỉ đi tới \\
+\hline
+Phân rã thành ô & $O(n\log n)$ & sắp xếp và cây cân bằng \\
+\hline
+Zig-zag, một ô, một hướng & $O(k\,n_c)$ & $k$ lượt, mỗi lượt xét $n_c$ cạnh; chưa kể đoạn phải đi vòng \\
+\hline
+Đồ thị tầm nhìn, cách trực tiếp & $O(n^3)$ & $O(n^2)$ cặp đỉnh, mỗi cặp xét $O(n)$ cạnh \\
+\hline
+Floyd--Warshall & $O(n^3)$ & ba vòng lặp lồng nhau trên $n$ đỉnh \\
+\hline
+Ma trận chi phí & $O(Nn^2 + N^2 n)$ & $N$ lần tính bảng $T$, rồi $N^2$ cặp, mỗi cặp $O(n)$ \\
+\hline
+\end{xltabular}
+\endgroup

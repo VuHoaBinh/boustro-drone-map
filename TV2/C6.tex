@@ -1,0 +1,43 @@
+\section{Giới hạn pin}
+\label{tv2:sec:pin}
+
+Nếu pin không đủ cho cả lộ trình, ta chia lộ trình thành nhiều chuyến bay (sortie). Mỗi chuyến cất cánh từ nhà và phải về tới nhà trước khi hết pin.
+
+Một đường bay dài $L$ có $N_q$ lần quay tốn năng lượng $E = L + c_q N_q$. Năng lượng này được quy ra quãng đường, trong đó $c_q$ cho biết một lần quay tốn bằng bay thẳng bao nhiêu đơn vị. Ta lấy $c_q = 0{,}3$ và dung lượng pin $B$ bằng 40\,\% năng lượng của cả lộ trình. Hai số này là giả định của nhóm để minh hoạ, không lấy từ tài liệu hay từ phép đo, nên muốn dùng thật thì phải đo.
+
+Để chia lộ trình, ta giữ nguyên lộ trình đã có và đi qua từng điểm bay theo thứ tự. Trước khi bay tới điểm kế tiếp $r$, ta tính năng lượng của chuyến hiện tại nếu bay tới $r$ rồi về thẳng nhà theo đường ngắn nhất tránh vật cản. Nếu không quá $B$ thì drone bay tới $r$. Nếu quá $B$ thì drone về nhà từ điểm đang đứng để thay pin, rồi chuyến mới bay từ nhà tới điểm vừa dừng và đi tiếp tới $r$. Nếu riêng việc này đã quá $B$ thì báo là pin quá nhỏ. Do mỗi điểm chỉ được thêm khi drone vẫn đủ pin để về, mọi chuyến đều tốn không quá $B$. Đây cũng là cách tham lam do drone luôn bay xa nhất có thể rồi mới về, nên không bảo đảm tổng quãng đường ngắn nhất.
+
+Ta áp dụng cách chia này cho đường bay ngắn nhất ở mục~\ref{tv2:sec:ketqua}, có $L=200{,}58$ và $N_q=85$. Năng lượng của đường bay này là $E = 200{,}58 + 0{,}3\cdot 85 = 226{,}08$, nên $B = 0{,}4\,E = 90{,}43$. Hai viên pin chỉ cho 80\,\% năng lượng cần thiết, vì thế phải có ít nhất ba chuyến. Thuật toán dùng đúng ba chuyến (Hình~\ref{tv2:fig:pin} và Bảng~\ref{tv2:tab:pin}). Do phải bay về nhà rồi bay ra lại, tổng quãng đường tăng từ 200,58 lên 218,25, tức thêm 8,8\,\%.
+
+\needspace{147pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|R|R|R|R|}
+\caption{Năng lượng của từng chuyến bay}
+\label{tv2:tab:pin} \\
+\hline
+\textbf{Chuyến} & \textbf{Độ dài} $L$ & \textbf{Số lần quay} $N_q$ & \textbf{Năng lượng} $E$ & \textbf{Tỉ lệ} $E/B$ \\
+\hline
+\endfirsthead
+\caption[]{Năng lượng của từng chuyến bay (tiếp theo)} \\
+\hline
+\textbf{Chuyến} & \textbf{Độ dài} $L$ & \textbf{Số lần quay} $N_q$ & \textbf{Năng lượng} $E$ & \textbf{Tỉ lệ} $E/B$ \\
+\hline
+\endhead
+1 & 73,47 & 40 & 85,47 & 94,5\,\% \\
+\hline
+2 & 78,40 & 32 & 88,00 & 97,3\,\% \\
+\hline
+3 & 66,38 & 15 & 70,88 & 78,4\,\% \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.52\textwidth]{figures/tv2_nang_luong.png}
+\end{center}
+\caption{Ba chuyến bay (xanh) trên nền cả lộ trình (xám)}
+\label{tv2:fig:pin}
+\end{figure}
