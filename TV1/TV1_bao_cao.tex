@@ -3,8 +3,16 @@
 % Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
 % Các hình trong figures/ được sinh khi chạy TV1_phan_ra.ipynb.
 \documentclass[11pt,a4paper]{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[utf8]{inputenc}
+  \usepackage[T1,T5]{fontenc}
+  \newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+  \newcommand{\Bah}{Bähnemann}
+\fi
 \usepackage[vietnamese]{babel}
 \usepackage[margin=2.3cm]{geometry}
 \usepackage{amsmath,amssymb}
@@ -19,7 +27,6 @@
 
 \setlist{itemsep=2pt,topsep=4pt}
 \newcolumntype{L}{>{\raggedright\arraybackslash}X}
-\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
 \newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
 \floatname{algorithm}{Thuật toán}
 \algrenewcommand\algorithmicrequire{\textbf{Vào:}}
@@ -36,16 +43,21 @@
 \noindent\textbf{Phạm vi.} Tài liệu gồm phần mở đầu (mục~\ref{sec:modau}), phát biểu bài toán
 và độ phức tạp (mục~\ref{sec:baitoan}), thuật toán phân rã (mục~\ref{sec:bcd}), kết luận
 (mục~\ref{sec:ketluan}), phụ lục phân công (phụ lục~\ref{sec:phuluc}) và kịch bản video
-(phụ lục~\ref{sec:video}). Mã nguồn nằm ngay trong các notebook; mọi con số lấy từ
-\texttt{TV1\_phan\_ra.ipynb} và \texttt{TV4\_thuc\_nghiem.ipynb}.
+(phụ lục~\ref{sec:video}). Các bảng số liệu dưới đây lấy từ kết quả đã lưu ở mục 4--6 của
+\texttt{TV1\_phan\_ra.ipynb}. Các kết quả của TV4 được trình bày riêng trong phần thực nghiệm.
 
 %=========================================================
 \section{Mở đầu (T29)}\label{sec:modau}
 Drone (\emph{UAV}, thiết bị bay không người lái) ngày càng được dùng để chụp ảnh lập bản đồ,
 theo dõi mùa màng và phun thuốc. Trong các việc này, drone phải bay qua \emph{mọi} điểm của một
 vùng cho trước, tránh các vật cản như nhà, ao, cây lớn. Đây là bài toán
-\tn{lập đường đi bao phủ}{coverage path planning, CPP}. Khi bản đồ vùng đã biết trước và vùng
-được xử lý như một miền liên tục, ta gọi là CCPP (\emph{continuous} CPP)~\cite{galceran}.
+\tn{lập đường đi bao phủ}{coverage path planning, CPP}. Khi cần phủ toàn bộ vùng,
+bài toán được gọi là \tn{lập đường đi phủ kín}{Complete Coverage Path Planning, CCPP}.
+Trong đề tài này, bản đồ đã biết trước và biên vùng được mô tả bằng đa giác.
+Các khảo sát về CPP~\cite{galceran,survey2026} đặt bài toán trong bối cảnh nhiều
+mục tiêu như quãng đường, độ chồng lặp và năng lượng. Biểu diễn bằng lưới thuận tiện
+cho việc đánh dấu phần đã thăm nhưng phụ thuộc độ phân giải. Phân rã trực tiếp trên
+đa giác giữ được biên xiên, đổi lại phải xử lý các đỉnh trùng hoành độ và sai số số thực.
 
 Cách làm phổ biến gồm hai bước~\cite{choset,galceran}:
 \begin{enumerate}
@@ -59,8 +71,11 @@ Cách làm phổ biến gồm hai bước~\cite{choset,galceran}:
 Cách cổ điển cố định một hướng quét cho cả vùng rồi đi các ô theo thứ tự duyệt đồ thị.
 \Bah{} và cộng sự~\cite{bahnemann} chỉ ra rằng có thể làm tốt hơn: mỗi ô được chọn \emph{hướng
 quét riêng} và \emph{điểm vào/ra riêng}. Việc chọn đồng thời thứ tự ô và cách quét mỗi ô chính là
-bài toán \tn{người bán hàng tổng quát}{generalized traveling salesman problem, GTSP}. Trên bộ dữ
-liệu của họ, đường bay ngắn hơn tới 14\% so với quét một hướng cố định tốt nhất.
+bài toán \tn{người bán hàng tổng quát}{generalized traveling salesman problem, GTSP}. Trên 320 bản đồ tổng hợp, nhóm tác giả ghi nhận
+chi phí tính theo \emph{thời gian bay} giảm tới $14\%$ so với hướng cố định tối ưu.
+Ở đây nhóm đo \emph{chiều dài} và dùng thứ tự TSP tham lam kết hợp 2-opt làm mốc.
+Hai thí nghiệm khác hàm chi phí, dữ liệu và phương pháp đối chứng nên không thể so
+trực tiếp hai tỉ lệ.
 
 \paragraph{Đóng góp của nhóm.}
 \begin{itemize}
@@ -70,7 +85,7 @@ liệu của họ, đường bay ngắn hơn tới 14\% so với quét một hư
   \item Mô hình GTSP và năm bộ giải: TSP + 2-opt, Noon--Bean + OR-Tools, LNS, memetic, và
         Held--Karp (cho lời giải tối ưu để đo khoảng cách) (TV3).
   \item Thực nghiệm trên 30 vùng ngẫu nhiên, dữ liệu mẫu của ethz-asl và một thửa ruộng thật từ
-        OpenStreetMap (TV4).
+        OpenStreetMap~\cite{ethz,osm} (TV4).
 \end{itemize}
 
 %=========================================================
@@ -79,27 +94,55 @@ liệu của họ, đường bay ngắn hơn tới 14\% so với quét một hư
 \begin{itemize}
   \item \textbf{Vùng bay} $P$: một đa giác (viền ngoài) có thể chứa $h$ lỗ (vật cản), mỗi lỗ là
         một đa giác nằm hẳn bên trong. Tổng số đỉnh là $n$.
-  \item \tn{Khoảng cách lượt quét}{sweep spacing} $d$: khoảng cách giữa hai lượt bay kề nhau,
-        tính từ bề rộng vệt camera trên mặt đất và độ chồng ảnh.
-  \item \textbf{Điểm nhà} $o$: nơi drone cất cánh và hạ cánh.
-  \item \textbf{Ra}: một đường bay khép kín từ $o$ về $o$, nằm trong $P$, sao cho mọi điểm của $P$
-        cách đường bay không quá $d/2$, và tổng độ dài nhỏ nhất có thể.
+  \item Khoảng cách quét $d>0$ hữu hạn, cũng là bề rộng vệt cảm biến trong mô hình của TV2.
+  \item Điểm cất và hạ cánh $o$ thuộc vùng bay. Nếu không chỉ định, chương trình chọn đỉnh
+        đầu tiên của viền ngoài đã chuẩn hóa.
+  \item Đầu ra là đường bay khép kín từ $o$ về $o$ cùng các chỉ số độ dài, số lần quay,
+        độ phủ và độ chồng lặp. Mục tiêu là phủ kín vùng với tổng chiều dài nhỏ nhất.
 \end{itemize}
+Hàm \texttt{make\_region} kiểm tra tọa độ hai chiều hữu hạn, bỏ đỉnh trùng liên tiếp
+và loại viền tự cắt. Mỗi viền phải có ít nhất ba đỉnh phân biệt và diện tích dương.
+Các lỗ không được chạm nhau hoặc chạm biên ngoài, kể cả tại một điểm. Viền ngoài được
+chuẩn hóa ngược chiều kim đồng hồ, các lỗ theo chiều kim đồng hồ.
+
+Để đo độ phủ, mỗi lượt quét tạo một vệt rộng $d$ có hai đầu vuông nhô thêm $d/2$.
+Gọi $U$ là hợp các vệt này. Tỉ lệ phủ bằng $100\,|U\cap P|/|P|$, trong đó $|\cdot|$
+là diện tích. Các đoạn chuyển lượt và đường nối không được tính vào $U$.
+Mục tiêu hình học là $P\subseteq U$ và đường bay nằm trong $P$. Trước khi lập ma trận, ta chỉ giữ
+các mẫu có diện tích chưa phủ không quá $10^{-8}$ diện tích ô. Vì các ô tạo thành
+một phân hoạch, cộng các cận này cho ta $|P\setminus U|\le 10^{-8}|P|$ trong
+số học chính xác. Chương trình kiểm tra lại điều kiện này trên đường bay đã ghép.
 
 \subsection{Mô hình E-GTSP}
 Sau khi chia $P$ thành $k$ ô $C_1,\dots,C_k$, mỗi ô $C_i$ có một tập
-\tn{mẫu quét}{sweep pattern} $V_i$. Một mẫu quét $s$ được xác định bởi hướng quét $\theta$ và góc
-bắt đầu. Mẫu có điểm vào $a(s)$, điểm ra $b(s)$ và độ dài $\ell(s)$. Thêm cụm $V_0=\{o\}$ cho điểm
+\tn{mẫu quét}{sweep pattern} $V_i$. Một mẫu quét $s$ được xác định bởi hướng quét $\theta$ và cách chọn đầu xuất phát sau khi bổ sung các lượt còn thiếu. Mẫu có điểm vào $a(s)$, điểm ra $b(s)$ và độ dài $\ell(s)$. Thêm cụm $V_0=\{o\}$ cho điểm
 nhà. Chi phí đi từ mẫu $s$ sang mẫu $t$ là
 \begin{equation}\label{eq:cost}
   c(s,t) \;=\; \mathrm{SP}\big(b(s),\,a(t)\big) \;+\; \ell(t),
 \end{equation}
-với $\mathrm{SP}$ là đường ngắn nhất trong $P$ (tránh lỗ). Hai mẫu cùng một ô có chi phí $\infty$.
+với $\mathrm{SP}$ là độ dài đường nối ngắn nhất tránh vật cản. Quy ước $a(o)=b(o)=o$
+và $\ell(o)=0$. Độ dài $\ell(t)$ đã tính đường vòng khi chuyển lượt (mục~\ref{sec:plan}). Hai mẫu cùng một ô có chi phí $\infty$.
 
 \noindent\textbf{Bài toán:} tìm một chu trình qua \emph{đúng một} đỉnh của mỗi cụm
 $V_0,V_1,\dots,V_k$ sao cho tổng chi phí nhỏ nhất. Đây là \textbf{E-GTSP} (\emph{equality}
 GTSP, ``đúng một'' chứ không phải ``ít nhất một''). Khi cạnh không thoả bất đẳng thức tam giác,
 hai biến thể có thể cho kết quả khác nhau, nên cần nói rõ.
+
+Đặt $V=\bigcup_{i=0}^k V_i$. Tập $A$ gồm các cung hữu hạn giữa hai cụm khác nhau.
+Biến nhị phân $z_v$ cho biết có chọn đỉnh $v$ hay không, còn $x_{uv}$ cho biết có
+dùng cung $(u,v)$ hay không. Ký hiệu $\delta^+(S)$ và $\delta^-(S)$ lần lượt là
+tập cung đi ra và đi vào $S$, với $x(F)=\sum_{(u,v)\in F}x_{uv}$.
+Mô hình quy hoạch tuyến tính nguyên có dạng
+\begin{align*}
+ \min\ &\sum_{(u,v)\in A} c(u,v)x_{uv}\\
+ &\sum_{v\in V_i}z_v=1 &&(0\le i\le k),\\
+ &x(\delta^+(\{v\}))=x(\delta^-(\{v\}))=z_v &&(v\in V),\\
+ &x(\delta^+(S))\ge z_v &&(\varnothing\ne S\subseteq V\setminus\{o\},\ v\in S).
+\end{align*}
+Hai dòng ràng buộc đầu tạo các chu trình rời nhau qua các đỉnh được chọn.
+Nếu một chu trình không chứa nhà, lấy $S$ là tập đỉnh của nó sẽ vi phạm dòng cuối.
+Ngược lại, một tour hợp lệ phải rời mọi tập như vậy chứa đỉnh được chọn để về nhà.
+Đây là đặc tả của bài toán. Notebook dùng Held--Karp làm mốc tối ưu.
 
 \begin{table}[H]\centering\small
 \caption{Ký hiệu chung của báo cáo (T06).}\label{tab:kyhieu}
@@ -109,7 +152,7 @@ Ký hiệu & Ý nghĩa \\ \midrule
 $P$, $n$, $h$ & vùng bay, tổng số đỉnh, số lỗ \\
 $d$, $o$ & khoảng cách lượt quét, điểm nhà \\
 $C_i$, $k$ & ô thứ $i$, số ô \\
-$V_i$, $N=\sum_i |V_i|$ & tập mẫu quét của ô $i$ (một cụm), tổng số đỉnh của đồ thị GTSP \\
+$V_i$, $N=1+\sum_{i=1}^k |V_i|$ & tập mẫu quét của ô $i$ (một cụm), tổng số đỉnh của đồ thị GTSP \\
 $a(s)$, $b(s)$, $\ell(s)$ & điểm vào, điểm ra, độ dài của mẫu $s$ \\
 $\mathrm{SP}(p,q)$ & độ dài đường ngắn nhất trong $P$ từ $p$ tới $q$ \\
 \bottomrule
@@ -118,18 +161,17 @@ $\mathrm{SP}(p,q)$ & độ dài đường ngắn nhất trong $P$ từ $p$ tới
 
 \subsection{Độ phức tạp}
 \begin{itemize}
-  \item \textbf{GTSP là NP-khó.} Nếu mỗi cụm chỉ có một đỉnh và $\ell\equiv 0$ thì GTSP trở thành
-        \tn{bài toán người bán hàng}{traveling salesman problem, TSP}, vốn là NP-khó. Một bài
-        toán \textbf{NP-khó} là bài toán mà (theo những gì đã biết) không có thuật toán nào giải
-        chính xác trong thời gian đa thức cho mọi đầu vào. Vì TSP là trường hợp riêng của GTSP nên
-        GTSP ít nhất khó bằng TSP.
-  \item \textbf{Bài toán bao phủ cũng khó.} Arkin và cộng sự~\cite{arkin} chứng minh bài toán
-        \emph{milling} (phủ kín một vùng có lỗ bằng một dụng cụ có kích thước cố định, đường đi ngắn
-        nhất) là NP-khó. Do đó cách tiếp cận ``phân rã trước, tối ưu thứ tự sau'' là một phương pháp
-        xấp xỉ: nó tối ưu trong khuôn khổ một phép phân rã cố định.
-  \item \textbf{Kích thước mô hình.} Mỗi ô có tối đa 4 mẫu cho mỗi hướng (2 điểm bắt đầu $\times$
-        2 chiều đi). Hướng ứng viên là hướng các cạnh của bao lồi cộng thêm $90^\circ$. Trong vùng mẫu,
-        9 ô cho $N=140$ đỉnh, ma trận chi phí cỡ $141\times141$.
+  \item \textbf{E-GTSP là NP-khó.} Từ một thể hiện TSP, tạo một cụm đơn cho mỗi
+        thành phố và giữ nguyên chi phí giữa các thành phố. Mỗi chu trình hợp lệ của
+        E-GTSP tương ứng với một tour TSP có cùng chi phí và ngược lại. Phép biến đổi
+        này thực hiện được trong thời gian đa thức.
+  \item \textbf{Phạm vi tối ưu.} Ngay cả khi giải chính xác E-GTSP, lời giải chỉ tối ưu
+        trên phép phân rã và tập mẫu đã chọn. Bài toán phủ liên tục còn cho phép thay đổi
+        các đường cắt và vị trí từng lượt quét.
+  \item \textbf{Kích thước mô hình.} Mỗi hướng hợp lệ cho bốn cách đi, tùy lượt đầu hay
+        lượt cuối được chọn trước và chiều bay trên lượt đó. Với GTSP, các hướng ứng viên
+        lấy từ cạnh bao lồi của ô và hướng phân rã. Trên vùng mẫu, 9 ô cho 104 mẫu.
+        Tính cả điểm nhà, $N=105$ nên ma trận chi phí có kích thước $105\times105$.
   \item \textbf{Giải chính xác.} Quy hoạch động Held--Karp~\cite{heldkarp} mở rộng cho GTSP có độ
         phức tạp $O(2^k N^2)$: theo hàm mũ của số ô $k$, nhưng chỉ đa thức theo $N$. Nhóm dùng nó
         cho $k\le 14$ ô làm mốc đo các thuật toán gần đúng (xem phần của TV3).
@@ -137,77 +179,78 @@ $\mathrm{SP}(p,q)$ & độ dài đường ngắn nhất trong $P$ từ $p$ tới
 
 %=========================================================
 \section{Thuật toán phân rã boustrophedon (T31)}\label{sec:bcd}
-\subsection{Ý tưởng}
-Một đường thẳng đứng, gọi là \tn{đường quét}{sweep line}, trượt từ trái sang phải qua vùng.
-Tại mỗi thời điểm, nó cắt vùng tự do thành một số đoạn; mỗi đoạn thuộc một ô ``đang mở''.
-Số đoạn chỉ thay đổi khi đường quét đi qua một đỉnh. Chỉ có hai loại đỉnh làm \emph{tách} hoặc
-\emph{gộp} đoạn, gọi là \tn{điểm tới hạn}{critical point}; BCD chỉ cắt ô tại đó~\cite{choset}.
-Nhờ vậy BCD cho ít ô hơn \tn{phân rã hình thang}{trapezoidal decomposition}, vốn cắt tại mọi
-đỉnh.
+\subsection{Từ lát cắt đến ô đơn điệu}
+Với hướng cắt $\theta$, ta xoay vùng một góc $90^\circ-\theta$ rồi quét từ trái sang phải.
+Trong hệ tọa độ này, đường thẳng đứng cắt các cạnh biên theo thứ tự từ dưới lên.
+Ghép các giao điểm liên tiếp thành từng cặp cho ta các khoảng nằm trong vùng bay.
+Giữa hai hoành độ đỉnh liên tiếp, các cạnh không thể đổi thứ tự vì các viền không tự cắt.
+Ta kéo dài một ô khi khoảng tương ứng vẫn liên tục qua sự kiện~\cite{choset}.
 
 \begin{table}[H]\centering\small
-\caption{Năm loại sự kiện. ``Lồi'' nghĩa là góc trong của vùng tự do tại đỉnh nhỏ hơn
-$180^\circ$; ``lõm'' là lớn hơn $180^\circ$.}\label{tab:sukien}
-\begin{tabularx}{\linewidth}{@{}llL@{}}
+\caption{Năm sự kiện đơn khi các đỉnh có hoành độ phân biệt.}\label{tab:sukien}
+\begin{tabularx}{\linewidth}{@{}lclL@{}}
 \toprule
-Sự kiện & Điều kiện & Tác động \\ \midrule
-OPEN   & lồi, hai đỉnh kề ở bên phải & mở 1 ô mới \\
-IN     & lõm, hai đỉnh kề ở bên phải (gặp đầu một lỗ) & đóng 1 ô, mở 2 ô (tách) \\
-OUT    & lõm, hai đỉnh kề ở bên trái (rời đuôi một lỗ) & đóng 2 ô, mở 1 ô (gộp) \\
-CLOSE  & lồi, hai đỉnh kề ở bên trái & đóng 1 ô \\
-MIDDLE & một đỉnh kề bên trái, một bên phải & ô đi tiếp, chỉ đổi cạnh biên \\
+Sự kiện & Trước $\to$ sau & Điều kiện tại đỉnh & Cách cập nhật ô \\ \midrule
+OPEN & $0\to1$ & Lồi, hai đỉnh kề bên phải & Mở một ô.\\
+IN & $1\to2$ & Lõm, hai đỉnh kề bên phải & Tách một ô thành hai.\\
+OUT & $2\to1$ & Lõm, hai đỉnh kề bên trái & Gộp hai ô thành một.\\
+CLOSE & $1\to0$ & Lồi, hai đỉnh kề bên trái & Đóng một ô.\\
+MIDDLE & $1\to1$ & Hai đỉnh kề ở hai phía & Giữ ID, nối tiếp hai biên.\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\noindent Mỗi ô đang mở nhớ \textbf{cạnh sàn} (biên dưới), \textbf{cạnh trần} (biên trên) và dãy
-điểm đã đi qua ở mỗi biên. Các ô đang mở được xếp từ dưới lên trên trong một danh sách
-\texttt{active}. Để tìm ô chứa một đỉnh, ta dùng \tn{tìm kiếm nhị phân}{binary search} trên danh
-sách này. Ngoài ra còn một bảng \texttt{owner} cho biết mỗi cạnh đang là sàn hay trần của ô nào.
+\paragraph{Trạng thái đường quét.}
+Cây AVL lưu các cạnh đang cắt đường quét, sắp theo tung độ giao điểm.
+Tại đỉnh chung, thứ tự theo độ dốc đảo chiều khi chuyển từ bên trái sang bên phải đỉnh.
+Mỗi nút lưu chiều cao và số nút trong cây con. Hàm \texttt{rank\_at} đếm số cạnh
+bên dưới một điểm, còn \texttt{at\_rank} tìm cạnh theo thứ hạng. Nhờ đó, ta chỉ cần
+xét các khoảng bị ảnh hưởng tại hoành độ hiện tại. Bảng \texttt{active} ánh xạ cạnh
+dưới của mỗi khoảng tới ID ô đang mở. Mỗi ô lưu hai chuỗi điểm dọc theo hai biên.
 
 \begin{algorithm}[H]
-\caption{Phân rã boustrophedon bằng đường quét}\label{alg:bcd}
+\caption{Phân rã theo nhóm sự kiện cùng hoành độ}\label{alg:bcd}
 \begin{algorithmic}[1]
-\Require vùng $P$ (viền ngoài ngược chiều kim đồng hồ, lỗ cùng chiều), không có hai đỉnh cùng hoành độ
-\Ensure danh sách ô, đồ thị kề
-\State xếp mọi đỉnh theo $(x,y)$; xếp loại từng đỉnh theo Bảng~\ref{tab:sukien}
-\State \texttt{active} $\gets$ danh sách rỗng (xếp từ dưới lên)
-\For{mỗi đỉnh $v$ theo thứ tự}
-  \If{$v$ là OPEN}
-    \State tìm vị trí chèn bằng tìm kiếm nhị phân; chèn ô mới có sàn, trần là hai cạnh của $v$
-  \ElsIf{$v$ là IN}
-    \State $C\gets$ ô chứa $v$ (tìm kiếm nhị phân); cắt $C$ tại $x=x_v$ rồi đóng $C$
-    \State thay $C$ bằng hai ô: dưới (sàn cũ, cạnh dưới của $v$) và trên (cạnh trên của $v$, trần cũ)
-    \State nối $C$ với hai ô mới trong đồ thị kề
-  \ElsIf{$v$ là OUT}
-    \State $A,B\gets$ hai ô có trần/sàn là hai cạnh của $v$; đóng cả hai
-    \State thay $A,B$ bằng một ô (sàn của $A$, trần của $B$); nối kề
-  \ElsIf{$v$ là CLOSE}
-    \State đóng ô có sàn và trần gặp nhau tại $v$; xoá khỏi \texttt{active}
-  \Else \Comment{MIDDLE}
-    \State ô sở hữu cạnh bên trái của $v$ đổi cạnh đó thành cạnh bên phải
-  \EndIf
+\Require Vùng hợp lệ $P$, hướng cắt $\theta$
+\Ensure Các ô đơn điệu và đồ thị kề vô hướng
+\State Xoay $P$ theo hướng cắt, gom đỉnh theo hoành độ và khởi tạo cây AVL rỗng
+\For{mỗi nhóm sự kiện tại $x$ theo thứ tự tăng dần}
+  \State $A\gets$ các khoảng bị ảnh hưởng ngay bên trái $x$
+  \State Xóa các cạnh kết thúc tại $x$, rồi thêm các cạnh bắt đầu tại $x$
+  \State $B\gets$ các khoảng bị ảnh hưởng ngay bên phải $x$
+  \State Duyệt $A,B$ bằng hai con trỏ, nối các cặp chung đoạn dài dương
+  \For{mỗi khoảng $b$ trong $B$}
+    \If{$b$ có đúng một khoảng cha và cha đó chỉ có một khoảng con}
+      \State Giữ ID ô của cha và nối tiếp hai chuỗi biên
+    \Else
+      \State Mở ô mới, ghi quan hệ kề hai chiều với các ô cha của $b$
+    \EndIf
+  \EndFor
+  \State Đóng các ô trong $A$ không được tiếp tục, cập nhật bảng ô đang mở
 \EndFor
-\State \Return các ô đã đóng và đồ thị kề
+\State Ghép biên dưới với biên trên đảo chiều, xoay các ô về hệ tọa độ ban đầu
+\State \Return danh sách ô và các danh sách kề
 \end{algorithmic}
 \end{algorithm}
 
-\paragraph{Hướng quét tuỳ ý.} Muốn cắt ô theo góc $\theta$, ta xoay vùng một góc $90^\circ-\theta$,
-chạy Thuật toán~\ref{alg:bcd}, rồi xoay các ô về.
+\paragraph{Sự kiện đồng thời.}
+Cạnh thẳng đứng chỉ góp điểm biên tại hoành độ sự kiện. Nếu hai lỗ cùng bắt đầu tại
+$x=3$ và kết thúc tại $x=5$ như trong mục 5 của notebook, số khoảng lần lượt là
+$1\to3\to1$. Thuật toán tạo $1+3+1=5$ ô. Cách xoay nhiễu trước đây tách các sự kiện
+này thành nhiều bước và tạo thêm hai ô trung gian. Hàm \texttt{bcd} vẫn nhận tham số
+\texttt{perturb\_deg} để tương thích với lời gọi cũ. Khi xoay hệ tọa độ, thuật toán
+gom các hoành độ lệch nhau trong ngưỡng làm tròn của số thực.
 
-\paragraph{Trường hợp suy biến.} Khi hai đỉnh có cùng hoành độ, ví dụ một cạnh thẳng đứng, các
-quy tắc ``bên trái/bên phải'' không còn rõ ràng. Cách xử lý là
-\tn{nhiễu nhỏ}{perturbation}: xoay vùng thêm $10^{-5}$ độ (nếu vẫn suy biến thì nhân 3 rồi thử
-lại), phân rã, rồi xoay ngược. Các ô thu được chỉ lệch cỡ $10^{-7}$ lần kích thước vùng. Hình~\ref{fig:suybien}
-cho thấy hình chữ nhật có lỗ vuông (mọi cạnh đều song song đường quét) vẫn được chia đúng 4 ô.
-
-\paragraph{Số ô.} Mỗi OPEN mở 1 ô, mỗi IN thêm 2 ô, mỗi OUT thêm 1 ô, nên
-\[
-  \#\text{ô} \;=\; \#\text{OPEN} + 2\,\#\text{IN} + \#\text{OUT}.
-\]
-Với viền ngoài lồi và $h$ lỗ lồi: $\#\text{ô}=1+3h$. Vùng mẫu có 1 OPEN, 3 IN và 2 OUT, nên có
-$1+6+2=9$ ô (Hình~\ref{fig:demo}). Trên 30 vùng ngẫu nhiên của TV4, hồi quy tuyến tính cho
-$\#\text{ô}\approx 3{,}4 + 2{,}98\,h$, khớp với hệ số 3 ô mỗi lỗ.
+\paragraph{Số ô trong trường hợp đơn.}
+Khi các hoành độ phân biệt, chỉ OPEN, IN và OUT tạo ô mới. Do đó
+$k=\#\mathrm{OPEN}+2\,\#\mathrm{IN}+\#\mathrm{OUT}$.
+Vùng mẫu ở Hình~\ref{fig:demo} có một OPEN, ba IN và hai OUT, tổng cộng 9 ô.
+Mỗi đỉnh thuộc một loại nên $k\leq 2n$. Với sự kiện đồng thời, ta đếm theo nhóm.
+Một nhóm có $r$ đỉnh ảnh hưởng đến $O(r)$ khoảng trên mỗi phía, bởi mỗi đỉnh
+thuộc đúng hai cạnh của một viền và các viền không chạm nhau. Mỗi khoảng mới
+mở tối đa một ô. Do $\sum r=n$, ta có $k=O(n)$. Với $h$ lỗ chữ nhật nối tiếp,
+$n=4h+4$ và $k=3h+1$, nên số ô trong trường hợp xấu nhất là $\Theta(n)$.
+Một đa giác lồi không lỗ chỉ cần một ô.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.95\linewidth]{figures/tv1_bcd_demo.png}
@@ -220,113 +263,339 @@ $\#\text{ô}\approx 3{,}4 + 2{,}98\,h$, khớp với hệ số 3 ô mỗi lỗ.
 \caption{Trường hợp suy biến (trái), vùng hình chữ U (giữa) và cắt theo $30^\circ$ (phải).}\label{fig:suybien}
 \end{figure}
 
-\subsection{Độ phức tạp và kiểm chứng}
-\begin{itemize}
-  \item Xếp $n$ đỉnh: $O(n\log n)$. Mỗi sự kiện: một lần tìm kiếm nhị phân $O(\log n)$ và
-        một lần cập nhật danh sách. Nếu \texttt{active} là
-        \tn{cây tìm kiếm cân bằng}{balanced binary search tree} thì cập nhật cũng $O(\log n)$, tổng
-        cộng $O(n\log n)$. Bản cài đặt dùng mảng Python: chèn/xoá tốn $O(k)$ trong lý thuyết, nhưng
-        số ô đang mở cùng lúc nhỏ nên thực tế vẫn nhanh.
-  \item \textbf{Đúng}: trên vùng mẫu, kết quả trùng với cách làm chậm ở T02 (cắt bằng
-        \texttt{shapely} rồi ghép mặt): cùng 9 ô, cùng đồ thị kề. Tổng diện tích các ô bằng diện tích
-        vùng. Notebook có 17 phép kiểm tra tự động cho phần này (T09).
-  \item \textbf{Đo thời gian} (Bảng~\ref{tab:thoigian}, Hình~\ref{fig:thoigian}): tỉ số
-        $t/(n\log_2 n)$ dao động trong khoảng $2{,}7$--$4{,}5\,\mu$s và không tăng theo $n$, phù hợp
-        với $O(n\log n)$. Cách làm cũ chậm hơn 3--15 lần, và khoảng cách tăng dần theo $n$.
-\end{itemize}
+\subsection{Tính đúng đắn và chi phí}
+\paragraph{Điều kiện áp dụng.}
+Các viền đơn, đôi một rời nhau và bao đúng một miền liên thông. Xét hệ tọa độ đã
+xoay, gom mọi đỉnh cùng hoành độ thành một sự kiện. Cạnh đứng đóng góp vào biên
+tại sự kiện và không nằm trong cây ở dải mở. Chứng minh giả sử các phép so sánh
+chính xác, đặc biệt không gộp hai sự kiện phân biệt do sai số số học.
+
+\paragraph{Bất biến của đường quét.}
+Trong mỗi
+dải giữa hai hoành độ liên tiếp, cây chứa đúng các cạnh đang cắt đường quét theo
+thứ tự từ dưới lên. Mỗi cặp cạnh ở hạng $(2i,2i+1)$ giới hạn một khoảng tự do
+thuộc đúng một ô đang mở. Phần đã quét được phủ hết và nội thất các ô rời nhau.
+
+\paragraph{Bổ đề 1. Cây cho đúng các khoảng tự do.}
+Ban đầu, cây và vùng đã quét đều rỗng. Giả sử bất biến đúng trước một nhóm sự kiện.
+Các cạnh còn hoạt động không thể đổi thứ tự giữa hai nhóm do các viền không tự cắt.
+Xóa cạnh kết thúc rồi thêm cạnh bắt đầu với quy tắc độ dốc tại đỉnh chung khôi phục
+thứ tự cho dải mới. Dọc đường thẳng, mỗi lần vượt qua biên ta đổi trạng thái trong
+và ngoài, nên ghép từng cặp cạnh cho đúng các khoảng tự do.
+
+\paragraph{Bổ đề 2. Hai con trỏ tìm đủ các cặp kề.}
+Hai khoảng ở hai phía chỉ kề nhau nếu có phần chung dài dương tại sự kiện.
+Với hai dãy khoảng đã sắp, khoảng kết thúc trước không thể giao trên đoạn dài dương
+với bất kỳ khoảng nào nằm phía trên khoảng đang xét của dãy kia. Vì vậy hai con trỏ
+không bỏ sót quan hệ kề. Khi hai đầu trên bằng nhau, cả hai con trỏ cùng tiến.
+
+\paragraph{Bổ đề 3. Cập nhật ô bảo toàn phân hoạch.}
+Giả sử phần đã quét trước sự kiện thỏa bất biến. Theo hai bổ đề trên,
+mỗi khoảng bên phải hoặc nối tiếp đúng một ô cũ theo quan hệ một--một, hoặc mở
+đúng một ô mới. Hai dải chỉ chung biên nên không phát sinh diện tích chồng lấn.
+Mỗi ô còn mở có đúng một khoảng trên mỗi lát cắt trong dải. Các khoảng
+không bị ảnh hưởng giữ nguyên quan hệ một--một. Do bất biến đúng trên miền rỗng,
+quy nạp theo nhóm sự kiện cho kết quả trên mọi dải.
+
+\paragraph{Điều kiện dừng.}
+Mỗi bước xử lý trọn một hoành độ. Sau nhóm cuối, mọi cạnh đã bị xóa, mọi ô đã
+đóng. Ghép biên rồi xoay ngược bảo toàn phân hoạch. Chương trình kiểm tra cây rỗng,
+diện tích và tính liên thông. Các kiểm tra này giúp phát hiện lỗi số học nhưng không
+thay thế giả thiết về độ chính xác trong chứng minh.
+\paragraph{Chi phí của lõi quét.}
+Sắp xếp $n$ đỉnh tốn $O(n\log n)$. Với $m$ cạnh trong cây, mỗi lần thêm, xóa hoặc
+truy vấn thứ hạng tốn $O(\log(m+1))$. Mỗi cạnh không thẳng đứng được thêm và xóa
+đúng một lần. Tại mỗi đỉnh, ta truy vấn các khoảng ở hai phía của sự kiện.
+Vì các viền đơn và không chạm nhau, số khoảng liên quan đến từng đầu mút bị chặn
+bởi một hằng số. Tổng số khoảng cần xử lý qua các nhóm là $O(n)$. Hai con trỏ
+ghép các khoảng đã sắp theo thứ tự trong thời gian tuyến tính theo số khoảng.
+
+Trong một nhóm $r$ đỉnh, gom thứ hạng, sắp các khoảng và các mốc biên cần
+$O(r\log n)$ thời gian. Hàm \texttt{cap} tìm hai đầu bằng tìm kiếm nhị phân.
+Các khoảng cùng phía có nội thất rời nhau nên mỗi mốc biên chỉ được sao chép
+số lần hằng. Do đó tổng số điểm trong các chuỗi biên là $O(n)$. Mỗi bước của
+hai con trỏ loại ít nhất một khoảng, nên tổng số liên kết cũng là $O(n)$.
+Sắp danh sách kề tốn tối đa $O(n\log n)$ và duyệt kiểm tra liên thông tốn $O(n)$.
+
+Với giả thiết tra cứu bảng băm mất trung bình $O(1)$, lõi quét cần $O(n\log n)$
+thời gian và $O(n)$ bộ nhớ. Nếu nhiều khóa va chạm, một thao tác bảng băm
+có thể tốn $O(n)$ và tổng chi phí của $O(n)$ thao tác có thể lên tới $O(n^2)$.
+Cận trung bình ở trên tách riêng các phép kiểm tra hình học của GEOS,
+chẩn đoán viền tự cắt bằng từng cặp cạnh ($O(n^2)$) và kiểm thử từng cặp ô.
+
+\section{Thực nghiệm và kiểm chứng}\label{sec:experiments}
+\paragraph{Kiểm thử (T09).}
+Cả 44 kiểm tra ở mục 5 đều đạt. Ngoài 28 ca ban đầu, nhóm thêm một khe rộng
+$10^{-11}$, ba chuỗi thao tác AVL, hai ca cạnh xiên (chung đỉnh và gần song song), chín tổ hợp tỉ lệ và góc, cùng một đồ thị
+bị ngắt để kiểm tra khả năng phát hiện lỗi. Sau mỗi lần cập nhật AVL, bộ kiểm thử
+đối chiếu chiều cao, hệ số cân bằng, kích thước cây con, thứ tự và thứ hạng với
+danh sách đã sắp. Khe hẹp và vật cản mỏng đều cho 4 ô trong hai ca thử riêng.
+Khi xét quan hệ kề, mọi đoạn chung dài dương đều được giữ, còn tiếp xúc tại một
+điểm không tạo cạnh.
+
+Để phát hiện cả phần thiếu và phần chồng, ta đo diện tích hiệu đối xứng giữa $P$
+và hợp các ô, sau đó kiểm tra diện tích giao từng cặp ô. Hai đại lượng này phải bằng
+0 trong ngưỡng sai số. Danh sách kề được đối chiếu với độ dài biên chung, loại các
+cặp chỉ chạm tại một điểm. Trong từng dải giữa hai hoành độ đỉnh liên tiếp của ô,
+lát cắt ở giữa dải phải là một đoạn liên tục có độ dài dương. Trên vùng mẫu, tổng
+diện tích 9 ô bằng diện tích vùng bay, cùng bằng $74{,}925$.
 
 \begin{table}[H]\centering\small
-\caption{Thời gian phân rã trên vùng ngẫu nhiên (đơn vị ms; máy của nhóm).}\label{tab:thoigian}
+\caption{Trung vị thời gian phân rã sau 5 lần chạy trên mỗi vùng, tính bằng ms.}\label{tab:thoigian}
 \begin{tabular}{@{}rrrrrr@{}}
 \toprule
-Số lỗ & $n$ & Số ô & Đường quét & Cách cũ (T02) & $t/(n\log_2 n)$ ($\mu$s) \\ \midrule
-5   & 86  & 48  & 2,5  & 8,2   & 4,49 \\
-10  & 117 & 59  & 2,9  & 11,0  & 3,62 \\
-20  & 185 & 79  & 3,8  & 18,2  & 2,72 \\
-40  & 286 & 149 & 6,8  & 50,9  & 2,92 \\
-80  & 515 & 271 & 12,9 & 133,9 & 2,79 \\
-120 & 714 & 387 & 18,7 & 283,7 & 2,76 \\
+Số lỗ & Số đỉnh $n$ & Số ô & AVL & Danh sách & Cắt và ghép mặt (T02) \\ \midrule
+5 & 86 & 48 & 2,78 & 0,90 & 10,95 \\
+10 & 117 & 59 & 9,90 & 3,17 & 15,41 \\
+20 & 185 & 79 & 13,02 & 4,33 & 24,68 \\
+40 & 286 & 149 & 23,13 & 8,16 & 59,36 \\
+80 & 515 & 271 & 43,54 & 14,72 & 145,04 \\
+120 & 714 & 387 & 64,20 & 22,25 & 299,52 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[H]\centering
-\includegraphics[width=0.7\linewidth]{figures/tv1_thoi_gian.png}
-\caption{Thời gian phân rã theo số đỉnh $n$.}\label{fig:thoigian}
+\includegraphics[width=0.76\linewidth]{figures/tv1_thoi_gian.png}
+\caption{Thời gian phân rã theo số đỉnh trên sáu vùng ở Bảng~\ref{tab:thoigian}.
+Mỗi điểm biểu diễn trung vị của năm lần chạy.}\label{fig:thoigian}
 \end{figure}
 
-\subsection{Ghép thành pipeline (T10)}
-Hàm \texttt{plan()} nối các phần lại: vùng $\to$ ô (TV1) $\to$ mẫu quét và ma trận chi phí (TV2)
-$\to$ thứ tự ô (TV3) $\to$ đường bay và chỉ số. Hàm \texttt{main()} nhận tham số kiểu dòng lệnh,
-ví dụ \texttt{main(['--input', 'vung.yaml', '--method', 'gtsp'])}, rồi chạy trọn gói.
-Hình~\ref{fig:pipeline} so sánh ba phương pháp trên vùng mẫu ($d=0{,}5$): độ dài lần lượt là
-227,7 (một hướng + DFS), 218,6 (một hướng + TSP) và 211,5 (GTSP).
+Ba cách cho cùng số ô trên sáu vùng có hoành độ đỉnh phân biệt.
+Bảng~\ref{tab:thoigian} không tính thời gian sinh vùng và vẽ hình, nhưng có tính
+các bước kiểm tra riêng của từng hàm. Như Hình~\ref{fig:thoigian} cho thấy, bản dùng danh sách nhanh nhất trên cả sáu vùng,
+dù thao tác chèn hoặc xóa có thể dịch chuyển $O(m)$ phần tử. Ưu điểm của AVL là giới hạn
+chi phí mỗi lần cập nhật và cho phép xử lý trực tiếp các sự kiện đồng thời. Thời gian
+đo được phụ thuộc máy và dữ liệu.
+
+\subsection{Tốc độ tăng, bộ nhớ và lựa chọn cấu trúc dữ liệu}
+Các phép đo dùng Windows 11, Intel Core i5-14600KF (20 luồng logic), RAM 32 GB,
+Python 3.13.6, NumPy 2.3.5, Shapely 2.1.2, GEOS 3.13.1 và Matplotlib 3.11.2.
+Mỗi mức dùng một đa giác với seed bằng số lỗ yêu cầu. Sáu vùng này có các hoành
+độ phân biệt để cả ba cách cùng chạy được.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv1_scaling.png}
+\caption{Từ trái sang phải là thời gian trên thang log--log, thời gian chuẩn hóa
+và chi phí tích lũy theo hàm. Các đường tham chiếu đi qua phép đo AVL đầu tiên.}
+\label{fig:scaling}
+\end{figure}
+
+Trên sáu vùng, $t/(n\log_2 n)$ của AVL vào khoảng 5--13 micro giây. Các điểm đo
+phù hợp với phân tích nhưng không chứng minh cận tiệm cận. Trên vùng 714 đỉnh,
+\texttt{cProfile} ghi nhận \texttt{update} tốn 32,34 ms và \texttt{\_affected}
+tốn 24,31 ms, lớn nhất trong các hàm được chọn ở Hình~\ref{fig:scaling}.
+Thời gian tích lũy gồm các lời gọi bên trong nên không cộng trực tiếp các cột.
+Đỉnh cấp phát đo riêng bằng \texttt{tracemalloc} là 800,8 KiB, chỉ tính phần bộ nhớ
+Python theo dõi được, chưa bao gồm toàn bộ GEOS.
+
+\paragraph{Thay đổi vị trí vật cản.}
+Với cùng $h$ lỗ chữ nhật, đặt các lỗ thẳng hàng theo chiều đứng tạo $h+3$ ô
+và tối đa $2h+2$ cạnh hoạt động. Đặt nối tiếp theo chiều ngang tạo $3h+1$ ô
+nhưng chỉ có tối đa 4 cạnh hoạt động. Với $h=512$, cả hai vùng có 2052 đỉnh.
+Thời gian trung vị tương ứng là 129,41 và 191,63 ms. Trường hợp có nhiều cạnh
+hoạt động hơn lại tạo ít ô hơn, nên thời gian tổng thể không tách được chi phí của cây.
+
+\paragraph{Thử riêng phép cập nhật.}
+Giữ nguyên dãy cạnh ngang, chèn từ trên xuống và xóa từ dưới lên. Danh sách
+đã sắp phải dịch $m(m-1)$ vị trí qua $2m$ thao tác. Thử với $m$ bằng 16, 64,
+256, 1024 và 4096, đảo thứ tự hai phương pháp sau mỗi lượt và lấy trung vị
+năm lượt. Với 4096 cạnh, AVL cao 13 và mất 129,219 ms. Danh sách dịch
+16\,773\,120 vị trí nhưng chỉ mất 14,131 ms. Số vị trí dịch tăng bậc hai,
+song chưa thấy lợi thế thời gian của AVL ở các kích thước này. Cây cho cận
+cập nhật theo logarit, còn vòng lặp Python và việc cân bằng cây có chi phí thực tế.
+
+\paragraph{Đối chứng theo cặp trên 60 vùng.}
+Với mỗi $h\in\{5,10,20,40,80,120\}$, sinh 10 vùng có seed $10000+100h+i$,
+$i=0,\ldots,9$. Trên mỗi vùng, đảo thứ tự đo giữa các lượt và lấy trung vị ba lần.
+Khi chạy toàn bộ phân rã, hai bản phải cho cùng số ô. Khi phát lại cùng dãy sự kiện,
+hai cấu trúc phải trả về cùng thứ hạng và các cạnh kề tại từng truy vấn.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv1_paired.png}
+\caption{Trung vị thời gian giữa 10 vùng ở mỗi mức. Dải màu từ tứ phân vị thứ nhất
+đến thứ ba cho thấy độ phân tán giữa các vùng.}\label{fig:paired}
+\end{figure}
+
+Lấy thời gian AVL trừ thời gian danh sách trên từng vùng. Khi phân rã toàn vùng,
+trung vị chênh lệch là 12,23 ms, với $Q_1=5{,}76$ và $Q_3=27{,}15$ ms.
+Khi phát lại sự kiện, ba giá trị $Q_1$, trung vị và $Q_3$ lần lượt là
+0,84, 2,09 và 5,72 ms. Danh sách nhanh hơn trên cả 60 vùng trong cả hai phép đo.
+
+Với mỗi so sánh, kiểm định Wilcoxon hai phía bỏ chênh lệch bằng 0 và dùng hạng
+trung bình khi trị tuyệt đối bằng nhau. Thống kê $W$ là tổng hạng nhỏ hơn trong
+hai nhóm dấu. Dưới giả thuyết các cặp độc lập và chênh lệch đối xứng quanh 0,
+quy hoạch động đếm các cách gán dấu cho hạng đã nhân đôi để tính xác suất hai đuôi.
+Cả hai phép đo cho $W=0$, $p\approx1{,}73\cdot10^{-18}$. Các giá trị $p$ trong
+bài chưa hiệu chỉnh cho nhiều phép so sánh. Kết quả chỉ mô tả bộ sinh và máy đã thử.
+
+\subsection{Ghép đường bay và kiểm tra kết quả (T10)}\label{sec:plan}
+Hàm \texttt{plan} phân rã vùng, sinh mẫu quét, lập ma trận chi phí và gọi bộ giải.
+Trong một ô lõm, đoạn thẳng chuyển từ lượt quét này sang lượt tiếp theo có thể đi
+ra ngoài vùng bay. Khi đó, \texttt{Router} tìm đường vòng. Nếu đường vòng dài hơn
+đoạn thẳng một lượng $\Delta$, ta cộng $\Delta$ vào cột của mẫu đích trong
+ma trận ở~\eqref{eq:cost}. Mọi cách đi vào mẫu đều chịu chi phí này đúng một lần.
+Khi ghép đường bay, các đoạn vòng vẫn giữ nhãn \texttt{step}.
+
+Chương trình kiểm tra đúng một mẫu mỗi ô, hành trình khép kín tại nhà
+và chi phí khớp chiều dài thực tế. Đồ thị tầm nhìn và bước kiểm tra cuối đều
+dùng đa giác gốc. Việc nới vùng tự do trước đây có thể làm biến mất vật cản
+rộng $10^{-11}$. Trong ca kiểm thử mới, đường nối từ $(1,5)$ đến $(9,5)$
+phải vòng qua vật cản nằm giữa $x=3$ và $x=3+10^{-11}$, từ $y=2$ đến $y=8$.
+Cả ba phương pháp đều vượt qua kiểm tra này.
+
+Nếu xoay ngược làm một lượt quét vượt biên, ta thử thu mỗi đầu vào trong một
+khoảng bằng giá trị nhỏ nhất trong ba giới hạn gồm 512 đơn vị làm tròn ở thang
+tọa độ của vùng, $10^{-7}$ đơn vị tọa độ và 1\% chiều dài lượt. Mẫu vẫn vượt
+biên bị loại. Nếu một ô không còn mẫu thì thuật toán báo lỗi. Đường đi trùng biên
+được phép.
+
+\paragraph{Bổ sung lượt quét.}
+Gọi $R=C_i\setminus U$ là phần ô chưa phủ. Khi $|R|>10^{-8}|C_i|$, chọn một
+điểm bên trong $R$, đặt tại đó một đoạn song song hướng quét dài tối đa $d$,
+giữ phần trong ô chứa điểm vừa chọn rồi trừ vệt mới khỏi $R$. Sắp các lượt theo
+hình chiếu lên pháp tuyến trước khi tạo bốn cách đi. Nếu diện tích thiếu không giảm
+hoặc đã thêm $8(m+b)$ lượt mà chưa đạt ngưỡng, bỏ hướng này. Ở đây $m$ là số
+lượt ban đầu và $b$ là số tọa độ viền ngoài kể cả điểm đóng. Kiểm tra lại độ phủ
+sau khi thu đầu mút. Với tam giác $(0,0),(100,0),(0,1)$ và $d=1$, TSP và
+Held--Karp đạt độ phủ làm tròn $100\%$, với độ dài lần lượt 309,0009 và 249,0025.
+
+\paragraph{Độ nhạy với góc phân rã.}
+Giữ nguyên hướng của TSP khi tạo tập mẫu GTSP. Hai hướng được xem là trùng nếu
+chênh lệch theo chu kỳ $180^\circ$ không quá $10^{-10}$ độ. Trước khi làm tròn
+lên số lượt, trừ 32 đơn vị ở chữ số cuối của tỉ số bề rộng trên $d$ để hạn chế
+sai số ngay sát số nguyên. Với hình chữ nhật $10\times4$ xoay $15{,}45678932^\circ$
+và $d=1$, làm tròn hướng tới sáu chữ số thập phân tạo 5 lượt thay vì 4.
+Giữ nguyên góc cho cả TSP và Held--Karp cho độ dài 47.
+
+Trên vùng mẫu, cố định hướng bổ sung và thay đổi góc phân rã. Số mẫu thô tăng
+từ 104 lên 108 khi lệch $-10^{-11}$ độ và lên 140 khi lệch $-10^{-7}$ độ.
+Việc xoay và cắt cũng làm thay đổi hướng cạnh của từng ô. Đây là số mẫu trước
+khi kiểm tra độ phủ. Để so sánh với tối ưu, notebook đối chiếu từng mẫu một hướng
+theo ô, góc và dãy điểm, rồi kiểm tra ma trận chi phí của chúng trùng với ma trận
+con của GTSP trong sai số số học. Như vậy mọi tour một hướng đều có một tour
+cùng chi phí trong mô hình đầy đủ trên các ca đã kiểm tra.
+
+\begin{table}[H]\centering\small
+\caption{Vùng mẫu gồm 9 ô, $d=0{,}5$, điểm nhà $o=(0{,}8\,;\,1{,}2)$.
+Cột đường nối chỉ tính các đoạn \texttt{link}.}\label{tab:routes}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Phương pháp & Số mẫu & Tổng độ dài & Đường nối & Số lần quay & Độ phủ \\ \midrule
+Một hướng, DFS & 36 & 273,0 & 29,9 & 92 & 100,00\% \\
+Một hướng, TSP & 36 & 264,9 & 21,8 & 92 & 100,00\% \\
+GTSP, LNS & 104 & 243,6 & 12,4 & 148 & 100,00\% \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{figures/tv1_pipeline.png}
-\caption{Ba phương pháp trên cùng phép phân rã. Nét liền: lượt quét; nét đứt đỏ: đường nối.}\label{fig:pipeline}
+\caption{Đường bay trên cùng 9 ô, từ trái sang phải là DFS một hướng, TSP một hướng
+và GTSP. Nét xanh liền biểu diễn lượt quét và đoạn chuyển lượt, nét đỏ đứt biểu diễn
+đường nối. Tam giác đen đánh dấu điểm cất và hạ cánh.}\label{fig:pipeline}
 \end{figure}
 
-%=========================================================
+Hàm \texttt{main} nhận dữ liệu JSON, YAML, GeoJSON hoặc sinh vùng theo seed.
+Khi chạy GTSP với seed 7, chương trình sinh vùng khác với vùng mẫu ở
+Bảng~\ref{tab:routes}. Vùng này có 10 ô, 112 mẫu, đường bay dài
+$1772{,}663$ và độ phủ làm tròn $100\%$.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv1_egtsp.png}
+\caption{Từ trái qua phải là các ô, tập mẫu của từng ô và đường bay sau khi giải.
+Mỗi hàng ở giữa là một cụm, điểm màu cam là mẫu được Held--Karp chọn.}
+\label{fig:egtsp}
+\end{figure}
+
+\subsection{So sánh với lời giải chính xác}
+Đặt $L^*$ là chiều dài tối ưu trên ma trận 105 đỉnh gồm cả điểm nhà.
+Độ lệch tương đối (gap) là $100(L/L^*-1)$ phần trăm. Hai phương pháp một hướng
+dùng ít mẫu hơn, nên gap của chúng gồm cả tác động của việc hạn chế hướng quét.
+Bảng~\ref{tab:gap} dùng seed 0 cho LNS. Số lần quay $q$ đếm các đổi hướng
+lớn hơn $10^\circ$. Chỉ số năng lượng $E=L+0{,}3q$ tính theo đơn vị chiều dài
+quy đổi của TV2, không phải joule. Với $F_j$ là vệt thứ $j$ đã cắt theo vùng bay,
+độ chồng là $100(\sum_j|F_j|-|U\cap P|)/|P|$. Một điểm được phủ ba lần đóng góp
+hai lần vào diện tích dư.
+
+\begin{table}[H]\centering\small
+\caption{So sánh trên cùng vùng mẫu. Thời gian là một lần chạy minh họa.}\label{tab:gap}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+Phương pháp & $L$ & Phủ (\%) & Chồng (\%) & $E$ & Gap (\%) & Tổng (ms) \\ \midrule
+DFS & 273,025 & 100,000 & 25,147 & 300,625 & 12,321 & 78,64 \\
+TSP & 264,944 & 100,000 & 25,147 & 292,544 & 8,997 & 93,33 \\
+GTSP, LNS & 243,560 & 100,000 & 27,168 & 287,960 & 0,200 & 387,54 \\
+Held--Karp & 243,075 & 100,000 & 27,168 & 287,775 & 0,000 & 468,71 \\
+\bottomrule\end{tabular}
+\end{table}
+
+Tổng thời gian gồm cả kiểm tra đường bay và tính chỉ số, không gồm đọc dữ liệu
+và vẽ hình. Trong lần chạy LNS ở Bảng~\ref{tab:gap}, sinh mẫu mất 124,25 ms,
+lập ma trận mất 91,97 ms và giải mất 141,97 ms. Thời gian có thể thay đổi giữa
+các lần chạy. Với cùng ma trận, cùng khởi tạo và 400 vòng cho mỗi seed từ 0 đến 29,
+$Q_1$, trung vị và $Q_3$ đều bằng 243,2457 khi làm tròn. Gap trung vị là
+$0{,}070\%$. Có 2 trong 30 lần đạt tối ưu. Khoảng tứ phân vị bằng 0 vẫn có
+thể đi kèm các kết quả khác nhau ở hai đuôi phân phối.
+
+\subsection{So sánh trên 30 vùng của nhóm}
+Mỗi mức $h\in\{0,1,2,4,6,8\}$ có năm vùng với seed $100h+i$, $0\le i<5$.
+Chọn $d$ bằng $5\%$ cạnh dài nhất của hộp bao. Trên mỗi vùng, chạy TSP một lần
+và LNS 30 lần với cùng quy tắc khởi tạo, 400 vòng mỗi lần. Seed 0 chạy toàn bộ
+quy trình. Các seed còn lại dùng lại ma trận đã tính đường vòng, kiểm tra tour
+và chi phí trên ma trận. Đơn vị so sánh độc lập là vùng, do đó có 30 cặp đo.
+
+Lấy chiều dài TSP trừ trung vị chiều dài LNS, làm tròn chênh lệch đến tám chữ số
+thập phân. LNS ngắn hơn trên 28 vùng và bằng TSP trên hai vùng. Ba tứ phân vị
+của chênh lệch lần lượt là 190,15, 227,32 và 268,15 đơn vị chiều dài.
+Wilcoxon hai phía trên 28 cặp khác 0 cho $W=0$, $p\approx7{,}45\cdot10^{-9}$.
+Hai cấu hình khác cả tập hướng và ngân sách tính toán, nên chưa thể quy toàn bộ
+chênh lệch cho riêng thuật toán sắp thứ tự.
+
 \section{Kết luận và hạn chế (T40)}\label{sec:ketluan}
-\paragraph{Kết luận.}
-\begin{itemize}
-  \item BCD bằng đường quét chạy $O(n\log n)$, xử lý được vùng nhiều lỗ và trường hợp suy biến.
-        Số ô bằng $\#\text{OPEN}+2\#\text{IN}+\#\text{OUT}$, khoảng 3 ô cho mỗi lỗ.
-  \item Mô hình GTSP cho đường ngắn hơn quét một hướng với thứ tự TSP ở cả 30/30 vùng thử. Trung
-        bình ngắn hơn 6,0\% (nhiều nhất 11,3\%). Lợi ích tăng theo số lỗ: 2,7\% khi không có lỗ,
-        9,5\% khi có 8 lỗ. Trên ruộng thật, đường ngắn hơn 10\% (2537\,m so với 2819\,m). Kết quả
-        này cùng xu hướng với mức ``tới 14\%'' của \Bah{}~\cite{bahnemann}, dù dữ liệu và hàm chi
-        phí khác nhau.
-  \item Về bộ giải, LNS và memetic cách lời giải tối ưu dưới 2\% trong vài phần mười giây đến
-        vài giây. Phép biến đổi Noon--Bean kết hợp OR-Tools kém hơn rõ rệt (chi tiết ở phần của TV3).
-\end{itemize}
+Trên vùng mẫu ở Bảng~\ref{tab:routes} và Hình~\ref{fig:pipeline}, LNS với seed 0
+rút ngắn đường bay khoảng $8{,}1\%$ so với TSP, nhưng số lần quay tăng từ 92
+lên 148. Vì vậy mức giảm năng lượng quy đổi chỉ khoảng $1{,}6\%$.
+Held--Karp cho đường ngắn nhất trên tập mẫu đã xét, với 149 lần quay.
 
-\paragraph{Hạn chế và hướng phát triển.}
-\begin{itemize}
-  \item \textbf{Chi phí chỉ tính độ dài.} GTSP đôi khi chọn hướng quét có nhiều lượt ngắn: trên
-        vùng mẫu của ethz-asl, số lần quay tăng từ 75 lên 142 trong khi độ dài chỉ giảm 3\%. Nên
-        dùng chi phí theo thời gian bay, có phạt mỗi lần quay, như bài báo gốc.
-  \item \textbf{Phân rã cố định.} Phép phân rã được tính một lần theo một hướng cho cả vùng, nên
-        không đạt tối ưu toàn cục. Có thể thử nhiều hướng phân rã, hoặc gộp các ô kề nhau khi việc
-        gộp làm giảm chi phí.
-  \item \textbf{Dữ liệu.} Bộ 320 vùng của bài báo không công khai, nên nhóm tự sinh dữ liệu.
-        Viền ngoài của bộ sinh có dạng hình sao và các lỗ đều lồi, nên chưa phủ hết các hình dạng
-        thực tế.
-  \item \textbf{Mô hình bay đơn giản.} Chưa tính gió, địa hình, độ cao thay đổi hay giới hạn góc
-        quay. Ràng buộc pin mới dùng cách chia tham lam (TV2).
-\end{itemize}
+\paragraph{Phạm vi bảo đảm.}
+Phân rã bảo toàn vùng dưới các giả thiết hình học của chứng minh. DFS duyệt hết
+đồ thị liên thông. Tham lam và 2-opt không bảo đảm tối ưu toàn cục, còn LNS
+và memetic không có hệ số xấp xỉ được chứng minh trong bài này. Noon--Bean
+quy đổi GTSP sang ATSP~\cite{noonbean}, nhưng chất lượng tour còn phụ thuộc
+bộ giải ATSP. Held--Karp dùng $O(2^kN)$ bộ nhớ cho bảng chi phí và truy vết,
+chỉ tối ưu trên ma trận cố định. Không có bảo đảm tìm được đường phủ kín tối ưu
+trong không gian liên tục.
 
-%=========================================================
+Độ phủ $100\%$ trong các bảng là số làm tròn theo mô hình vệt vuông.
+Ngưỡng diện tích không loại trừ mọi khe nhỏ. Các lượt bổ sung có thể làm tăng
+chiều dài và số lần quay. Giới hạn số lượt giúp thuật toán dừng nhưng có thể
+loại một hướng khả thi. Mô hình chưa xét che khuất cảm biến hoặc kích thước drone.
+
+Kết quả còn phụ thuộc hướng phân rã và tập mẫu hữu hạn. Có thể thử nhiều góc cắt
+trên cùng vùng để đánh giá ảnh hưởng của hai lựa chọn này. Khi tọa độ rất lớn hoặc
+khoảng cách giữa các biên gần giới hạn biểu diễn số thực, cần kiểm tra lại các ngưỡng
+làm tròn trước khi áp dụng trên dữ liệu mới.
+
 \begin{thebibliography}{20}
+\raggedright
 \bibitem{choset} H.~Choset, ``Coverage of known spaces: the boustrophedon cellular
   decomposition,'' \emph{Autonomous Robots}, vol.~9, no.~3, pp.~247--253, 2000.
-\bibitem{chosetpignon} H.~Choset and P.~Pignon, ``Coverage path planning: the boustrophedon
-  cellular decomposition,'' in \emph{Field and Service Robotics}, Springer, 1998, pp.~203--209.
 \bibitem{galceran} E.~Galceran and M.~Carreras, ``A survey on coverage path planning for
   robotics,'' \emph{Robotics and Autonomous Systems}, vol.~61, no.~12, pp.~1258--1276, 2013.
-\bibitem{cabreira} T.~M.~Cabreira, L.~B.~Brisolara, and P.~R.~Ferreira~Jr., ``Survey on coverage
-  path planning with unmanned aerial vehicles,'' \emph{Drones}, vol.~3, no.~1, art.~4, 2019.
 \bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto,
   ``Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem,''
-  in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. arXiv:1907.09224.
+  in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. \url{https://arxiv.org/abs/1907.09224}.
 \bibitem{noonbean} C.~E.~Noon and J.~C.~Bean, ``An efficient transformation of the generalized
   traveling salesman problem,'' \emph{INFOR}, vol.~31, no.~1, pp.~39--44, 1993.
-\bibitem{arkin} E.~M.~Arkin, S.~P.~Fekete, and J.~S.~B.~Mitchell, ``Approximation algorithms for
-  lawn mowing and milling,'' \emph{Computational Geometry}, vol.~17, no.~1--2, pp.~25--50, 2000.
 \bibitem{heldkarp} M.~Held and R.~M.~Karp, ``A dynamic programming approach to sequencing
   problems,'' \emph{Journal of SIAM}, vol.~10, no.~1, pp.~196--210, 1962.
-\bibitem{gutin} G.~Gutin and D.~Karapetyan, ``A memetic algorithm for the generalized traveling
-  salesman problem,'' \emph{Natural Computing}, vol.~9, no.~1, pp.~47--60, 2010.
-\bibitem{deberg} M.~de~Berg, O.~Cheong, M.~van~Kreveld, and M.~Overmars, \emph{Computational
-  Geometry: Algorithms and Applications}, 3rd ed., Springer, 2008.
-\bibitem{survey2026} [Survey CPP 2026 -- nhóm cần bổ sung tên bài, tác giả và nguồn.]
+\bibitem{survey2026} Z.~Shen et al., \emph{Coverage Path Planning: Classical Foundations,
+  Recent Advances, and Future Directions}, 2026.
+  \url{https://arxiv.org/abs/2607.10649}.
 \bibitem{ethz} ethz-asl/polygon\_coverage\_planning,
   \url{https://github.com/ethz-asl/polygon_coverage_planning}.
 \bibitem{osm} OpenStreetMap contributors, relation 9588500, giấy phép ODbL 1.0,
   \url{https://www.openstreetmap.org/relation/9588500}.
-\bibitem{wiki} Wikipedia: \emph{Boustrophedon cell decomposition}, \emph{Sweep line algorithm},
-  \emph{Travelling salesman problem}, \emph{NP-hardness}, \emph{Held--Karp algorithm}.
 \end{thebibliography}
 
 %=========================================================
@@ -371,32 +640,33 @@ Phụ lục & TV1 & TV2, TV3, TV4 \\
 \paragraph{Xác nhận.} Các thành viên xác nhận bảng phân công và tỉ lệ đóng góp ở trên:\\[4pt]
 TV1 \rule{2.7cm}{0.4pt}\quad TV2 \rule{2.7cm}{0.4pt}\quad TV3 \rule{2.7cm}{0.4pt}\quad TV4 \rule{2.7cm}{0.4pt}
 
-\paragraph{Khai báo sử dụng AI.} Nhóm dùng trợ lý AI Claude (Anthropic) để hỗ trợ viết mã nguồn,
-notebook và bản nháp báo cáo. Nhóm đã chạy lại toàn bộ mã và kiểm thử, kiểm tra các con số, các
-thuật ngữ và tài liệu tham khảo, và chịu trách nhiệm về nội dung cuối cùng.
-\emph{[Nhóm cần ghi rõ phần nào dùng AI và mức độ, theo quy định của môn học.]}
+\paragraph{Khai báo sử dụng AI.} Nhóm dùng Claude (Anthropic) để hỗ trợ viết mã,
+notebook và bản nháp báo cáo. Riêng phần TV1, Codex (OpenAI) hỗ trợ tích hợp cây AVL,
+bổ sung kiểm tra hình học và đường bay, phân tích bất biến, thiết kế thực nghiệm, chạy notebook và cập nhật báo cáo theo
+kết quả đã lưu. Các thành viên chịu trách nhiệm rà soát nội dung thuộc phần mình.
 
 %=========================================================
 \section{Kịch bản video (T43)}\label{sec:video}
 Tổng thời lượng 24,5 phút. Mỗi người trình bày ít nhất 4 phút, tên người trình bày hiện trên màn hình.
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}rlLcrL@{}}
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\linewidth}{@{}r>{\raggedright\arraybackslash}p{2.6cm}Lcr>{\raggedright\arraybackslash}p{4cm}@{}}
 \toprule
-\# & Phần & Nội dung chính & Người & Phút & Hình / demo (file có sẵn) \\ \midrule
+\# & Phần & Nội dung chính & Người & Phút & Hình / demo \\ \midrule
 1 & Mở đầu, bài toán & Drone phủ ruộng; mô hình E-GTSP; vì sao NP-khó & TV1 & 3 &
-  \texttt{tv4\_vung\_ngau\_nhien.png} \\
-2 & Phân rã & Đường quét, 5 loại sự kiện, suy biến, $O(n\log n)$ & TV1 & 3 &
-  \texttt{tv1\_bcd\_demo.png}, \texttt{tv1\_thoi\_gian.png} \\
+  Vùng ngẫu nhiên (TV4) \\
+2 & Phân rã & Bất biến AVL, hai lỗ tạo 5 ô, chi phí cập nhật & TV1 & 3 &
+  Hình~\ref{fig:demo} và Hình~\ref{fig:thoigian} \\
 3 & Hướng quét, zig-zag & Bề rộng nhỏ nhất, zig-zag, đường nối, metrics & TV2 & 4 & hình trong \texttt{TV2/figures} \\
 4 & Năng lượng & Chia lộ trình theo pin & TV2 & 1,5 & hình nhiều chuyến bay (TV2) \\
 5 & Thứ tự ô & TSP + 2-opt, GTSP, Noon--Bean, Held--Karp & TV3 & 4,5 &
-  \texttt{tv3\_tsp.png}, \texttt{tv1\_pipeline.png} \\
+  \texttt{tv3\_tsp.png}, Hình~\ref{fig:pipeline} \\
 6 & Metaheuristic & LNS, memetic, so với tối ưu & TV3 & 1,5 & \texttt{tv3\_hoi\_tu.png} \\
-7 & Thực nghiệm & Benchmark 30 vùng, so với mức 14\% & TV4 & 4 &
-  \texttt{tv4\_bieu\_do.png}, \texttt{tv4\_vi\_du\_duong\_bay.png} \\
+7 & Thực nghiệm & Benchmark 30 vùng, phân biệt độ dài với thời gian bay & TV4 & 4 &
+  Biểu đồ và đường bay mẫu (TV4) \\
 8 & Demo & Chạy notebook; ruộng OSM & TV4 & 2 &
-  quay màn hình, \texttt{tv4\_demo\_bay.gif} \\
+  quay màn hình, ảnh động đường bay \\
 9 & Kết luận & Tóm tắt, hạn chế, hướng phát triển & TV1 & 1 & slide \\
 \bottomrule
 \end{tabularx}
