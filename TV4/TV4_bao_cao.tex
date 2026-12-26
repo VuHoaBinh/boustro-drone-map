@@ -1,6 +1,6 @@
 % Phần báo cáo của TV4: T05 (ghi chú dữ liệu), T36 (thực nghiệm), T39 (ruộng thực tế)
 % Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
-% Các hình trong figures/ và file results/benchmark.csv được sinh khi chạy TV4_thuc_nghiem.ipynb.
+% Các hình trong figures/, results/benchmark.csv và results/tong_hop.json được sinh khi chạy TV4_thuc_nghiem.ipynb.
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
@@ -31,7 +31,8 @@
 \noindent\textbf{Phạm vi.} Tài liệu mô tả dữ liệu dùng để thử (mục~\ref{sec:dulieu}), thiết lập và
 kết quả thực nghiệm (mục~\ref{sec:thucnghiem}), và kết quả trên một thửa ruộng thật
 (mục~\ref{sec:ruong}). Mã nguồn nằm ngay trong notebook \texttt{TV4\_thuc\_nghiem.ipynb}; mọi số liệu lấy
-từ notebook đó; kết quả thô ở \texttt{results/benchmark.csv}.
+từ notebook đó. Kết quả thô ở \texttt{results/benchmark.csv}, bảng tổng hợp ở
+\texttt{results/tong\_hop.json}. Mã phân rã, đường quét và bộ giải lấy từ bản tích hợp mới nhất của TV1.
 
 %=========================================================
 \section{Dữ liệu (T05)}\label{sec:dulieu}
@@ -50,15 +51,17 @@ báo của \Bah{} và cộng sự~\cite{bahnemann}, viết bằng C++ cho ROS.
         một hướng (\texttt{sweep\_single\_direction}); bộ giải GTSP memetic của Gutin và
         Karapetyan~\cite{gutin}.
 \end{itemize}
-\emph{Ghi chú: task T05 còn nhắc tới ``Survey CPP 2026''. Tài liệu này chưa xác định được bài đó;
-nhóm cần bổ sung.}
+\paragraph{Khảo sát CPP 2026.} Shen và cộng sự~\cite{survey2026} tổng hợp 125 công trình tiêu biểu, chủ
+yếu từ 2015 tới 2026, chia làm sáu nhóm: một robot, nhiều robot, 3D, có ràng buộc, dựa trên học máy và
+phủ bằng thị giác. Theo cách chia đó, bài toán của nhóm (một drone, bản đồ biết trước, phân rã chính xác)
+thuộc nhóm một robot; phần chia pin của TV2 thuộc nhóm có ràng buộc.
 
 \paragraph{Bộ sinh vùng ngẫu nhiên (T21).}
 \begin{itemize}
   \item \textbf{Viền ngoài} là \tn{đa giác hình sao}{star-shaped polygon}, tức có một điểm nhìn
         thấy được mọi điểm của đa giác. Cách sinh: lấy ngẫu nhiên các góc quanh tâm, sắp xếp, rồi gán
-        cho mỗi góc một bán kính ngẫu nhiên. Đi theo thứ tự góc thì các cạnh không cắt nhau, nên đa
-        giác luôn hợp lệ.
+        cho mỗi góc một bán kính ngẫu nhiên. Đi theo thứ tự góc thì các cạnh không cắt nhau. Mỗi vùng
+        vẫn được \texttt{make\_region} kiểm tra lại trước khi dùng.
   \item \textbf{Lỗ} là đa giác lồi nhỏ, đặt bằng \tn{lấy mẫu loại bỏ}{rejection sampling}: sinh
         thử, và bỏ đi nếu lỗ không nằm hẳn trong vùng hoặc nằm quá gần lỗ khác.
   \item \textbf{Seed} (hạt giống ngẫu nhiên) cố định, nên kết quả \emph{tái lập được}.
@@ -75,20 +78,24 @@ nhóm cần bổ sung.}
 \begin{itemize}
   \item \textbf{Dữ liệu}: 30 vùng ngẫu nhiên cỡ khoảng $100\times100$, với số lỗ
         $h\in\{0,1,2,4,6,8\}$ và 5 seed cho mỗi mức.
-  \item \textbf{Tham số}: khoảng cách lượt quét $d=5\%$ kích thước vùng. Điểm nhà là đỉnh đầu
+  \item \textbf{Tham số}: khoảng cách lượt quét $d=5\%$ cạnh dài nhất của hộp bao. Điểm nhà là đỉnh đầu
         tiên của viền ngoài.
   \item \textbf{Phương pháp} (Bảng~\ref{tab:pp}): cả ba dùng \emph{cùng một} phép phân rã, theo
-        hướng có bề rộng nhỏ nhất của cả vùng. Như vậy khác biệt chỉ đến từ cách chọn hướng quét và
+        hướng có bề rộng nhỏ nhất của cả vùng, gọi là \emph{hướng mặc định}. Như vậy khác biệt chỉ đến từ cách chọn hướng quét và
         thứ tự ô.
   \item \textbf{Chỉ số}:
         \begin{itemize}
           \item độ dài đường bay, và riêng phần đường nối;
           \item số lần quay (đổi hướng quá $10^\circ$);
           \item \tn{độ phủ}{coverage}: phần trăm diện tích nằm trong vệt quét;
-          \item \tn{độ chồng}{overlap}: phần trăm diện tích bị quét từ hai lần trở lên;
+          \item \tn{độ chồng}{overlap}: tổng diện tích các vệt trừ diện tích hợp của chúng, chia cho diện tích
+                vùng (chỗ quét ba lần được tính hai lần);
           \item thời gian lập kế hoạch.
         \end{itemize}
-  \item \textbf{Máy}: máy tính cá nhân Windows 11, Python 3.12. Thời gian chỉ dùng để so tương đối.
+  \item \textbf{Máy}: máy tính cá nhân Windows 11, Intel Core i5-1135G7, RAM 8\,GB, Python 3.14. Thời gian
+        chỉ dùng để so tương đối, đo khi các lần chạy nối tiếp nhau.
+  \item \textbf{Kiểm định}: Wilcoxon hai phía theo cặp, mỗi vùng là một cặp. Các giá trị $p$ chưa hiệu
+        chỉnh cho nhiều phép so sánh.
 \end{itemize}
 
 \begin{table}[H]\centering\small
@@ -98,34 +105,34 @@ nhóm cần bổ sung.}
 Tên & Hướng quét & Thứ tự ô \\ \midrule
 \texttt{one\_dir} & một hướng cho cả vùng & duyệt sâu (DFS) trên đồ thị kề, như Choset \\
 \texttt{tsp} & một hướng & láng giềng gần nhất + 2-opt, rồi chọn điểm vào/ra tối ưu \\
-\texttt{gtsp} & mọi hướng hợp lệ của từng ô & GTSP, giải bằng LNS (phần của TV3) \\
+\texttt{gtsp} & mọi hướng hợp lệ của từng ô & GTSP, giải bằng LNS (phần của TV3), khởi đầu từ lời giải \texttt{tsp} \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Kết quả}
+\subsection{Kết quả với hướng mặc định}\label{sec:macdinh}
 \begin{table}[H]\centering\small
 \caption{Trung bình trên 5 vùng cho mỗi mức số lỗ. ``Giảm'' là phần trăm độ dài GTSP ngắn hơn
-phương pháp tương ứng.}\label{tab:kq}
+phương pháp tương ứng, lấy trung bình trên từng vùng. Mọi đường bay phủ kín vùng.}\label{tab:kq}
 \begin{tabular}{@{}rrr|rrr|rr|rr|rr@{}}
 \toprule
 Lỗ & Ô & $n$ & \multicolumn{3}{c|}{Độ dài} & \multicolumn{2}{c|}{GTSP giảm so với} &
-  \multicolumn{2}{c|}{Số lần quay} & Phủ & $t$ (s) \\
- & & & one\_dir & tsp & gtsp & one\_dir & tsp & one\_dir & gtsp & gtsp (\%) & gtsp \\ \midrule
-0 & 3,4  & 14 & 1416 & 1403 & 1365 & 3,6\%  & 2,7\% & 40  & 57  & 99,80 & 0,2 \\
-1 & 6,4  & 20 & 1472 & 1425 & 1381 & 6,1\%  & 3,1\% & 48  & 67  & 99,76 & 0,3 \\
-2 & 9,4  & 24 & 1486 & 1481 & 1387 & 6,5\%  & 6,3\% & 57  & 86  & 99,78 & 0,4 \\
-4 & 15,8 & 36 & 1687 & 1666 & 1557 & 7,6\%  & 6,5\% & 78  & 95  & 99,77 & 0,8 \\
-6 & 20,2 & 45 & 1710 & 1680 & 1549 & 9,5\%  & 7,9\% & 94  & 103 & 99,78 & 1,2 \\
-8 & 27,8 & 54 & 1944 & 1929 & 1746 & 10,2\% & 9,5\% & 116 & 140 & 99,87 & 2,2 \\
+  \multicolumn{2}{c|}{Số lần quay} & Chồng (\%) & $t$ (s) \\
+ & & & one\_dir & tsp & gtsp & one\_dir & tsp & tsp & gtsp & gtsp & gtsp \\ \midrule
+0 & 3,4  & 14 & 1778 & 1784 & 1648 & 7,3\%  & 7,6\%  & 55  & 73  & 10,8 & 0,12 \\
+1 & 6,4  & 20 & 1773 & 1747 & 1549 & 12,1\% & 11,0\% & 62  & 106 & 17,4 & 0,19 \\
+2 & 9,4  & 24 & 1808 & 1790 & 1543 & 14,6\% & 13,8\% & 76  & 123 & 24,9 & 0,27 \\
+4 & 15,8 & 36 & 2044 & 2087 & 1751 & 14,1\% & 15,9\% & 109 & 164 & 38,4 & 0,48 \\
+6 & 20,2 & 45 & 2016 & 1987 & 1779 & 11,9\% & 10,5\% & 126 & 170 & 51,0 & 0,75 \\
+8 & 27,8 & 54 & 2200 & 2200 & 1948 & 11,4\% & 11,5\% & 156 & 198 & 62,6 & 1,28 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{figures/tv4_bieu_do.png}
-\caption{Trái: độ dài so với \texttt{one\_dir}. Giữa: thời gian theo số đỉnh $n$. Phải: số ô
-theo số đỉnh (màu theo số lỗ).}\label{fig:bieudo}
+\caption{Trái: độ dài so với \texttt{one\_dir}. Giữa: thời gian lập kế hoạch theo số đỉnh $n$.
+Phải: số ô theo số lỗ và đường hồi quy.}\label{fig:bieudo}
 \end{figure}
 
 \begin{figure}[H]\centering
@@ -133,39 +140,128 @@ theo số đỉnh (màu theo số lỗ).}\label{fig:bieudo}
 \caption{Một vùng 8 lỗ. Nét liền: lượt quét; nét đứt đỏ: đường nối; tam giác: điểm nhà.}\label{fig:vidu}
 \end{figure}
 
-\subsection{Thảo luận}
 \begin{itemize}
-  \item \textbf{Độ dài.} GTSP không tệ hơn \texttt{tsp} ở cả 30/30 vùng. Trung bình nó ngắn hơn
-        6,0\% (nhiều nhất 11,3\%), và ngắn hơn \texttt{one\_dir} 7,2\% (nhiều nhất 11,6\%). Lợi ích
-        \emph{tăng theo số lỗ}, từ 2,7\% khi không có lỗ lên 9,5\% khi có 8 lỗ: càng nhiều ô thì
-        càng nhiều cách chọn hướng và điểm vào/ra để rút ngắn đường nối.
-  \item \textbf{So với \Bah{}~\cite{bahnemann}} (``tới 14\%'' so với một hướng cố định tốt nhất):
-        \texttt{tsp} gần nhất với cách so sánh đó, và mức giảm của nhóm (tới 11,3\%) cùng xu hướng.
-        Hai bên không so trực tiếp được vì:
-        \begin{itemize}
-          \item dữ liệu khác nhau (vùng mái nhà, vật cản chữ nhật, so với vùng hình sao, lỗ lồi);
-          \item hàm chi phí khác nhau: bài báo tính \emph{thời gian bay} có tăng/giảm tốc, nhóm
-                tính \emph{độ dài};
-          \item tập hướng ứng viên và bộ giải cũng khác.
-        \end{itemize}
-  \item \textbf{Số lần quay tăng.} GTSP quay nhiều hơn 10--51\%, vì chi phí không phạt việc quay.
-        Trên file mẫu của ethz-asl (Hình~\ref{fig:ethz}), GTSP ngắn hơn 3\% (2314\,m so với
-        2390\,m) nhưng số lần quay gần gấp đôi (142 so với 75): nó chọn quét theo chiều ngắn ở hai ô
-        trên và dưới. Muốn tránh điều này, cần cộng thêm chi phí cho mỗi lần quay vào độ dài mẫu quét.
-  \item \textbf{Số ô} tăng tuyến tính theo số lỗ. Hồi quy tuyến tính cho
-        $\#\text{ô}\approx3{,}4+2{,}98\,h$, khớp với công thức $\#\text{OPEN}+2\#\text{IN}+\#\text{OUT}$:
-        mỗi lỗ lồi thêm 3 ô. Phần hằng số lớn hơn 1 vì viền ngoài hình sao có các chỗ lõm.
-  \item \textbf{Độ phủ} từ 99,4\% trở lên ở mọi lần chạy, của cả ba phương pháp.
-  \item \textbf{Thời gian.} \texttt{one\_dir} và \texttt{tsp} dưới 0,3\,s. GTSP tăng gần tuyến tính
-        theo $n$, tới khoảng 2\,s khi có 8 lỗ. Khi vùng lớn, phần lớn thời gian là dựng mô hình (sinh mẫu,
-        đồ thị tầm nhìn, ma trận chi phí): 1,5\,s, so với 0,7\,s cho LNS khi có 8 lỗ.
+  \item \textbf{Độ dài.} GTSP ngắn hơn \texttt{tsp} ở 28/30 vùng và bằng ở hai vùng không lỗ
+        ($p\approx7{,}5\cdot10^{-9}$). Trung bình nó ngắn hơn 11,7\%, nhiều nhất 25,1\%. GTSP không thể tệ
+        hơn \texttt{tsp} ở đây, vì mọi mẫu của \texttt{tsp} đều có trong mô hình và LNS khởi đầu từ lời giải đó.
+  \item \textbf{Phần giảm đến từ đâu.} Khoảng 52\% đến từ đường nối ngắn hơn, 38\% từ lượt quét và 11\% từ
+        đoạn chuyển lượt.
+  \item \textbf{Thứ tự ô với một hướng cố định} hầu như không giúp ích: \texttt{tsp} và \texttt{one\_dir} dài
+        trung bình 1932 và 1936.
+  \item \textbf{Số lần quay} tăng từ 97 lên 139 (trung bình 30 vùng), vì chi phí chỉ tính độ dài.
+        Mục~\ref{sec:quay} xử lý điểm này.
+  \item \textbf{Số ô} tăng tuyến tính: $\#\text{ô}\approx3{,}4+2{,}98\,h$, khớp với công thức
+        $\#\text{OPEN}+2\#\text{IN}+\#\text{OUT}$, vì mỗi lỗ lồi có một đỉnh IN và một đỉnh OUT. Phần hằng số
+        lớn hơn 1 do viền ngoài hình sao có các chỗ lõm.
+  \item \textbf{Độ phủ.} Bản tích hợp bay bù các chỗ sót trong từng ô, nên phần chưa phủ không quá $10^{-8}$ diện tích
+        vùng. Đổi lại, đường bay dài hơn so với khi chấp nhận sót một phần nhỏ.
+  \item \textbf{Thời gian.} \texttt{one\_dir} và \texttt{tsp} mất trung bình không quá 0,4\,s. GTSP mất khoảng 1,3\,s khi
+        có 8 lỗ, trong đó dựng mô hình chiếm 0,98\,s và LNS chiếm 0,27\,s.
+  \item \textbf{So với tối ưu.} Trên 15 vùng có tối đa 12 ô, LNS cách lời giải Held--Karp trung bình 0,08\%,
+        lớn nhất 0,51\%, và đạt đúng tối ưu ở 10 vùng.
 \end{itemize}
 
+\subsection{Mốc so sánh công bằng}\label{sec:congbang}
+\texttt{tsp} ở trên chỉ dùng một hướng chọn sẵn, trong khi \Bah{}~\cite{bahnemann} so với hướng cố định
+\emph{tốt nhất}. Vì vậy, với mỗi vùng, nhóm cho TSP thử mọi hướng cạnh của bao lồi (trung bình 8,6 hướng), mỗi
+hướng phân rã lại từ đầu, rồi giữ hướng cho đường bay ngắn nhất.
+
+\begin{table}[H]\centering\small
+\caption{Mức GTSP ngắn hơn TSP theo ba cách so sánh, 30 vùng.}\label{tab:congbang}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Hướng của GTSP & Hướng của TSP & Trung bình & Nhỏ nhất; lớn nhất & GTSP thắng & $p$ \\ \midrule
+mặc định & mặc định & 11,7\% & 0,0\%; 25,1\% & 28/30 & $7{,}5\cdot10^{-9}$ \\
+mặc định & tốt nhất & 1,7\% & $-17{,}8$\%; 13,6\% & 22/30 & 0,15 \\
+tốt nhất & tốt nhất & \textbf{9,1\%} & 1,1\%; 20,6\% & 30/30 & $1{,}9\cdot10^{-9}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \begin{figure}[H]\centering
-\includegraphics[width=0.8\linewidth]{figures/tv4_ethz.png}
-\caption{File mẫu \texttt{example\_polygon\_epfl\_simple.yaml} của ethz-asl ($d=5$\,m).
-Vùng có cạnh thẳng đứng (trường hợp suy biến) và được xử lý bằng cách xoay rất nhẹ.}\label{fig:ethz}
+\includegraphics[width=\linewidth]{figures/tv4_so_sanh_cong_bang.png}
+\caption{Trái: mức giảm độ dài của từng vùng theo ba cách so sánh (vạch đen: trung bình). Phải: mức giảm thời gian
+bay so với TSP hướng tốt nhất, theo thời gian mỗi lần quay.}\label{fig:congbang}
 \end{figure}
+
+\begin{itemize}
+  \item Chỉ cần đổi hướng chung, TSP đã giảm từ 1932 xuống 1742, gần bằng mức 1703 của GTSP trên hướng mặc định.
+        Khi đó GTSP thua ở 8/30 vùng.
+  \item Khi cả hai dùng cùng phân rã tốt nhất, GTSP ngắn hơn \textbf{9,1\%} và thắng ở mọi vùng. Đây là con số nên
+        dùng để nói về lợi ích của việc chọn hướng riêng cho từng ô.
+  \item Như vậy \emph{hướng phân rã quan trọng không kém bộ giải GTSP}. Pipeline hiện chỉ dùng hướng mặc
+        định, nên thử thêm vài hướng phân rã là cách cải tiến đơn giản.
+\end{itemize}
+
+\subsection{Tính cả thời gian quay}\label{sec:quay}
+Drone phải hãm, đổi hướng rồi tăng tốc lại. Nhóm ước lượng thời gian bay bằng
+\[
+  T=\frac{L}{v}+t_q\,N_q ,
+\]
+với $L$ là độ dài, $N_q$ là số lần quay, $v=10$\,m/s và $t_q$ từ 0 tới 4\,s. Đây là các giá trị \emph{giả định}
+(TV3 dùng $v=10$\,m/s và $t_q=4$\,s cho ứng dụng chụp ảnh), không phải số đo. GTSP được giải theo hai cách:
+chỉ tính độ dài, hoặc cộng $v\,t_q$ mét cho mỗi lần quay bên trong mẫu quét vào ma trận chi phí. Các lần quay trên đường
+nối không có trong ma trận, nhưng được đếm khi chấm đường bay cuối. Với mỗi $t_q$, cả ba cách cùng dùng hướng cho TSP
+bay nhanh nhất.
+
+\begin{table}[H]\centering\small
+\caption{Thời gian bay $T$ (s), số lần quay và mức nhanh hơn TSP, trung bình 30 vùng. Số âm là chậm hơn.}\label{tab:quay}
+\begin{tabular}{@{}r|rr|rrr|rrr@{}}
+\toprule
+ & \multicolumn{2}{c|}{TSP hướng tốt nhất} & \multicolumn{3}{c|}{GTSP chỉ tính độ dài} & \multicolumn{3}{c@{}}{GTSP có tính quay} \\
+$t_q$ (s) & $T$ & $N_q$ & $T$ & $N_q$ & nhanh hơn & $T$ & $N_q$ & nhanh hơn \\ \midrule
+0 & 174 & 100 & 158 & 125 & 9,1\%    & 158 & 125 & 9,1\% \\
+1 & 272 & 95  & 284 & 123 & $-4{,}0$\%  & 261 & 94  & 3,7\% \\
+2 & 366 & 93  & 414 & 125 & $-12{,}3$\% & 355 & 91  & 2,9\% \\
+4 & 552 & 93  & 656 & 123 & $-18{,}0$\% & 534 & 89  & 2,7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}
+  \item \textbf{Chỉ tối ưu độ dài thì bay lâu hơn}, ngay cả khi mỗi lần quay chỉ tốn 1 giây.
+  \item \textbf{Đưa chi phí quay vào ma trận} thì GTSP lại nhanh hơn TSP, thắng ở 24--28/30 vùng tuỳ $t_q$, nhưng lợi ích
+        chỉ còn khoảng 3\%. Vùng thua nhiều nhất là 2,3\%.
+  \item Bộ giải không phải sửa gì: chỉ ma trận chi phí thay đổi.
+\end{itemize}
+
+\subsection{Độ nhạy theo khoảng cách quét}
+\begin{table}[H]\centering\small
+\caption{Kết quả theo $d$, hướng mặc định, trung bình 30 vùng.}\label{tab:donhay}
+\begin{tabular}{@{}rrrrrrrr@{}}
+\toprule
+$d$ & \multicolumn{2}{c}{Độ dài} & GTSP giảm & GTSP thắng & \multicolumn{2}{c}{Số lần quay} & Chồng (\%) \\
+ & tsp & gtsp & & & tsp & gtsp & gtsp \\ \midrule
+3\%  & 2847 & 2525 & 11,3\% & 29/30 & 140 & 215 & 20 \\
+5\%  & 1932 & 1703 & 11,7\% & 28/30 & 97  & 139 & 34 \\
+10\% & 1250 & 1072 & 13,6\% & 29/30 & 61  & 81  & 69 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\noindent Mức giảm giữ ở 11--14\%, nên kết luận không phụ thuộc vào việc chọn $d=5\%$. Độ chồng tăng nhanh theo
+$d$, vì số lượt phải làm tròn lên ở từng ô. Mô hình theo ô không tự sửa được phần lãng phí này; đề xuất
+LaneSearch của TV3 nhắm vào đúng chỗ đó.
+
+\subsection{So với \Bah{} và cộng sự}
+Bài báo~\cite{bahnemann} ghi nhận GTSP giảm chi phí ``tới 14\%'' so với hướng cố định tốt nhất. Con số tương ứng của
+nhóm là trung bình 9,1\% (tới 20,6\%) nếu tính độ dài, và trung bình 2,7\% (tới 8,9\%) nếu tính thời gian bay với
+$t_q=4$\,s. Hai bên không so trực tiếp được vì:
+\begin{itemize}
+  \item dữ liệu khác nhau (vùng sinh từ ảnh mái nhà, so với vùng hình sao có lỗ lồi);
+  \item bài báo tính thời gian bay có tăng, giảm tốc; nhóm dùng thời gian cố định cho mỗi lần quay;
+  \item tập hướng ứng viên và bộ giải cũng khác.
+\end{itemize}
+
+\subsection{File mẫu của ethz-asl}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv4_ethz.png}
+\caption{File mẫu \texttt{example\_polygon\_epfl\_simple.yaml} của ethz-asl ($d=5$\,m).
+Vùng có cạnh thẳng đứng, tức là trường hợp suy biến của phép phân rã.}\label{fig:ethz}
+\end{figure}
+\noindent Vùng này có 7 ô. GTSP dài 2582\,m, bằng mức tối ưu của Held--Karp trên cùng tập mẫu, ngắn hơn
+\texttt{one\_dir} (2599\,m) 0,7\% và ngắn hơn \texttt{tsp} (2626\,m) 1,7\%. Lợi ích nhỏ vì mọi ô đều hợp với cùng một
+hướng. \texttt{tsp} còn dài hơn \texttt{one\_dir}, do nó xếp thứ tự theo điểm đại diện của ô chứ không theo điểm
+vào/ra thật. Số lần quay của ba phương pháp gần bằng nhau (90, 92 và 89).
 
 %=========================================================
 \section{Mở rộng: ruộng thực tế (T39)}\label{sec:ruong}
@@ -189,26 +285,61 @@ số nhỏ hơn nhiều so với sai số GPS.
 $d=2\cdot40\tan42^\circ\cdot(1-0{,}7)\approx21{,}6$\,m.
 
 \begin{table}[H]\centering\small
-\caption{Kết quả trên ruộng OSM (12 ô, $d=21{,}6$\,m).}\label{tab:ruong}
-\begin{tabular}{@{}lrrrrr@{}}
+\caption{Ruộng OSM, hướng mặc định (12 ô, $d=21{,}6$\,m). Mọi đường bay phủ kín ruộng.}\label{tab:ruong}
+\begin{tabular}{@{}lrrrr@{}}
 \toprule
-Phương pháp & Độ dài (m) & Đường nối (m) & Số lần quay & Phủ (\%) & Chồng (\%) \\ \midrule
-\texttt{one\_dir} & 2835 & 702 & 53 & 99,47 & 27,4 \\
-\texttt{tsp}      & 2819 & 686 & 53 & 99,47 & 27,4 \\
-\texttt{gtsp}     & 2537 & 453 & 55 & 99,73 & 28,8 \\
+Phương pháp & Độ dài (m) & Đường nối (m) & Số lần quay & Chồng (\%) \\ \midrule
+\texttt{one\_dir} & 3505 & 732 & 73 & 43,8 \\
+\texttt{tsp}      & 3466 & 694 & 72 & 43,8 \\
+\texttt{gtsp}     & 2814 & 373 & 92 & 47,4 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{figures/tv4_ruong_osm.png}
-\caption{Ruộng OSM (đơn vị mét). Nét đứt đỏ: đường nối; tam giác: điểm nhà; ô xám: phần bị khoét.}\label{fig:ruong}
+\caption{Ruộng OSM, hướng mặc định (đơn vị mét). Nét đứt đỏ: đường nối; tam giác: điểm nhà; ô xám: phần bị khoét.}\label{fig:ruong}
 \end{figure}
 
-\paragraph{Nhận xét.} GTSP ngắn hơn \texttt{tsp} 10,0\%, gần như toàn bộ nhờ đường nối giảm từ
-686\,m xuống 453\,m. Ở đây số lần quay chỉ tăng 2 (55 so với 53).
-Độ chồng khá cao (khoảng 28\%) vì $d$ lớn so với bề rộng nhiều ô, nên lượt sát mép ô thường chồng lên lượt kề nó. Ảnh động \path{figures/tv4_demo_bay.gif} (dùng cho video, T48) cho thấy drone bay
-theo đường GTSP trên thửa ruộng này.
+\begin{table}[H]\centering\small
+\caption{Ruộng OSM, cùng hướng chung tốt nhất ($64{,}2^\circ$). $T$ tính với $v=10$\,m/s, $t_q=4$\,s.}\label{tab:ruongtot}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Phương pháp & Độ dài (m) & Số lần quay & $T$ (s) \\ \midrule
+TSP & 2953 & 69 & 571 \\
+GTSP chỉ tính độ dài & 2671 & 79 & 583 \\
+GTSP có tính quay & 2767 & 61 & \textbf{521} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Nhận xét.}
+\begin{itemize}
+  \item Với hướng mặc định, GTSP ngắn hơn \texttt{tsp} 18,8\%; đường nối giảm từ 694\,m xuống 373\,m.
+  \item Trên cùng hướng tốt nhất, GTSP ngắn hơn TSP 9,5\%. Nếu mỗi lần quay tốn 4 giây, đường GTSP có tính quay bay
+        nhanh hơn TSP 8,9\%, dù dài hơn đường GTSP ngắn nhất 96\,m.
+  \item LNS cách tối ưu 0,15\% (hướng mặc định, so với Held--Karp).
+  \item Một trong tám hướng chung bị loại, vì có ô mà bước bay bù không sinh được mẫu quét phủ kín.
+  \item Độ chồng khá cao vì $d$ lớn so với bề rộng nhiều ô. Con số này chưa gồm 70\% chồng ngang cố ý để ghép ảnh, vì
+        vệt quét trong mô hình chỉ rộng $d$.
+\end{itemize}
+Ảnh động \path{figures/tv4_demo_bay.gif} (dùng cho video, T48) cho thấy drone bay theo đường GTSP ở
+Bảng~\ref{tab:ruong}, phần đã quét được tô dần.
+Ba ảnh động khác trong cùng thư mục cũng dùng cho video: \path{tv4_dua_tsp_gtsp.gif} (TSP và GTSP ở
+Bảng~\ref{tab:ruongtot} bay cùng lúc), \path{tv4_phan_ra.gif} (đường quét chia vùng thành ô) và
+\path{tv4_lns.gif} (LNS cải thiện đường bay trên một vùng 8 lỗ).
+
+%=========================================================
+\section{Kết luận và hạn chế của phần thực nghiệm}\label{sec:ketluan4}
+\begin{itemize}
+  \item Trên cùng phân rã tốt nhất, chọn hướng riêng cho từng ô giúp đường bay ngắn hơn trung bình 9,1\% trên 30 vùng
+        ngẫu nhiên và 9,5\% trên ruộng OSM.
+  \item Muốn bay nhanh hơn, phải đưa chi phí quay vào ma trận và chọn hướng phân rã. Thiếu một trong hai, GTSP có
+        thể thua TSP một hướng.
+  \item \textbf{Hạn chế.} Tốc độ và thời gian quay là giả định. Mỗi mức số lỗ chỉ có 5 vùng, lỗ luôn lồi. Phần này chỉ
+        thử một thửa ruộng thật; TV3 có thí nghiệm trên 49 ruộng. LNS chỉ chạy với một seed; TV1 đã đo độ biến động qua 30
+        seed trên cùng 30 vùng.
+\end{itemize}
 
 %=========================================================
 \begin{thebibliography}{9}
@@ -221,9 +352,10 @@ theo đường GTSP trên thửa ruộng này.
   salesman problem,'' \emph{Natural Computing}, vol.~9, no.~1, pp.~47--60, 2010.
 \bibitem{osm} OpenStreetMap contributors, relation 9588500, giấy phép ODbL 1.0,
   \url{https://www.openstreetmap.org/relation/9588500}.
-\bibitem{survey2026} [Survey CPP 2026 -- nhóm cần bổ sung tên bài, tác giả và nguồn.]
+\bibitem{survey2026} Z.~Shen et al., ``Coverage path planning: Classical foundations, recent advances, and future
+  directions,'' 2026. arXiv:2607.10649.
 \bibitem{wiki} Wikipedia: \emph{Equirectangular projection}, \emph{GeoJSON},
-  \emph{Rejection sampling}, \emph{Star-shaped polygon}, \emph{OpenStreetMap}.
+  \emph{Rejection sampling}, \emph{Star-shaped polygon}, \emph{Wilcoxon signed-rank test}, \emph{OpenStreetMap}.
 \end{thebibliography}
 
 \end{document}

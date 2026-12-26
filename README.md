@@ -54,10 +54,14 @@ main(["--input", "../TV4/data/osm_farmland_9588500.geojson", "--d", "21.6", "--o
 
 ## Tái lập kết quả benchmark
 
-Mở và chạy `TV4/TV4_thuc_nghiem.ipynb` (khoảng 1 phút). Notebook này ghi `TV4/results/benchmark.csv` và vẽ lại các hình trong `TV4/figures/`. Các bước:
+Mở và chạy `TV4/TV4_thuc_nghiem.ipynb` (khoảng 3 phút nếu có `joblib`: `pip install joblib`; không có thì vẫn chạy được, chỉ lâu hơn). Notebook này ghi `TV4/results/benchmark.csv`, `TV4/results/tong_hop.json` và vẽ lại các hình trong `TV4/figures/`. Các bước:
 
 - sinh 30 vùng: 0/1/2/4/6/8 lỗ, mỗi mức 5 seed;
-- chạy `one_dir`, `tsp` và `gtsp` với $d$ bằng 5% kích thước vùng.
+- chạy `one_dir`, `tsp` và `gtsp` với $d$ bằng 5% kích thước vùng;
+- so lại với TSP dùng hướng chung tốt nhất, có và không tính thời gian quay;
+- thử thêm $d$ bằng 3% và 10%, rồi chạy trên ruộng OSM.
+
+Kết quả chính: trên cùng phân rã tốt nhất, GTSP ngắn hơn TSP trung bình 9,1% (30/30 vùng). Với hướng mặc định, con số là 11,7%, nhưng mốc so sánh yếu hơn.
 
 Mọi bộ sinh ngẫu nhiên đều có seed cố định. Thời gian chạy phụ thuộc máy, các số khác thì không.
 
@@ -66,7 +70,7 @@ Mọi bộ sinh ngẫu nhiên đều có seed cố định. Thời gian chạy p
 ```
 TVx/               notebook (.ipynb, chứa mã) + báo cáo LaTeX (.tex) + figures/
 TV4/data/          dữ liệu vào (YAML của ethz-asl, GeoJSON từ OSM)
-TV4/results/       kết quả benchmark (CSV)
+TV4/results/       kết quả benchmark (CSV) và bảng tổng hợp (JSON)
 final/             sản phẩm nộp cuối (xem final/README.md)
 ```
 
