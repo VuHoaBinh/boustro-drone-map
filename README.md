@@ -30,7 +30,7 @@ Mỗi notebook **tự chạy được một mình** (Restart & Run All). Không 
 | `TV2/TV2_duong_quet.ipynb` | TV2 | `sweep`, `connect`, `metrics` (bản gọn ở mục 11) | hướng quét, zig-zag, đường nối, chỉ số, năng lượng |
 | `TV3/TV3_thu_tu_o.ipynb` | TV3 | `ordering` | TSP, GTSP, Noon–Bean, Held–Karp, LNS, memetic, kiểm tra với vét cạn |
 | `TV4/TV4_thuc_nghiem.ipynb` | TV4 | `bench`, `plot` | dữ liệu, benchmark, biểu đồ, ruộng OSM, GIF |
-| `final/CCPP_nhom2.ipynb` | cả nhóm | (khung, chưa điền) | notebook tổng hợp để nộp |
+| [CCPP_nhom5_unknown.ipynb](final/CCPP_nhom5_unknown.ipynb) | Nhóm Unknown | Mục 0–6 | Phân rã, lập đường bay, kiểm thử và thực nghiệm |
 
 Notebook TV2 viết mã từng bước ở mục 1–10. Bản gọn dùng chung (`sweep`, `connect`, `metrics`) nằm ở mục 11, và mục 0 của các notebook khác chép từ đó. **Sửa mã của ai thì chép lại ô tương ứng ở mục 0 của các notebook khác.**
 
