@@ -1,0 +1,243 @@
+% Phần mở rộng của TV3, viết thành đoạn văn. Biên dịch riêng được bằng pdfLaTeX.
+% Để đưa vào báo cáo chung: chép từ \section{Phần mở rộng} tới dòng HẾT PHẦN MỞ RỘNG, chép các \bibitem còn thiếu,
+% và tải bốn hình figures/tv3_mr_*.jpg lên thư mục figures của Overleaf. Hình sinh bằng: python TV3/ve_mo_rong.py
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1,T5]{fontenc}
+\usepackage[vietnamese]{babel}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\setlength{\parskip}{4pt}
+\setlength{\tabcolsep}{4pt}
+
+\begin{document}
+
+\section{Phần mở rộng}\label{sec:phanmorong}
+
+Phần bắt buộc kiểm tra các thuật toán trên vùng ngẫu nhiên và chỉ tính độ dài đường bay. Phần mở rộng đưa bài toán tới gần thực tế hơn qua hai trường hợp. Trường hợp thứ nhất chạy trên ruộng thật có vật cản thật, và so sánh hai thuật toán do nhóm đề xuất, LNS cải tiến và LaneSearch, với các cách làm đã có. Trường hợp thứ hai thêm năng lượng và giới hạn pin, rồi xét bốn ứng dụng: chụp ảnh, cứu nạn bằng ba drone, phun thuốc và robot cắt cỏ.
+
+Kết quả chính là LaneSearch bay nhanh nhất ở cả 49 ruộng khi chụp ảnh, giảm trung bình 34,1\% thời gian so với TSP theo ô và 9,4\% so với cách mạnh nhất trong các cách đã có. LNS cải tiến giảm 6,2\% so với TSP theo ô. Mức lợi nhỏ dần khi vệt quét hẹp lại, và với robot cắt cỏ thì LaneSearch không còn hơn cách bay cả ruộng theo một hướng.
+
+% ---------------------------------------------------------------------
+\subsection{Trường hợp 1: chạy trên ruộng thật}
+
+\subsubsection{Ruộng ban đầu}
+Dữ liệu là bộ Fields2Benchmark~\cite{f2b}, gồm 350 ruộng ở Hà Lan, Estonia và Litva. Nhóm dùng toàn bộ 49 ruộng có vật cản. Các ruộng này rộng từ 0,5 tới 20,4\,ha và được phân rã thành 4 tới 23 ô. Kinh độ và vĩ độ được đổi sang mét, còn biên ruộng được giảm bớt đỉnh, làm diện tích sai khác trung bình 1,7\%.
+
+Hình~\ref{fig:mr-bandau} cho thấy ba ruộng trước khi bay, đặt trên ảnh chụp từ trên cao. Để không chọn riêng những ruộng có lợi, nhóm lấy ba ruộng có mức giảm thời gian thấp nhất, trung vị và cao nhất trong 26 ruộng có ảnh. Viền trắng là biên mà thuật toán nhận vào, vùng đỏ là vật cản không được bay qua, và ngôi sao là điểm xuất phát.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/tv3_mr_ban_dau.jpg}
+\caption{Ba ruộng thật ở Estonia trước khi bay. Từ trái sang: ruộng có mức giảm thời gian thấp nhất, trung vị và cao nhất. Ảnh nền: Maa- ja Ruumiamet~\cite{maaamet}.}\label{fig:mr-bandau}
+\end{figure}
+
+\subsubsection{Thuật toán đề xuất thứ nhất: LNS cải tiến}
+LNS (tìm kiếm trên lân cận lớn) giữ nguyên cách chia ô và tìm thứ tự ghé ô cùng mẫu quét zig-zag của mỗi ô. Mỗi vòng, nó bỏ một số ô khỏi thứ tự đang có rồi chèn lại từng ô vào chỗ rẻ nhất. Bản cải tiến thay đổi bốn điểm.
+
+Điểm thứ nhất là rút gọn bài toán trước khi giải. Một mẫu quét bị loại nếu có một mẫu khác cùng ô thay được nó mà đường bay không bao giờ dài hơn, dù ô đứng trước và ô đứng sau là ô nào. Phép loại này giữ nguyên giá trị tối ưu, và trên ruộng thật chỉ để lại trung bình 25\% số mẫu. Hướng rút gọn này đã được Gutin và Karapetyan nghiên cứu cho GTSP~\cite{rutgon}. Điểm thứ hai là chấm điểm chính xác cho từng chỗ chèn. Bản gốc thử chèn một ô trong khi các ô khác giữ nguyên mẫu, nên có thể đánh giá sai một chỗ chèn tốt. Bản cải tiến lưu bảng quy hoạch động đi xuôi và đi ngược theo thứ tự ô, nhờ đó chi phí của mỗi chỗ chèn đã tính cả việc mọi ô khác được chọn lại mẫu. Với $k$ ô và nhiều nhất $P$ mẫu mỗi ô, một lần chèn vẫn tốn $O(kP^2)$.
+
+Điểm thứ ba là số ô $q$ bị bỏ trong mỗi vòng, được lấy theo phân phối đuôi nặng
+\[ P(q)=\frac{\log\frac{q+1}{q}}{\log(k+1)},\qquad q=1,\dots,k, \]
+thay cho mức tối đa 40\% phải chọn trước. Với 20 ô, khoảng 45\% số vòng chỉ bỏ từ một tới ba ô để tinh chỉnh, còn 24\% số vòng bỏ từ mười ô trở lên để thoát khỏi cực trị cục bộ. Ý tưởng này lấy từ đột biến đuôi nặng của Doerr và cộng sự~\cite{duoinang}. Điểm thứ tư là biên dịch vòng lặp chính ra mã máy để thử được nhiều vòng hơn trong cùng thời gian.
+
+Bảng~\ref{tab:mr-lns} kiểm tra các thay đổi này trên 20 vùng ngẫu nhiên không dùng trong lúc phát triển. Bản đầy đủ giảm khoảng cách tới lời giải tốt nhất từng thấy từ 0,88\% xuống 0,16\%. Phép rút gọn là điều kiện để ba điểm còn lại có tác dụng: thiếu nó, bản cải tiến không hơn bản gốc, vì phép chèn chính xác tốn thời gian khi số mẫu $P$ còn lớn.
+
+\begin{table}[!htbp]\centering\small
+\caption{Bốn bản LNS trên 20 vùng để dành, 1 giây CPU mỗi lần chạy, 30 lần chạy mỗi vùng. $p$: so với bản ở dòng cuối (kiểm định Wilcoxon, hiệu chỉnh Holm).}\label{tab:mr-lns}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Bản LNS & Cách lời giải tốt nhất & Số lần đạt tốt nhất & $p$ \\ \midrule
+LNS gốc & 0,88\% & 19\% & $<0{,}001$ \\
+LNS gốc + rút gọn & 0,46\% & 26\% & $<0{,}001$ \\
+LNS cải tiến, không rút gọn & 0,94\% & 18\% & $<0{,}001$ \\
+\textbf{LNS cải tiến + rút gọn} & \textbf{0,16\%} & \textbf{55\%} & -- \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Thuật toán đề xuất thứ hai: LaneSearch}
+Dù thứ tự ô đã tối ưu, đường bay vẫn còn phần thừa nằm trong chính các mẫu quét. Lấy ví dụ vệt quét rộng 20\,m và hai ô cạnh nhau, mỗi ô rộng 25\,m. Mỗi ô cần hai đường quét, tổng cộng bốn đường; nếu quét liền cả 50\,m thì chỉ cần ba. Số đường bị làm tròn lên ở từng ô, vệt quét chồng lên nhau ở chỗ giáp ranh, và drone đã vào một ô thì phải quét xong mới được ra.
+
+LaneSearch khắc phục điều này bằng cách tìm kiếm trực tiếp trên tập đường quét thay vì trên các ô. Mỗi đường quét là một cụm GTSP có hai đỉnh, ứng với hai chiều bay, nên bước chèn chính xác của LNS cải tiến dùng lại được. Thuật toán bắt đầu từ phương án rẻ hơn trong hai phương án: LNS cải tiến theo ô và bay cả ruộng theo một hướng. Sau đó nó lặp lại năm bước cho tới khi hết thời gian. Bước \emph{phá} chọn ngẫu nhiên một đường và bỏ một nhóm đường gần nó nhất, với số đường lấy theo phân phối đuôi nặng ở trên. Bước \emph{phủ} lấp chỗ vừa hở bằng các đường song song theo một hướng mới. Bước \emph{tỉa} cắt bỏ phần đường nào mà vệt quét của nó đã được các đường khác phủ. Bước \emph{xếp} chèn các đường mới vào thứ tự bay rồi chạy LNS ngắn. Cuối cùng, phương án mới chỉ được \emph{nhận} khi chi phí giảm và độ phủ, tính lại trên toàn vùng, vẫn đạt ít nhất 99,9\%.
+
+Bước tỉa không tạo ra chỗ hở, vì nó chỉ bỏ phần mà các đường khác đã phủ. Chi phí không bao giờ tăng so với phương án ban đầu, vì chỉ phương án rẻ hơn mới được nhận. Giống như LNS, thuật toán không bảo đảm tìm được lời giải tối ưu. Trong các công trình mà nhóm đã tra cứu~\cite{hameed,bochkarev,ramesh}, tập đường quét được chọn trước rồi thứ tự mới được tối ưu; điểm khác của LaneSearch là tập đường quét thay đổi ngay trong lúc tìm thứ tự.
+
+\subsubsection{Các thuật toán đã có dùng để so sánh}
+Hai thuật toán trên được so với bốn cách làm. \emph{TSP theo ô} quét mọi ô theo cùng một hướng, thử mọi hướng và giữ hướng tốt nhất. \emph{TSP theo ô, có tỉa} dùng các đường của cách trên nhưng cắt bớt phần thừa. \emph{Mỗi ô ít đường nhất} chọn cho từng ô hướng cần ít đường quét nhất, theo ý tưởng của Bochkarev và Smith~\cite{bochkarev}. \emph{Cả ruộng một hướng} không chia ô mà quét song song cả ruộng, theo ý tưởng của Hameed và cộng sự~\cite{hameed}. Ba cách sau là bản cài đặt lại của nhóm, có thêm bước tỉa và bộ xếp thứ tự của nhóm, nên mạnh hơn cách làm gốc.
+
+Chi phí là thời gian bay, gồm cả thời gian quay: $T=L/v+t_q\,n_q$, với $L$ là độ dài đường bay, $v$ là tốc độ, $n_q$ là số lần quay và $t_q$ là thời gian mỗi lần quay. Trường hợp này xét drone chụp ảnh với vệt quét 20\,m, $v=10$\,m/s và $t_q=4$ giây. LaneSearch và ba cách sau đều có 20 giây CPU cho mỗi lần chạy; riêng LaneSearch còn cần thời gian dựng hai phương án ban đầu. LNS cải tiến chỉ cần dưới một giây cho mỗi lần tìm thứ tự, vì mỗi ruộng chỉ có 4 tới 23 ô.
+
+\subsubsection{Kết quả sau khi chạy}
+Hình~\ref{fig:mr-saukhibay} đặt bốn đường bay cạnh nhau trên ba ruộng của Hình~\ref{fig:mr-bandau}. Ở ruộng \texttt{ee\_field\_141}, TSP theo ô phải quay 19 lần và mất 169 giây, LNS cải tiến quay 15 lần và mất 152 giây, còn LaneSearch chỉ quay 10 lần và xong sau 110 giây. Ở ruộng hẹp và dài \texttt{ee\_field\_59}, việc chia ô làm đường bay của TSP bị vụn, và LaneSearch rút thời gian từ 173 xuống 70 giây. Ở ruộng lớn nhất, \texttt{ee\_field\_9}, các đường bay trông gần giống nhau vì số đường quét nhiều, và mức giảm chỉ còn 14,6\%.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/tv3_mr_sau_khi_bay.jpg}
+\caption{Ba ruộng của Hình~\ref{fig:mr-bandau} sau khi bay xong, chụp ảnh bằng một drone (lần chạy đầu tiên của mỗi thuật toán). Trên mỗi hình là thời gian bay, độ dài và số lần quay. Ảnh nền: Maa- ja Ruumiamet~\cite{maaamet}.}\label{fig:mr-saukhibay}
+\end{figure}
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Chụp ảnh bằng một drone: trung bình trên 49 ruộng thật (trung vị 3 lần chạy mỗi ruộng). Hai cột cuối là trung bình của mức giảm trên từng ruộng, nên không bằng đúng tỉ lệ giữa hai số trung bình.}\label{tab:mr-ruongthat}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & Thời gian & Độ dài & Lần & Số & Phủ ít & Nhanh hơn & LaneSearch \\
+Thuật toán & (s) & (m) & quay & đường & nhất & TSP & nhanh hơn \\ \midrule
+TSP theo ô & 434 & 2976 & 34,1 & 17,0 & 99,90\% & -- & 34,1\% \\
+TSP theo ô, có tỉa & 381 & 2595 & 30,3 & 16,0 & 99,90\% & 14,3\% & 23,4\% \\
+Mỗi ô ít đường nhất & 371 & 2575 & 28,3 & 14,9 & 99,91\% & 16,6\% & 21,3\% \\
+Cả ruộng một hướng & 326 & 2287 & 24,4 & 13,1 & 99,90\% & 27,2\% & 9,4\% \\ \midrule
+LNS cải tiến (đề xuất) & 410 & 2869 & 30,7 & 16,5 & 99,91\% & 6,2\% & 29,9\% \\
+\textbf{LaneSearch (đề xuất)} & \textbf{300} & \textbf{2195} & \textbf{20,1} & \textbf{12,3} & 99,90\% & \textbf{34,1\%} & -- \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Bảng~\ref{tab:mr-ruongthat} tổng hợp cả 49 ruộng. LaneSearch nhanh hơn cả năm cách còn lại ở toàn bộ 49 ruộng. So với TSP theo ô, thời gian trung bình giảm từ 434 xuống 300 giây và số lần quay giảm từ 34,1 xuống 20,1. Riêng việc tỉa các đường quét của TSP đã đưa thời gian xuống 381 giây; phần còn lại đến từ việc bớt hẳn số đường quét và cho phép mỗi khu vực có hướng quét riêng.
+
+LNS cải tiến nhanh hơn TSP theo ô ở 46 ruộng và bằng ở 3 ruộng còn lại, trung bình 6,2\%. Tuy nhiên, nó chậm hơn cách bay cả ruộng theo một hướng ở cả 49 ruộng. Nguyên nhân không nằm ở khả năng tìm kiếm: khi chi phí là độ dài, ngay cả LNS gốc cũng đạt đúng tối ưu ở 44 trong 45 ruộng tính được lời giải chính xác. Giới hạn nằm ở mô hình theo ô, và đó là lý do LaneSearch được phép thay đổi cả đường quét. So với cách bay một hướng, là cách mạnh nhất đã có, LaneSearch nhanh hơn trung bình 9,4\%, dao động từ 0,3\% tới 44,2\% tùy hình dạng ruộng. Mọi so sánh trong hai đoạn này đều có ý nghĩa thống kê ($p<0{,}001$).
+
+% ---------------------------------------------------------------------
+\subsection{Trường hợp 2: có năng lượng, trên bốn ứng dụng}
+
+\subsubsection{Năng lượng và giới hạn pin}
+Mỗi lần quay, drone phải hãm rồi tăng tốc lại nên tốn thêm năng lượng. Theo mô hình của phần đường quét (TV2), năng lượng được quy ra số mét bay thẳng tương đương:
+\[ E=L+0{,}6\,d\,n_q, \]
+với $d$ là bề rộng vệt quét. Các thuật toán tối ưu thời gian bay, sau đó năng lượng được đo trên đường bay tìm được.
+
+Khi pin không đủ cho cả ruộng, hoặc khi có nhiều drone, đường bay phải chia thành các chuyến; mỗi chuyến rời điểm xuất phát, quét một phần ruộng rồi quay về. Gọi $t_1,\dots,t_r$ là chi phí của các chuyến. Với một drone thay pin giữa các chuyến, mục tiêu là giảm tổng $\sum_i t_i$ sao cho mỗi $t_i$ không vượt dung lượng pin $B$. Với $m$ drone bay cùng lúc, mục tiêu là giảm chuyến dài nhất $\max_i t_i$ với nhiều nhất $m$ chuyến. Khi đã biết thứ tự ô, quy hoạch động tìm được cách cắt chuyến và cách chọn mẫu tối ưu. Gọi $t(i,j)$ là chi phí nhỏ nhất của chuyến quét các ô từ thứ $i+1$ tới thứ $j$ (bằng $\infty$ nếu vượt pin), và $F_r(j)$ là mục tiêu tốt nhất khi quét $j$ ô đầu bằng nhiều nhất $r$ chuyến. Khi đó
+\[ F_r(j)=\min\Big\{F_{r-1}(j),\ \min_{0\le i<j}F_{r-1}(i)\oplus t(i,j)\Big\},\qquad F_0(0)=0, \]
+trong đó $\oplus$ là phép cộng cho bài toán pin và phép lấy max cho bài toán nhiều drone. Độ phức tạp là $O(k^2P^2+rk^2)$. LNS dùng công thức này để chấm điểm thứ tự ô, nên thứ tự, mẫu quét và chỗ cắt được tối ưu đồng thời. Với LaneSearch, tập đường quét được tìm trước cho một chuyến liền rồi mới chia thành các chuyến.
+
+\subsubsection{Bốn ứng dụng}
+Bảng~\ref{tab:mr-thietlap} liệt kê thiết lập của bốn ứng dụng. Các giá trị là giả định theo cỡ thiết bị phổ biến, không phải số đo. Vệt quét của máy ảnh là khung vuông, còn của đầu phun và đĩa cắt là hình tròn.
+
+\begin{table}[!htbp]\centering\small
+\caption{Thiết lập của bốn ứng dụng. $B_1$: pin nhỏ nhất để quét riêng được từng ô khi mọi ô cùng một hướng.}\label{tab:mr-thietlap}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Ứng dụng & Vệt quét (m) & Tốc độ (m/s) & Mỗi lần quay (s) & Mục tiêu \\ \midrule
+Chụp ảnh & 20 & 10 & 4 & tổng thời gian, một drone \\
+Cứu nạn & 30 & 12 & 4 & drone về muộn nhất trong ba drone \\
+Phun thuốc & 6 & 5 & 3 & tổng thời gian, pin mỗi chuyến $1{,}5B_1$ \\
+Robot cắt cỏ & 2 & 1 & 5 & tổng thời gian, một robot \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Kết quả sau khi chạy}
+Hình~\ref{fig:mr-vetrong} và Hình~\ref{fig:mr-vethep} cho thấy đường bay của bốn ứng dụng, kèm thời gian và năng lượng. Hai ứng dụng có vệt quét rộng, chụp ảnh và cứu nạn, chỉ cần ít đường quét, nên cách chọn đường ảnh hưởng rõ tới kết quả. Khi cứu nạn ở ruộng \texttt{ee\_field\_82}, LaneSearch đưa drone cuối cùng về sau 123 giây, so với 192 giây của TSP theo ô và 139 giây của cách bay một hướng, đồng thời giảm năng lượng từ 5,12 xuống 3,65\,km. Hai ứng dụng có vệt hẹp phải quét rất nhiều đường song song, nên bốn cách cho kết quả gần nhau hơn; ở hai ruộng trong Hình~\ref{fig:mr-vethep}, LNS cải tiến cho đúng kết quả của TSP theo ô.
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/tv3_mr_vet_rong.jpg}
+\caption{Hai ứng dụng có vệt quét rộng sau khi bay xong: chụp ảnh trên \texttt{ee\_field\_128} và cứu nạn trên \texttt{ee\_field\_82}, mỗi màu là một drone. Trên mỗi hình là thời gian bay và năng lượng của cả đội, quy ra km bay thẳng. Ảnh nền: Maa- ja Ruumiamet~\cite{maaamet}.}\label{fig:mr-vetrong}
+\end{figure}
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=\linewidth]{figures/tv3_mr_vet_hep.jpg}
+\caption{Hai ứng dụng có vệt quét hẹp sau khi bay xong: phun thuốc trên \texttt{ee\_field\_141} và robot cắt cỏ trên \texttt{ee\_field\_128}. Cách ghi số như Hình~\ref{fig:mr-vetrong}.}\label{fig:mr-vethep}
+\end{figure}
+
+\begin{table}[!htbp]\centering\footnotesize
+\caption{Bốn ứng dụng, trung bình trên 49 ruộng thật. Ba cột cuối so LaneSearch với thuật toán ở dòng đó: mức giảm thời gian, mức giảm năng lượng (số âm: LaneSearch kém hơn), và số ruộng LaneSearch nhanh hơn/bằng/chậm hơn.}\label{tab:mr-ungdung}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+ & & Thời gian & Năng lượng & \multicolumn{3}{c}{LaneSearch so với dòng này} \\ \cmidrule(l){5-7}
+Ứng dụng & Thuật toán & (phút) & (km) & Thời gian & Năng lượng & Hơn/hòa/kém \\ \midrule
+Chụp ảnh & TSP theo ô & 7,2 & 3,39 & 34,1\% & 31,4\% & 49/0/0 \\
+ & Mỗi ô ít đường nhất & 6,2 & 2,92 & 21,3\% & 17,8\% & 49/0/0 \\
+ & Cả ruộng một hướng & 5,4 & 2,58 & 9,4\% & 6,8\% & 49/0/0 \\
+ & LNS cải tiến & 6,8 & 3,24 & 29,9\% & 27,9\% & 49/0/0 \\
+ & \textbf{LaneSearch} & \textbf{5,0} & \textbf{2,44} & & & \\ \midrule
+Cứu nạn, & TSP theo ô & 2,2 & 3,41 & 36,0\% & 30,3\% & 49/0/0 \\
+3 drone & Mỗi ô ít đường nhất & 1,7 & 2,85 & 13,9\% & 14,4\% & 48/1/0 \\
+ & Cả ruộng một hướng & 1,5 & 2,52 & 5,3\% & 1,9\% & 46/2/1 \\
+ & LNS cải tiến & 2,1 & 3,28 & 30,6\% & 27,0\% & 49/0/0 \\
+ & \textbf{LaneSearch} & \textbf{1,4} & \textbf{2,42} & & & \\ \midrule
+Phun thuốc, & TSP theo ô & 29,5 & 7,80 & 12,8\% & 12,1\% & 49/0/0 \\
+pin nhỏ & Mỗi ô ít đường nhất & 28,5 & 7,56 & 8,8\% & 8,2\% & 48/0/1 \\
+ & Cả ruộng một hướng & 26,8 & 7,07 & 2,3\% & 1,0\% & 41/1/7 \\
+ & LNS cải tiến & 29,2 & 7,75 & 11,7\% & 11,4\% & 49/0/0 \\
+ & \textbf{LaneSearch} & \textbf{26,4} & \textbf{7,03} & & & \\ \midrule
+Robot & TSP theo ô & 336,7 & 19,29 & 4,1\% & 3,9\% & 49/0/0 \\
+cắt cỏ & Mỗi ô ít đường nhất & 333,8 & 19,15 & 2,9\% & 2,9\% & 47/0/2 \\
+ & \textbf{Cả ruộng một hướng} & \textbf{325,6} & \textbf{18,67} & $-0{,}1$\% & $-0{,}2$\% & 14/2/33 \\
+ & LNS cải tiến & 335,3 & 19,23 & 3,7\% & 3,7\% & 48/1/0 \\
+ & LaneSearch & 326,1 & 18,71 & & & \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Theo Bảng~\ref{tab:mr-ungdung}, LaneSearch tốt nhất cả về thời gian lẫn năng lượng ở ba ứng dụng đầu. So với TSP theo ô, năng lượng giảm 31,4\% khi chụp ảnh, 30,3\% khi cứu nạn và 12,1\% khi phun thuốc. Khi phun thuốc, số chuyến trung bình cũng giảm từ 2,5 xuống 2,2, tức là ít lần thay pin hơn. LNS cải tiến nhanh hơn TSP theo ô ở cả bốn ứng dụng, lần lượt 6,2\%, 7,3\%, 1,3\% và 0,4\%, và tiết kiệm 4,9\%, 4,3\%, 0,7\% và 0,3\% năng lượng.
+
+Mức lợi phụ thuộc vào bề rộng vệt quét. Vệt càng rộng so với ruộng thì số đường càng ít, và việc bớt được một đường càng đáng kể. Với robot cắt cỏ, mỗi ruộng có trung bình 115 đường quét nên một hướng tốt đã gần hết chỗ để cải thiện. Ở ứng dụng này LaneSearch chậm hơn cách bay một hướng 0,1\%, và thua ở 33 trên 49 ruộng, nên cách bay một hướng là lựa chọn phù hợp hơn. Sau hiệu chỉnh Holm, mọi khác biệt về thời gian trong bảng đều có ý nghĩa thống kê ($p<0{,}01$). Mọi đường bay phủ ít nhất 99,9\% và không ra ngoài vùng.
+
+Với ba drone, bay xong sớm hơn không phải lúc nào cũng tốn ít năng lượng hơn. Ở ruộng \texttt{ee\_field\_140}, LaneSearch dùng cả ba drone và về sau 46,1 giây, trong khi cách bay một hướng chỉ dùng hai drone và về sau 52,8 giây, nhưng tổng năng lượng của LaneSearch gấp 2,1 lần.
+
+\subsubsection{Khi pin nhỏ lại hoặc có thêm drone}
+Bảng~\ref{tab:mr-pin} xem xét riêng ảnh hưởng của dung lượng pin và số drone, trên 12 vùng ngẫu nhiên với chi phí là độ dài. Mốc so sánh là cắt tham lam: tối ưu một đường bay liền, bay tới khi hết pin thì quay về, hoặc chia đều đường liền cho các drone và để drone cuối nhận phần còn lại. \emph{Cắt tối ưu} vẫn dùng đường liền đó nhưng cắt bằng quy hoạch động, theo cách tối ưu trước rồi cắt sau của Beasley~\cite{beasley}. Tối ưu đồng thời tốt hơn cắt tối ưu ở cả sáu trường hợp, vì đường liền ngắn nhất không nhất thiết là đường dễ cắt nhất. Mức lợi tăng khi pin nhỏ lại, từ 4,1\% ở $2B_0$ lên 8,0\% ở $1{,}1B_0$, vì phải cắt nhiều lần hơn. Với ba drone, chuyến dài nhất giảm 28,8\%, trong đó phần lớn đến từ cách cắt.
+
+\begin{table}[!htbp]\centering\small
+\caption{Thay đổi của mục tiêu so với cắt tham lam, trung bình trên 12 vùng ngẫu nhiên, 30 lần chạy mỗi vùng (số âm là tốt hơn). $B_0$: pin nhỏ nhất đủ quét riêng từng ô. $p$: tối ưu đồng thời so với cắt tối ưu. Cột cuối đo trên ba vùng có không quá 12 ô.}\label{tab:mr-pin}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Bài toán & Cắt tối ưu & \textbf{Tối ưu đồng thời} & $p$ & Cách lời giải chính xác \\ \midrule
+Pin $1{,}1B_0$ & $-2{,}2$\% & $\mathbf{-8{,}0}$\textbf{\%} & 0,003 & 0,24\% \\
+Pin $1{,}5B_0$ & $-2{,}6$\% & $\mathbf{-5{,}2}$\textbf{\%} & 0,005 & 0,05\% \\
+Pin $2B_0$ & $-2{,}3$\% & $\mathbf{-4{,}1}$\textbf{\%} & 0,005 & 0,15\% \\ \midrule
+2 drone & $-9{,}3$\% & $\mathbf{-14{,}3}$\textbf{\%} & 0,005 & 0,42\% \\
+3 drone & $-25{,}2$\% & $\mathbf{-28{,}8}$\textbf{\%} & 0,005 & 0,26\% \\
+4 drone & $-34{,}7$\% & $\mathbf{-37{,}4}$\textbf{\%} & 0,005 & 0,00\% \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{So sánh năng lượng với các bài báo}
+Bài MRCPP (2026)~\cite{mrcpp} công bố bản đồ và đường bay ba drone của bốn phương pháp. Nhóm đo trực tiếp trên các đường bay đó, rồi cho LaneSearch bay trên cùng bản đồ, cùng điểm xuất phát và cùng bề rộng quét. Ở đây năng lượng được tính bằng Wh theo mô hình drone 3,2\,kg của chính các tác giả; giá trị tính lại khớp với số họ công bố ở cả 56 đường bay, sai dưới 0,1\%. Đường bay của MRCPP chỉ phủ 78--92\% diện tích vì chừa lề an toàn, nên Bảng~\ref{tab:mr-wh} so sánh với họ ở hai mức phủ.
+
+\begin{table}[!htbp]\centering\small
+\caption{Mức giảm năng lượng (Wh) của LaneSearch so với các phương pháp đã công bố, ba drone (số âm: phương pháp của họ tốt hơn). Trong ngoặc: số bản đồ LaneSearch tốt hơn trên tổng số bản đồ.}\label{tab:mr-wh}
+\begin{tabular}{@{}lrr@{}}
+\toprule
+So với & Tổng năng lượng & Drone tốn nhất \\ \midrule
+MRCPP, cùng mức phủ của họ~\cite{mrcpp} & 3,5\% (4/7) & 17,6\% (6/7) \\
+MRCPP, LaneSearch phủ 99,9\% & $-9{,}4$\% (1/7) & 5,9\% (5/7) \\
+EAMCMP~\cite{eamcmp} & 9,4\% (5/6) & 11,3\% (4/6) \\
+DARP+MST~\cite{darp} & $-0{,}1$\% (4/7) & 0,7\% (4/7) \\
+POPCORN+SALT~\cite{popcorn} & 36,3\% (3/3) & 41,3\% (3/3) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Ở cùng mức phủ với MRCPP, LaneSearch chia tải đều hơn: drone tốn nhất giảm 17,6\% năng lượng, còn tổng năng lượng giảm 3,5\%. Khi phủ đủ 99,9\%, LaneSearch tốn hơn MRCPP 9,4\%, là cái giá của phần diện tích mà họ không phủ. So với EAMCMP và POPCORN+SALT, tổng năng lượng thấp hơn 9,4\% và 36,3\%; so với DARP+MST thì ngang nhau. Mỗi phép so sánh chỉ có từ 3 tới 7 bản đồ, nên chưa khác biệt nào có ý nghĩa thống kê. LaneSearch cũng tính lâu hơn, 20 giây CPU so với 0,4 tới 4 giây của MRCPP.
+
+% ---------------------------------------------------------------------
+\subsection{Nhận xét và giới hạn}
+Hai trường hợp cho thấy phần cải thiện lớn nằm ở mô hình chứ không ở bộ giải. LNS cải tiến tìm thứ tự ô gần tối ưu nhưng chỉ nhanh hơn TSP theo ô 6,2\%, còn việc cho phép thay đổi đường quét nâng mức giảm lên 34,1\%. LaneSearch đáng dùng khi vệt quét rộng so với ruộng, như chụp ảnh và cứu nạn; khi vệt rất hẹp, bay cả ruộng theo một hướng là đủ.
+
+Các kết quả có một số giới hạn. Tốc độ bay, thời gian quay và bề rộng quét là giả định, và nhóm chưa bay thử thiết bị thật; mô hình cũng chưa tính gió và quỹ đạo cong khi quay. Với chụp ảnh và cứu nạn, mỗi ruộng chỉ chạy 3 lần, còn phun thuốc và robot cắt cỏ chạy 1 lần; độ ổn định với 30 lần chạy mới được kiểm tra trên ba ruộng, và ở cả ba LaneSearch đều nhanh hơn cách bay một hướng ($p<0{,}001$). Độ phủ 99,9\% khi chụp ảnh đúng với khung ảnh vuông; nếu chấm lại bằng vệt tròn thì độ phủ trung vị của LaneSearch còn 99,48\%, nên máy ảnh có khung hẹp theo chiều bay phải bay dài thêm ở hai đầu mỗi đường. Trên 20 vùng ngẫu nhiên để dành, nơi mỗi vùng cần khoảng 37 đường quét, LaneSearch chỉ hơn cách bay một hướng 0,7\%.
+
+% ===== HẾT PHẦN MỞ RỘNG =====
+
+\begin{thebibliography}{99}
+\bibitem{rutgon} G.~Gutin and D.~Karapetyan, ``Generalized traveling salesman problem reduction algorithms,''
+  \emph{Algorithmic Operations Research}, vol.~4, no.~2, pp.~144--154, 2009. arXiv:0804.0735.
+\bibitem{duoinang} B.~Doerr, H.~P.~Le, R.~Makhmara, and T.~D.~Nguyen, ``Fast genetic algorithms,'' in \emph{GECCO}, 2017. doi:10.1145/3071178.3071301.
+\bibitem{beasley} J.~E.~Beasley, ``Route first--cluster second methods for vehicle routing,'' \emph{Omega}, 1983. doi:10.1016/0305-0483(83)90033-6.
+\bibitem{hameed} I.~A.~Hameed, D.~D.~Bochtis, and C.~G.~S{\fontencoding{T1}\selectfont\o}rensen, ``Driving angle and track sequence optimization for operational path planning using genetic
+  algorithms,'' \emph{Applied Engineering in Agriculture}, 2011. doi:10.13031/2013.40615.
+\bibitem{bochkarev} S.~Bochkarev and S.~L.~Smith, ``On minimizing turns in robot coverage path planning,'' in \emph{IEEE CASE},
+  2016. doi:10.1109/coase.2016.7743548.
+\bibitem{ramesh} M.~Ramesh, F.~Imeson, B.~Fidan, and S.~L.~Smith, ``Optimal partitioning of non-convex environments for minimum turn
+  coverage planning,'' \emph{IEEE Robotics and Automation Letters}, 2022. arXiv:2109.08185.
+\bibitem{f2b} G.~Mier, A.~M.~Casado Faul\'{\i}, J.~Valente, and S.~de Bruin, ``Fields2Benchmark dataset,'' Zenodo, 2024.
+  \url{https://zenodo.org/records/14524735}. CC BY 4.0.
+\bibitem{maaamet} Maa- ja Ruumiamet (Estonian Land and Spatial Development Board), lớp \emph{EESTIFOTO}, dịch vụ WMS \url{https://kaart.maaamet.ee/wms/fotokaart}.
+\bibitem{mrcpp} S.~Raxit \emph{et al.}, ``Energy-efficient multi-robot coverage path planning of non-convex regions of interests,''
+  \emph{IEEE Robotics and Automation Letters}, 2026. arXiv:2604.22189.
+\bibitem{eamcmp} D.~Datsko, F.~Nekovar, R.~Penicka, and M.~Saska, ``Energy-aware multi-UAV coverage mission planning with optimal speed of flight,''
+  \emph{IEEE Robotics and Automation Letters}, 2024. doi:10.1109/LRA.2024.3358581.
+\bibitem{darp} S.~Apostolidis, P.~Kapoutsis, A.~Kapoutsis, and E.~Kosmatopoulos, ``Cooperative multi-UAV coverage mission planning platform for remote sensing applications,''
+  \emph{Autonomous Robots}, 2022.
+\bibitem{popcorn} K.~Shah, A.~E.~Schmidt, G.~Ballard, and M.~Schwager, ``Large scale aerial multi-robot coverage path planning,''
+  \emph{Field Robotics}, 2022.
+\end{thebibliography}
+
+\end{document}
