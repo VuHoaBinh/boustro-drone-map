@@ -1,0 +1,93 @@
+\section{Từ CCPP đến E-GTSP}
+\label{sec:modau}
+
+\subsection{Bối cảnh}
+\label{md:sec:boicanh}
+
+Drone ngày càng được dùng để chụp ảnh lập bản đồ, theo dõi mùa màng và phun thuốc. Trong các việc này, drone phải bay qua mọi điểm của một vùng cho trước và tránh các vật cản như nhà, ao, cây lớn. Đây là bài toán Coverage Path Planning, viết tắt là CPP, tức là lập đường đi bao phủ một vùng. Khi phải phủ kín toàn bộ vùng, bài toán được gọi là Complete Coverage Path Planning, viết tắt là CCPP. Trong đề tài này, bản đồ đã biết trước, biên vùng và vật cản được mô tả bằng đa giác.
+
+Các khảo sát về CPP đặt bài toán trong bối cảnh nhiều mục tiêu như quãng đường, độ chồng lặp và năng lượng~\cite{galceran,survey2026}. Có thể biểu diễn vùng bay bằng lưới hoặc bằng đa giác. Lưới thuận tiện cho việc đánh dấu phần đã phủ nhưng phụ thuộc độ phân giải. Phân rã trực tiếp trên đa giác giữ được biên xiên, đổi lại phải xử lý các đỉnh trùng hoành độ và sai số số thực. Khảo sát năm 2026 chia 125 công trình tiêu biểu thành sáu nhóm: một robot, nhiều robot, không gian ba chiều, có ràng buộc, dựa trên học máy và phủ bằng thị giác~\cite{survey2026}. Theo cách chia này, bài toán của đề tài thuộc nhóm một robot, còn phần chia chuyến bay theo pin thuộc nhóm có ràng buộc.
+
+\subsection{Cách tiếp cận}
+\label{md:sec:cachlam}
+
+Drone xuất phát và trở về nhà $O$, tránh các vật cản và phủ kín vùng tự do bằng dải quét rộng $d$. Để lập đường bay, ta làm lần lượt ba bước: phân rã vùng, sinh mẫu quét và tối ưu lộ trình.
+
+Bước phân rã chia vùng tự do thành các ô mà drone có thể quét theo đường zig-zag, tức là bay thẳng, quay đầu rồi bay ngược lại~\cite{choset,galceran}. Phép chia này được gọi là phân rã boustrophedon. Chữ boustrophedon trong tiếng Hy Lạp nghĩa là ``như bò cày ruộng''. Bước sinh mẫu quét tạo ra nhiều cách bay cho mỗi ô. Mỗi cách bay là một mẫu quét, có điểm vào, điểm ra và độ dài riêng. Bước tối ưu lộ trình chọn một mẫu quét cho mỗi ô và chọn thứ tự thăm các ô để giảm tổng độ dài của các mẫu quét và các đường nối.
+
+Cách làm cổ điển cố định một hướng quét cho cả vùng rồi đi các ô theo thứ tự duyệt đồ thị. Đường bay có thể tốt hơn nếu mỗi ô được chọn hướng quét riêng cùng điểm vào và điểm ra riêng~\cite{bahnemann}. Việc chọn đồng thời thứ tự ô và mẫu quét của từng ô là Generalized Travelling Salesman Problem, viết tắt là GTSP. Trên 320 bản đồ tổng hợp, cách làm này giảm chi phí tính theo thời gian bay tới 14\,\% so với hướng cố định tốt nhất~\cite{bahnemann}. Trong báo cáo này, chi phí được tính theo độ dài đường bay, trừ những chỗ nói rõ là tính theo thời gian bay.
+
+\subsection{Dữ liệu vào và ra}
+\label{md:sec:dulieu}
+
+Vùng bay $\Omega$ là một đa giác có thể chứa $h$ lỗ. Mỗi lỗ là một vật cản và là một đa giác nằm hẳn bên trong biên ngoài. Tổng số đỉnh của biên ngoài và các lỗ là $n$. Khoảng cách lượt quét $d>0$ là một số hữu hạn, cũng là bề rộng của dải quét. Drone cất cánh và hạ cánh tại cùng một điểm $O$ thuộc vùng bay, gọi là nhà. Nếu không chỉ định, chương trình lấy đỉnh đầu tiên của biên ngoài đã chuẩn hóa làm nhà. Đầu ra là đường bay khép kín từ $O$ về $O$ cùng các chỉ số độ dài, số lần quay, độ phủ và độ chồng lặp. Mục tiêu là phủ kín vùng với tổng độ dài nhỏ nhất.
+
+Trước khi tính, chương trình kiểm tra tọa độ hai chiều hữu hạn, bỏ đỉnh trùng liên tiếp và loại đường biên tự cắt. Mỗi đường biên phải có ít nhất ba đỉnh phân biệt và diện tích dương. Các lỗ không được chạm nhau hoặc chạm biên ngoài, kể cả tại một điểm. Biên ngoài được chuẩn hóa ngược chiều kim đồng hồ, các lỗ theo chiều kim đồng hồ.
+
+Để đo độ phủ, mỗi lượt quét tạo một dải quét rộng $d$ có hai đầu vuông nhô thêm $d/2$. Gọi $Q$ là hợp của các dải quét. Tỉ lệ phủ bằng $100\,|Q\cap \Omega|/|\Omega|$, trong đó $|\cdot|$ là diện tích. Các đoạn chuyển lượt và đường nối không được tính vào $Q$. Mục tiêu hình học là $\Omega\subseteq Q$ và đường bay nằm trong $\Omega$.
+
+\subsection{Mô hình E-GTSP}
+\label{md:sec:mohinh}
+
+Sau khi chia $\Omega$ thành $K$ ô $C_1,\dots,C_K$, mỗi ô $C_i$ có một tập mẫu quét $V_i$. Một mẫu quét $s$ được xác định bởi hướng quét $\theta$ và cách chọn điểm bắt đầu. Mẫu có điểm vào $a(s)$, điểm ra $b(s)$ và độ dài $\ell(s)$. Tập $V_i$ được gọi là một cụm, mỗi mẫu quét trong cụm là một node của đồ thị. Nhà tạo thành một cụm riêng $V_0=\{O\}$. Chi phí đi từ mẫu quét $s$ sang mẫu quét $t$ là
+\begin{equation}\label{eq:cost}
+  c(s,t) \;=\; \mathrm{SP}\big(b(s),\,a(t)\big) \;+\; \ell(t),
+\end{equation}
+với $\mathrm{SP}$ là độ dài đường nối ngắn nhất tránh vật cản. Ta quy ước $a(O)=b(O)=O$ và $\ell(O)=0$. Hai mẫu quét của cùng một ô có chi phí $\infty$. Bảng~\ref{md:tab:kyhieu} liệt kê các ký hiệu chung.
+
+\Needspace*{222pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\centering\arraybackslash}p{4.2cm}|L|}
+\caption{Ký hiệu chung của báo cáo}\label{md:tab:kyhieu}\\
+\hline
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\hline
+\endfirsthead
+\caption[]{Ký hiệu chung của báo cáo (tiếp theo)}\\
+\hline
+\textbf{Ký hiệu} & \textbf{Ý nghĩa} \\
+\hline
+\endhead
+$\Omega$, $n$, $h$ & vùng bay, tổng số đỉnh, số vật cản \\
+\hline
+$d$, $O$ & khoảng cách lượt quét, nhà \\
+\hline
+$C_i$, $K$ & ô thứ $i$, số ô \\
+\hline
+$V_i$, $N=\sum_{i=1}^K |V_i|$ & cụm gồm các mẫu quét của ô $i$, tổng số mẫu quét của mọi ô \\
+\hline
+$a(s)$, $b(s)$, $\ell(s)$ & điểm vào, điểm ra, độ dài của mẫu quét $s$ \\
+\hline
+$\mathrm{SP}(p,q)$ & độ dài đường ngắn nhất trong $\Omega$ từ $p$ tới $q$ \\
+\hline
+$c(s,t)$ & chi phí đi từ mẫu quét $s$ sang mẫu quét $t$ \\
+\hline
+\end{xltabular}
+\endgroup
+
+Bài toán đặt ra là tìm một chu trình qua đúng một node của mỗi cụm $V_0,V_1,\dots,V_K$ sao cho tổng chi phí nhỏ nhất. Biến thể này được gọi là Equality GTSP, viết tắt là E-GTSP, vì yêu cầu đúng một node chứ không phải ít nhất một node của mỗi cụm. Khi chi phí không thoả bất đẳng thức tam giác, hai biến thể có thể cho kết quả khác nhau nên cần phân biệt.
+
+Đặt $V=\bigcup_{i=0}^K V_i$. Tập $A$ gồm các cung có chi phí hữu hạn giữa hai cụm khác nhau. Biến nhị phân $z_v$ cho biết có chọn node $v$ hay không, còn $x_{uv}$ cho biết có dùng cung $(u,v)$ hay không. Ký hiệu $\delta^+(S)$ và $\delta^-(S)$ lần lượt là tập cung đi ra và đi vào $S$, với $x(F)=\sum_{(u,v)\in F}x_{uv}$. Mô hình quy hoạch tuyến tính nguyên có dạng
+\begin{align*}
+ \min\ &\sum_{(u,v)\in A} c(u,v)x_{uv}\\
+ &\sum_{v\in V_i}z_v=1 &&(0\le i\le K),\\
+ &x(\delta^+(\{v\}))=x(\delta^-(\{v\}))=z_v &&(v\in V),\\
+ &x(\delta^+(S))\ge z_v &&(\varnothing\ne S\subseteq V\setminus\{O\},\ v\in S).
+\end{align*}
+Hai dòng ràng buộc đầu tạo các chu trình rời nhau qua các node được chọn. Nếu một chu trình không chứa nhà, lấy $S$ là tập node của chu trình này sẽ vi phạm dòng cuối. Ngược lại, một chu trình hợp lệ phải rời mọi tập như vậy có chứa node được chọn để về nhà. Mô hình này là đặc tả của bài toán, còn lời giải tối ưu dùng để đối chứng được tính bằng Held--Karp ở mục~\ref{gt:sec:heldkarp}.
+
+\subsection{Độ phức tạp của bài toán}
+\label{md:sec:dophuctap}
+
+E-GTSP là bài toán NP-khó, vì trường hợp mỗi cụm chỉ có một node chính là bài toán người du lịch, viết tắt là TSP. Cụ thể, từ một thể hiện TSP, ta tạo một cụm một node cho mỗi thành phố và giữ nguyên chi phí giữa các thành phố. Mỗi chu trình hợp lệ của E-GTSP khi đó tương ứng với một hành trình TSP có cùng chi phí và ngược lại. Phép biến đổi này thực hiện được trong thời gian đa thức, nên E-GTSP khó ít nhất bằng TSP.
+
+Ngay cả khi giải chính xác E-GTSP, lời giải cũng chỉ tối ưu trên phép phân rã và tập mẫu quét đã chọn. Bài toán phủ liên tục còn cho phép thay đổi các đường cắt và vị trí từng lượt quét.
+
+Kích thước mô hình phụ thuộc vào số hướng quét được thử. Mỗi hướng hợp lệ cho bốn mẫu quét, tùy lượt bắt đầu và chiều bay trên lượt đó. Trên vùng mẫu dùng xuyên suốt báo cáo, 9 ô có tổng cộng $N=100$ mẫu quét. Tính cả nhà, ma trận chi phí có kích thước $101\times101$. Để giải chính xác, quy hoạch động Held--Karp mở rộng cho GTSP có độ phức tạp $O(2^K N^2)$, tức là tăng theo hàm mũ của số ô $K$ nhưng chỉ tăng theo bình phương của $N$~\cite{heldkarp}. Báo cáo chỉ dùng Held--Karp cho các vùng có không quá 14 ô, làm mốc đo các thuật toán gần đúng.
+
+\subsection{Cấu trúc báo cáo}
+\label{md:sec:cautruc}
+
+Mục~\ref{sec:bcd} phân rã vùng bay có nhiều vật cản thành các ô và xử lý các đỉnh trùng hoành độ. Mục~\ref{sec:duongquet} sinh các mẫu quét cho mỗi ô, tìm đường nối tránh vật cản, lập ma trận chi phí và chia lộ trình theo pin. Mục~\ref{sec:gtsp} chọn mẫu quét và thứ tự ô bằng TSP và GTSP, đề xuất LNS cải tiến và LaneSearch, rồi áp dụng trên ruộng thật. Mục~\ref{sec:thucnghiem} so sánh GTSP với TSP trên 30 vùng ngẫu nhiên, một bản đồ mẫu và một thửa ruộng từ OpenStreetMap. Mục~\ref{sec:ketluan} tổng kết, nêu hạn chế và hướng phát triển. Phụ lục ghi phân công công việc, tỉ lệ đóng góp và khai báo sử dụng AI.

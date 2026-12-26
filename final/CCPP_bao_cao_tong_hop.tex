@@ -1,0 +1,325 @@
+% Báo cáo tổng hợp của nhóm Unknown. Biên dịch: pdflatex -> biber -> pdflatex -> pdflatex (Overleaf tự làm đủ các bước này).
+% Nội dung nằm trong C1.tex ... C6.tex, tài liệu tham khảo trong references.bib, hình trong figures/, ảnh trang bìa trong Images/.
+\documentclass[a4paper]{article}
+\usepackage{setspace}
+\renewcommand{\baselinestretch}{1.3}
+\usepackage[T1]{fontenc} % T1 chỉ dùng cho tên riêng tiếng Đức
+\usepackage{vntex}
+
+\usepackage{a4wide,amssymb,epsfig,latexsym,array,hhline,fancyhdr}
+\usepackage[normalem]{ulem}
+\usepackage{pdflscape}
+\usepackage{rotating}
+\usepackage{chngcntr}
+\usepackage[makeroom]{cancel}
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{multicol,longtable,amscd}
+\usepackage{diagbox}%Make diagonal lines in tables
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{alltt}
+\usepackage[framemethod=tikz]{mdframed}% For highlighting paragraph backgrounds
+\usepackage{caption,subcaption}
+\usepackage{mathptmx}
+\usepackage{afterpage}
+\usepackage[backend=biber,style=ieee]{biblatex}
+\addbibresource{references.bib}
+\renewcommand*{\bibfont}{\fontsize{13pt}{15pt}\selectfont}
+\usepackage{indentfirst}
+\usepackage{needspace}
+\usepackage{float}
+
+\usepackage{lastpage}
+\usepackage[lined,boxed,commentsnumbered]{algorithm2e}
+\usepackage{color}
+\usepackage{tabu}
+\usepackage{graphicx}							% Standard graphics package
+\usepackage[export]{adjustbox}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{xltabular}
+\usepackage{tabularx, caption}
+\usepackage{multirow}
+\usepackage{multicol}
+\usepackage{rotating}
+\usepackage{graphics}
+\usepackage{geometry}
+\usepackage{tocloft}
+\usepackage{epsfig}
+\usepackage{tikz}
+\usetikzlibrary{arrows,snakes,backgrounds}
+\usepackage[unicode,hypertexnames=false]{hyperref}
+\hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true} 
+\usepackage{listings}
+
+\usepackage{eso-pic}
+
+% background
+
+ \newcommand\BackgroundPic{%
+ \put(2.5cm,0){%
+ \parbox[b][\paperheight]{\paperwidth}{%
+ \vfill
+\includegraphics[width=(\paperwidth-4cm), height=(\paperheight-3cm)]{Images/background.png}%
+\vfill
+}}
+}
+
+\usepackage{xcolor} 
+% custom color & style for listing
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolour}{rgb}{0.95,0.95,0.92}
+\definecolor{LightGray}{gray}{0.9}
+\lstdefinestyle{mystyle}{
+	backgroundcolor=\color{backcolour},   
+	commentstyle=\color{codegreen},
+	keywordstyle=\color{magenta},
+	numberstyle=\tiny\color{codegray},
+	stringstyle=\color{codepurple},
+	basicstyle=\ttfamily\footnotesize,
+	breakatwhitespace=false,         
+	breaklines=true,                 
+	captionpos=b,                    
+	keepspaces=true,                 
+	numbers=left,                    
+	numbersep=5pt,                  
+	showspaces=false,                
+	showstringspaces=false,
+	showtabs=false,                  
+	tabsize=2,
+        language=C
+}
+\lstset{style=mystyle}
+\renewcommand{\lstlistingname}{Code}
+\usepackage[normalem]{ulem}
+
+\newtheorem{theorem}{{\bf Định lý}}
+\newtheorem{property}{{\bf Tính chất}}
+\newtheorem{proposition}{{\bf Mệnh đề}}
+\newtheorem{corollary}[proposition]{{\bf Hệ quả}}
+\newtheorem{lemma}[proposition]{{\bf Bổ đề}}
+\theoremstyle{definition}
+\newtheorem{exer}{Bài toán}
+
+\def\thesislayout{  % A4: 210 × 297
+    \geometry{
+        a4paper, % Chiều cao giấy
+        left=30mm,
+        top=30mm,
+        right=20mm,
+        bottom=25mm,
+    }
+}
+
+\thesislayout
+
+\usepackage{fancyhdr}
+\setlength{\headheight}{40pt}
+\pagestyle{fancy}
+\fancyhead{} % clear all header fields
+\fancyhead[L]{
+\renewcommand{\arraystretch}{1}
+ \begin{tabular}{rl}
+    \begin{picture}(25,15)(0,0)
+    \put(0,-8){\includegraphics[width=8mm, height=8mm]{Images/hcmut.png}}
+   \end{picture}&
+ \renewcommand{\arraystretch}{0.5}
+	\begin{tabular}{l}
+		\textbf{\bf \ttfamily Trường Đại Học Bách khoa TP. Hồ Chí Minh}
+        \\ 
+		\textbf{\bf \ttfamily Khoa Khoa học \& Kỹ thuật Máy tính} \vspace{5pt}
+	\end{tabular} 	
+ \end{tabular}
+}
+\fancyhead[R]{
+	\begin{tabular}{l}
+		\tiny \bf \\
+		\tiny \bf 
+	\end{tabular}  }
+\fancyfoot{} % clear all footer fields
+\fancyfoot[L]{\scriptsize \ttfamily Bài tập lớn -- Boustrophedon decomposition và CCPP}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\footrulewidth}{0.3pt}
+
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{3}
+\makeatletter
+\newcounter {subsubsubsection}[subsubsection]
+\renewcommand\thesubsubsubsection{\thesubsubsection .\@alph\c@subsubsubsection}
+\newcommand\subsubsubsection{\@startsection{subsubsubsection}{4}{\z@}%
+                                     {-3.25ex\@plus -1ex \@minus -.2ex}%
+                                     {1.5ex \@plus .2ex}%
+                                     {\normalfont\normalsize\bfseries}}
+\newcommand*\l@subsubsubsection{\@dottedtocline{3}{10.0em}{4.1em}}
+\newcommand*{\subsubsubsectionmark}[1]{}
+\makeatother
+
+\everymath{\color{black}}%make in-line maths symbols blue to read/check easily
+
+\sloppy
+\captionsetup[figure]{labelfont={small,bf},textfont={small,it},belowskip=5pt,aboveskip=5pt}
+%space remove between caption, figure, and text
+\captionsetup[table]{labelfont={small,bf},textfont={small,it},belowskip=0pt,aboveskip=0pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{10pt plus 2pt minus 2pt}
+\thesislayout
+
+\usepackage{titlesec}
+
+% Tên tiếng Việt cho mục lục, bảng, hình
+\renewcommand{\contentsname}{Mục lục}
+\renewcommand{\listfigurename}{Danh sách hình vẽ}
+\renewcommand{\listtablename}{Danh sách bảng}
+\renewcommand{\tablename}{Bảng}
+\renewcommand{\figurename}{Hình}
+\counterwithin{table}{section}
+\counterwithin{figure}{section}
+\counterwithin{algocf}{section}
+
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
+\renewcommand{\cftaftertoctitle}{\hfill\null}
+\setlength{\cftbeforetoctitleskip}{0pt}
+\setlength{\cftsubsecnumwidth}{2.6em}
+\setlength{\cftsubsubsecindent}{4.1em}
+\setlength{\cftaftertoctitleskip}{15pt} % Đặt khoảng cách trước tiêu đề mục lục
+
+\renewcommand{\cftloftitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries\MakeUppercase}
+\renewcommand{\cftafterloftitle}{\hfill}
+\setlength{\cftbeforeloftitleskip}{0pt}
+\setlength{\cftafterloftitleskip}{15pt} % Đặt khoảng cách trước tiêu đề danh sách hình ảnh
+
+\titleformat{\section}{\normalfont\fontsize{15pt}{18pt}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\fontsize{14pt}{17pt}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titleformat{\subsubsection}{\normalfont\fontsize{13pt}{16pt}\selectfont\bfseries}{\thesubsubsection}{1em}{}
+
+% Cột bảng, tên riêng, ký hiệu
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\newcolumntype{R}{>{\raggedleft\arraybackslash}X}
+\newcolumntype{C}{>{\centering\arraybackslash}X}
+\newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}}
+\newcommand{\Stu}{{\fontencoding{T1}\selectfont St\"utzle}}
+\newcommand{\Sor}{{\fontencoding{T1}\selectfont S\o rensen}}
+\newcommand{\Faul}{{\fontencoding{T1}\selectfont Casado Faul\'{\i}}}
+\newcommand{\Alar}{{\fontencoding{T1}\selectfont Alarc\'on Granadeno}}
+\DeclareMathOperator{\dist}{dist}
+
+% Từ khóa tiếng Việt cho mã giả (algorithm2e)
+\SetAlgorithmName{Thuật toán}{Thuật toán}{Danh sách thuật toán}
+\SetAlFnt{\fontsize{11pt}{14pt}\selectfont}
+\SetAlCapFnt{\small}
+\SetAlCapNameSty{textit}
+\SetKwSty{textnormal}
+\SetArgSty{textnormal}
+\SetCommentSty{textnormal}
+\SetNlSty{textnormal}{}{}
+\SetAlCapSkip{4pt}
+\DontPrintSemicolon
+\LinesNumbered
+\SetKwInput{KwIn}{Đầu vào}
+\SetKwInput{KwOut}{Đầu ra}
+\SetKwFor{For}{với}{làm}{}
+\SetKwFor{While}{chừng nào}{làm}{}
+\SetKwIF{If}{ElseIf}{Else}{nếu}{thì}{ngược lại nếu}{ngược lại}{}
+\SetKw{Return}{trả về}
+
+% ----- Thông tin trang bìa: điền vào đây -----
+\newcommand{\tenmon}{Giải thuật nâng cao (CO5115)}
+\newcommand{\gvhd}{PGS.TS. Lê Hồng Trang}
+
+\hyphenation{LaneSearch OpenStreetMap MRCPP EAMCMP POPCORN}
+
+\begin{document}
+\AddToShipoutPicture*{\BackgroundPic}
+
+\begin{titlepage}
+\fontsize{15pt}{15pt}\selectfont
+\begin{center}
+ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH \\
+TRƯỜNG ĐẠI HỌC BÁCH KHOA \\
+KHOA KHOA HỌC VÀ KỸ THUẬT MÁY TÍNH
+\end{center}
+
+\vspace{0.6cm}
+
+\begin{figure}[h!]
+\begin{center}
+\includegraphics[width=5cm]{Images/hcmut.png}
+\end{center}
+\end{figure}
+
+\vspace{0.6cm}
+
+\fontsize{15pt}{18pt}\selectfont
+\begin{center}
+\begin{tabular}{c}
+\multicolumn{1}{c}{\textbf{{\LARGE \tenmon}}}\\
+\\
+\hline
+\\ \textbf{\LARGE Báo cáo Bài tập lớn}
+\\ \textbf{\LARGE BOUSTROPHEDON DECOMPOSITION}
+\\ \textbf{\LARGE VÀ CCPP NHƯ BÀI TOÁN GTSP}
+\\
+\\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{0.6cm}
+
+\begin{table}[h]
+\fontsize{13pt}{15pt}\selectfont
+\begin{tabular}{rrll}
+\hspace{4cm} & \textbf{GVHD}: & \multicolumn{2}{l}{ \vspace{0.2cm} \gvhd} \\
+& \textbf{Nhóm}: & \multicolumn{2}{l}{ \vspace{0.2cm} Unknown} \\
+& \textbf{SVTH}: & \vspace{0.2cm} Nguyễn Mạnh Phú Quý & - 2670359 \\
+& & \vspace{0.2cm} Dương Chấn Việt & - 2670397 \\
+& & \vspace{0.2cm} Hoàng Ngọc Tuấn & - 2670390 \\
+& & \vspace{0.2cm} Vũ Hòa Bình & - 2670256 \\
+\end{tabular}
+\end{table}
+\vfill
+\begin{center}
+{\fontsize{13pt}{13pt}\selectfont
+ TP. Hồ Chí Minh, tháng 12/2026}
+\end{center}
+\end{titlepage}
+
+\newpage
+{\fontsize{13pt}{15pt}\selectfont
+
+\renewcommand{\contentsname}{MỤC LỤC} % vntex đặt lại tên này lúc bắt đầu văn bản
+\renewcommand{\cfttoctitlefont}{\hfill\fontsize{18pt}{25pt}\selectfont\bfseries}
+\tocloftpagestyle{empty}
+\pagestyle{empty}
+\tableofcontents
+\thispagestyle{empty}  % Ẩn số trang ở đây
+
+\newpage
+\pagestyle{fancy}
+\fancyfoot[R]{\scriptsize \ttfamily Trang {\thepage}/\pageref{LastPage}}
+\setcounter{page}{1}
+\pagenumbering{arabic}
+\fontsize{13pt}{15pt}\selectfont
+
+\input{C1}
+\input{C2}
+\input{C3}
+\input{C4}
+\input{C5}
+\input{C6}
+
+% Tài liệu tham khảo (chuẩn IEEE, dữ liệu trong references.bib)
+\newpage
+\printbibliography[heading=bibintoc, title={Tài liệu tham khảo}]
+
+\input{phu_luc}
+
+
+\clearpage % xuất trang cuối trước khi đóng nhóm để giữ chân trang "Trang x/y"
+}
+\end{document}

@@ -1,0 +1,216 @@
+\section{Phân rã Boustrophedon}
+\label{sec:bcd}
+
+\subsection{Các loại sự kiện}
+\label{pr:sec:sukien}
+
+Với hướng cắt $\theta$, ta xoay vùng một góc $90^\circ-\theta$ rồi cho một đường quét thẳng đứng dịch từ trái sang phải. Đường quét thẳng đứng chỉ được dùng trong tính toán, không phải là lượt quét của drone. Tại mỗi hoành độ, đường này cắt các cạnh biên theo thứ tự từ dưới lên. Ghép các giao điểm liên tiếp thành từng cặp cho ta các khoảng tự do, tức là các khoảng nằm trong vùng bay.
+
+Giữa hai hoành độ đỉnh liên tiếp, các cạnh không thể đổi thứ tự vì các đường biên không tự cắt. Do đó các khoảng tự do chỉ thay đổi tại các đỉnh, và mỗi lần đường quét thẳng đứng gặp đỉnh được gọi là một sự kiện. Vật cản có thể chia một khoảng tự do thành hai. Bảng~\ref{pr:tab:sukien} liệt kê năm loại sự kiện. Ta kéo dài một ô khi khoảng tự do tương ứng vẫn liên tục qua sự kiện~\cite{choset}.
+
+\Needspace*{195pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\centering\arraybackslash}p{2cm}|>{\centering\arraybackslash}p{2.4cm}|L|L|}
+\caption{Năm loại sự kiện khi các đỉnh có hoành độ phân biệt}\label{pr:tab:sukien}\\
+\hline
+\textbf{Sự kiện} & \textbf{Số khoảng trước và sau} & \textbf{Điều kiện tại đỉnh} & \textbf{Cách cập nhật ô} \\
+\hline
+\endfirsthead
+\caption[]{Năm loại sự kiện khi các đỉnh có hoành độ phân biệt (tiếp theo)}\\
+\hline
+\textbf{Sự kiện} & \textbf{Số khoảng trước và sau} & \textbf{Điều kiện tại đỉnh} & \textbf{Cách cập nhật ô} \\
+\hline
+\endhead
+OPEN & $0\to1$ & Lồi, hai đỉnh kề bên phải & Mở một ô \\
+\hline
+IN & $1\to2$ & Lõm, hai đỉnh kề bên phải & Tách một ô thành hai \\
+\hline
+OUT & $2\to1$ & Lõm, hai đỉnh kề bên trái & Gộp hai ô thành một \\
+\hline
+CLOSE & $1\to0$ & Lồi, hai đỉnh kề bên trái & Đóng một ô \\
+\hline
+MIDDLE & $1\to1$ & Hai đỉnh kề ở hai phía & Giữ số hiệu ô, nối tiếp hai biên \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsection{Thuật toán phân rã}
+\label{pr:sec:thuattoan}
+
+Tại mỗi sự kiện, ta cần tìm các cạnh nằm ngay trên và ngay dưới đỉnh đang xét. Vì vậy, các cạnh đang cắt đường quét thẳng đứng, gọi là các cạnh hoạt động, được lưu trong cây AVL. Đây là một loại cây tìm kiếm nhị phân tự cân bằng, nên mỗi thao tác thêm, xóa hoặc tìm chỉ tốn $O(\log n)$. Các cạnh được sắp theo tung độ giao điểm với đường quét thẳng đứng, và hai cạnh liên tiếp có thể giới hạn một khoảng tự do. Tại đỉnh chung của hai cạnh, thứ tự theo độ dốc đảo chiều khi chuyển từ bên trái sang bên phải đỉnh.
+
+Mỗi nút của cây lưu chiều cao và số nút trong cây con. Nhờ đó ta đếm được số cạnh bên dưới một điểm và tìm được cạnh theo thứ hạng mà không phải duyệt cả cây. Tại hoành độ hiện tại chỉ cần xét các khoảng bị ảnh hưởng, như trong Thuật toán~\ref{pr:alg:bcd}. Một bảng băm ánh xạ cạnh dưới của mỗi khoảng tới ô đang mở, còn mỗi ô lưu hai chuỗi điểm dọc theo hai biên.
+
+\begin{algorithm}[!htb]
+\caption{Phân rã theo nhóm sự kiện cùng hoành độ}\label{pr:alg:bcd}
+\KwIn{vùng bay hợp lệ $\Omega$, hướng cắt $\theta$}
+\KwOut{các ô đơn điệu và đồ thị kề vô hướng}
+Xoay $\Omega$ theo hướng cắt, gom đỉnh theo hoành độ và khởi tạo cây AVL rỗng\;
+\For{mỗi nhóm sự kiện tại $x$ theo thứ tự tăng dần}{
+  $A\gets$ các khoảng bị ảnh hưởng ngay bên trái $x$\;
+  Xóa các cạnh kết thúc tại $x$, rồi thêm các cạnh bắt đầu tại $x$\;
+  $B\gets$ các khoảng bị ảnh hưởng ngay bên phải $x$\;
+  Duyệt $A,B$ bằng hai con trỏ, nối các cặp chung đoạn dài dương\;
+  \For{mỗi khoảng $b$ trong $B$}{
+    \eIf{$b$ có đúng một khoảng cha và cha đó chỉ có một khoảng con}{
+      Giữ số hiệu ô của cha và nối tiếp hai chuỗi biên\;
+    }{
+      Mở ô mới, ghi quan hệ kề hai chiều với các ô cha của $b$\;
+    }
+  }
+  Đóng các ô trong $A$ không được tiếp tục, cập nhật bảng ô đang mở\;
+}
+Ghép biên dưới với biên trên đảo chiều, xoay các ô về hệ tọa độ ban đầu\;
+\Return{danh sách ô và các danh sách kề}\;
+\end{algorithm}
+
+Khi nhiều đỉnh có cùng hoành độ, thuật toán gom chúng thành một nhóm để không tạo ra ô có bề rộng bằng 0. Cạnh thẳng đứng chỉ góp điểm biên tại hoành độ sự kiện. Nếu hai lỗ cùng bắt đầu tại $x=3$ và kết thúc tại $x=5$, số khoảng lần lượt là $1\to3\to1$ và thuật toán tạo $1+3+1=5$ ô. Một cách khác là xoay vùng đi một góc rất nhỏ để các hoành độ khác nhau, nhưng cách này tách sự kiện thành nhiều bước và tạo thêm hai ô trung gian. Khi xoay hệ tọa độ, thuật toán gom các hoành độ lệch nhau trong ngưỡng làm tròn của số thực.
+
+\subsection{Số ô}
+\label{pr:sec:soo}
+
+Khi các hoành độ phân biệt, chỉ OPEN, IN và OUT tạo ô mới. OPEN mở 1 ô, IN đóng 1 ô và mở 2 ô, OUT đóng 2 ô và mở 1 ô, còn CLOSE đóng 1 ô và không mở ô nào. Tại mỗi đỉnh IN hoặc OUT, vùng bay được cắt theo đoạn thẳng đứng đi qua đỉnh đó, gọi là nhát cắt. Giả sử vùng bay không có cạnh thẳng đứng và mỗi nhát cắt chỉ ứng với một đỉnh IN hoặc OUT. Khi đó, các sự kiện không trùng nhau, nên số ô được mở tại mỗi đỉnh đúng bằng số ô ứng với loại sự kiện của đỉnh đó, và mỗi ô chỉ được mở một lần. Cộng số ô được mở tại mọi đỉnh, ta được
+\begin{equation}\label{pr:eq:soo}
+  K = \#\mathrm{OPEN} + 2\,\#\mathrm{IN} + \#\mathrm{OUT} \le 2n ,
+\end{equation}
+trong đó cận $2n$ có được vì mỗi đỉnh mở nhiều nhất 2 ô.
+
+Nếu thêm điều kiện biên ngoài lồi và cả $h$ vật cản đều lồi thì số ô bằng $1+3h$. Vì không có cạnh thẳng đứng, đỉnh trái nhất và đỉnh phải nhất của mỗi hình lồi là duy nhất. Với biên ngoài lồi, chỉ đỉnh trái nhất là OPEN và chỉ đỉnh phải nhất là CLOSE. Mỗi vật cản lồi có đúng một đỉnh trái nhất là IN và một đỉnh phải nhất là OUT. Vậy số ô là $1 + 2h + h = 1+3h$. Một đa giác lồi không có lỗ chỉ cần một ô.
+
+Vùng mẫu ở Hình~\ref{pr:fig:demo} có biên ngoài không lồi nên phải dùng công thức~\eqref{pr:eq:soo}. Vùng này có 1 OPEN, 3 IN ứng với hai vật cản và đỉnh lõm $(8;4)$ của biên, cùng 2 OUT. Công thức cho $1 + 2\cdot 3 + 2 = 9$ ô, đúng bằng số ô thật. Giả thiết vẫn thoả dù có hai cặp đỉnh cùng hoành độ. Cặp $(12;2)$ và $(12;6)$ đều là CLOSE nên không tạo nhát cắt. Trong cặp $(6;3{,}5)$ và $(6;8{,}5)$, chỉ đỉnh $(6;3{,}5)$ là đỉnh OUT; đỉnh còn lại không làm thay đổi số ô, nên hai đỉnh này chỉ tạo một nhát cắt.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/phan_ra_vung_mau.png}
+\end{center}
+\caption{Loại sự kiện tại từng đỉnh (trái), 9 ô và đồ thị nối các ô kề nhau (phải)}
+\label{pr:fig:demo}
+\end{figure}
+
+Với các sự kiện đồng thời, ta đếm theo nhóm. Một nhóm có $r$ đỉnh ảnh hưởng đến $O(r)$ khoảng trên mỗi phía, bởi mỗi đỉnh thuộc đúng hai cạnh của một đường biên và các đường biên không chạm nhau. Mỗi khoảng mới mở tối đa một ô. Tổng của $r$ trên mọi nhóm bằng $n$, nên $K=O(n)$. Với $h$ lỗ chữ nhật nối tiếp nhau theo chiều ngang, $n=4h+4$ và $K=3h+1$, nên số ô trong trường hợp xấu nhất là $\Theta(n)$. Hình~\ref{pr:fig:suybien} cho thấy ba trường hợp khác, gồm vùng có nhiều đỉnh trùng hoành độ, vùng hình chữ U và vùng được cắt theo hướng $30^\circ$.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/phan_ra_suy_bien.png}
+\end{center}
+\caption{Vùng có đỉnh trùng hoành độ (trái), vùng hình chữ U (giữa) và vùng cắt theo $30^\circ$ (phải)}
+\label{pr:fig:suybien}
+\end{figure}
+
+\subsection{Tính đúng đắn}
+\label{pr:sec:dungdan}
+
+Chứng minh áp dụng cho các đường biên đơn, đôi một rời nhau và bao đúng một miền liên thông. Xét hệ tọa độ đã xoay và gom mọi đỉnh cùng hoành độ thành một sự kiện. Cạnh thẳng đứng đóng góp vào biên tại sự kiện và không nằm trong cây ở phần giữa hai sự kiện. Ta giả sử các phép so sánh chính xác, đặc biệt không gộp hai sự kiện phân biệt do sai số số học.
+
+Lập luận dựa trên một bất biến, tức là tính chất luôn đúng trong suốt quá trình quét. Giữa hai hoành độ sự kiện liên tiếp, cây chứa đúng các cạnh hoạt động theo thứ tự từ dưới lên. Mỗi cặp cạnh ở hạng $(2i,2i+1)$ giới hạn một khoảng tự do thuộc đúng một ô đang mở. Phần đã quét được phủ hết và phần trong của các ô rời nhau.
+
+Trước hết, cây luôn cho đúng các khoảng tự do. Ban đầu, cây và vùng đã quét đều rỗng. Giả sử bất biến đúng trước một nhóm sự kiện. Các cạnh còn hoạt động không thể đổi thứ tự giữa hai nhóm do các đường biên không tự cắt. Xóa cạnh kết thúc rồi thêm cạnh bắt đầu với quy tắc độ dốc tại đỉnh chung khôi phục thứ tự ở bên phải sự kiện. Dọc theo đường quét thẳng đứng, mỗi lần vượt qua biên ta đổi trạng thái trong và ngoài, nên ghép từng cặp cạnh cho đúng các khoảng tự do.
+
+Tiếp theo, hai con trỏ tìm đủ các cặp kề. Hai khoảng ở hai phía chỉ kề nhau nếu có phần chung dài dương tại sự kiện. Với hai dãy khoảng đã sắp, khoảng kết thúc trước không thể giao trên đoạn dài dương với bất kỳ khoảng nào nằm phía trên khoảng đang xét của dãy kia. Vì vậy hai con trỏ không bỏ sót quan hệ kề. Khi hai đầu trên bằng nhau, cả hai con trỏ cùng tiến.
+
+Cuối cùng, mỗi lần cập nhật ô đều bảo toàn phân hoạch. Giả sử phần đã quét trước sự kiện thỏa bất biến. Theo hai kết quả trên, mỗi khoảng bên phải hoặc nối tiếp đúng một ô cũ theo quan hệ một--một, hoặc mở đúng một ô mới. Phần bên trái và phần bên phải sự kiện chỉ chung biên nên không phát sinh diện tích chồng lấn. Mỗi ô còn mở có đúng một khoảng trên mỗi lát cắt thẳng đứng, và các khoảng không bị ảnh hưởng giữ nguyên quan hệ một--một. Do bất biến đúng trên miền rỗng, quy nạp theo nhóm sự kiện cho kết quả trên toàn vùng.
+
+Thuật toán luôn dừng vì mỗi bước xử lý trọn một hoành độ. Sau nhóm cuối, mọi cạnh đã bị xóa và mọi ô đã đóng. Việc ghép biên rồi xoay ngược bảo toàn phân hoạch. Chương trình còn kiểm tra cây rỗng, diện tích và tính liên thông. Các kiểm tra này giúp phát hiện lỗi số học nhưng không thay thế giả thiết về độ chính xác trong chứng minh.
+
+\subsection{Độ phức tạp}
+\label{pr:sec:dophuctap}
+
+Sắp xếp $n$ đỉnh tốn $O(n\log n)$. Với $m$ cạnh trong cây, mỗi lần thêm, xóa hoặc truy vấn thứ hạng tốn $O(\log(m+1))$. Mỗi cạnh không thẳng đứng được thêm và xóa đúng một lần. Tại mỗi đỉnh, ta truy vấn các khoảng ở hai phía của sự kiện. Vì các đường biên đơn và không chạm nhau, số khoảng liên quan đến từng đầu mút bị chặn bởi một hằng số, nên tổng số khoảng cần xử lý qua các nhóm là $O(n)$. Hai con trỏ ghép các khoảng đã sắp theo thứ tự trong thời gian tuyến tính theo số khoảng.
+
+Trong một nhóm $r$ đỉnh, việc gom thứ hạng, sắp các khoảng và các mốc biên cần $O(r\log n)$ thời gian. Hai đầu của mỗi khoảng trên biên được tìm bằng tìm kiếm nhị phân. Các khoảng cùng phía có phần trong rời nhau nên mỗi mốc biên chỉ được sao chép một số lần không đổi, do đó tổng số điểm trong các chuỗi biên là $O(n)$. Mỗi bước của hai con trỏ loại ít nhất một khoảng, nên tổng số quan hệ kề cũng là $O(n)$. Sắp danh sách kề tốn tối đa $O(n\log n)$ và duyệt kiểm tra liên thông tốn $O(n)$.
+
+Nếu tra cứu bảng băm mất trung bình $O(1)$, phép phân rã cần $O(n\log n)$ thời gian và $O(n)$ bộ nhớ. Cách phân tích này tương tự cách phân tích thuật toán chia đa giác thành các đa giác đơn điệu, vốn cũng dùng một đường quét thẳng đứng và có độ phức tạp $O(n\log n)$~\cite{deberg}. Nếu nhiều khóa va chạm, một thao tác bảng băm có thể tốn $O(n)$ và tổng chi phí của $O(n)$ thao tác có thể lên tới $O(n^2)$. Cận trung bình chưa tính các phép kiểm tra hình học bằng thư viện GEOS, việc tìm đường biên tự cắt theo từng cặp cạnh với chi phí $O(n^2)$ và việc kiểm thử từng cặp ô.
+
+\subsection{Kiểm thử phép phân rã}
+\label{pr:sec:kiemthu}
+
+Các ô phải phủ hết vùng tự do, không chồng lấn diện tích và có quan hệ kề đúng. Cả 44 phép kiểm tra đều đạt. Ngoài 28 phép thử trên các vùng lồi, lõm, nhiều lỗ và có đỉnh trùng hoành độ, bộ kiểm tra còn có một khe rộng $10^{-11}$, ba chuỗi thao tác trên cây AVL, hai trường hợp cạnh xiên chung đỉnh hoặc gần song song, chín tổ hợp tỉ lệ và góc xoay, cùng một đồ thị bị ngắt để kiểm tra khả năng phát hiện lỗi. Sau mỗi lần cập nhật cây AVL, chương trình đối chiếu chiều cao, hệ số cân bằng, số nút của cây con, thứ tự và thứ hạng với một danh sách đã sắp. Vùng có khe hẹp và vùng có vật cản mỏng đều cho 4 ô.
+
+Để phát hiện cả phần thiếu và phần chồng, ta đo diện tích hiệu đối xứng giữa $\Omega$ và hợp các ô, rồi đo diện tích giao của từng cặp ô. Hai đại lượng này phải bằng 0 trong ngưỡng sai số. Danh sách kề được đối chiếu với độ dài biên chung: mọi đoạn chung dài dương đều được giữ, còn hai ô chỉ chạm nhau tại một điểm thì không kề nhau. Giữa hai hoành độ đỉnh liên tiếp của một ô, lát cắt thẳng đứng phải là một đoạn liên tục có độ dài dương. Trên vùng mẫu, tổng diện tích 9 ô bằng diện tích vùng bay, cùng bằng 74,925\,đv$^2$.
+
+\subsection{Thời gian chạy và lựa chọn cấu trúc dữ liệu}
+\label{pr:sec:thoigian}
+
+Ta so sánh ba cách cài đặt. Cách thứ nhất dùng cây AVL. Cách thứ hai dùng danh sách đã sắp, tìm kiếm nhị phân được nhưng phải dịch phần tử khi chèn hoặc xóa. Cách thứ ba tạo mọi nhát cắt tại các đỉnh IN và OUT rồi ghép các đoạn thẳng thành từng mặt. Mỗi mức số lỗ dùng một vùng ngẫu nhiên có các hoành độ phân biệt để cả ba cách cùng chạy được. Các phép đo dùng Windows 11, Intel Core i5-14600KF, RAM 32\,GB và Python 3.13.6. Thời gian trong Bảng~\ref{pr:tab:thoigian} không gồm việc sinh vùng và vẽ hình, nhưng có gồm các bước kiểm tra riêng của từng cách.
+
+\Needspace*{202pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|}
+\caption{Trung vị thời gian phân rã sau 5 lần chạy trên mỗi vùng, tính bằng ms}\label{pr:tab:thoigian}\\
+\hline
+\textbf{Số lỗ} & \textbf{Số đỉnh} & \textbf{Số ô} & \textbf{Cây AVL} & \textbf{Danh sách} & \textbf{Cắt và ghép mặt} \\
+\hline
+\endfirsthead
+\caption[]{Trung vị thời gian phân rã sau 5 lần chạy trên mỗi vùng, tính bằng ms (tiếp theo)}\\
+\hline
+\textbf{Số lỗ} & \textbf{Số đỉnh} & \textbf{Số ô} & \textbf{Cây AVL} & \textbf{Danh sách} & \textbf{Cắt và ghép mặt} \\
+\hline
+\endhead
+5 & 86 & 48 & 3,02 & 1,05 & 5,35 \\
+\hline
+10 & 117 & 59 & 4,02 & 1,33 & 7,11 \\
+\hline
+20 & 185 & 79 & 5,95 & 1,69 & 11,04 \\
+\hline
+40 & 286 & 149 & 10,26 & 3,20 & 28,53 \\
+\hline
+80 & 515 & 271 & 19,45 & 6,28 & 73,91 \\
+\hline
+120 & 714 & 387 & 27,41 & 8,62 & 153,58 \\
+\hline
+\end{xltabular}
+\endgroup
+
+Ba cách cho cùng số ô trên cả sáu vùng. Danh sách đã sắp nhanh nhất trên cả sáu vùng, dù mỗi thao tác chèn hoặc xóa có thể dịch chuyển $O(m)$ phần tử. Cây AVL có lợi thế khi cần giới hạn chi phí của mỗi lần chèn và xóa. Hình~\ref{pr:fig:thoigian} cho thấy tỉ số giữa thời gian của cây AVL và $n\log_2 n$ nằm trong khoảng 4,0 đến 5,5 micro giây và không tăng theo $n$. Kết quả này phù hợp với phân tích ở mục~\ref{pr:sec:dophuctap} nhưng không chứng minh cận tiệm cận.
+
+Trên vùng 714 đỉnh, bước cập nhật cây tốn 19,03\,ms và bước tìm các khoảng bị ảnh hưởng tốn 12,63\,ms, lớn nhất trong các bước được đo. Thời gian tích lũy của một bước gồm cả các lời gọi bên trong nên không thể cộng trực tiếp các thanh trong hình. Lượng bộ nhớ Python lớn nhất trong một lần phân rã vùng này là 800,8\,KiB, chưa gồm bộ nhớ của thư viện GEOS.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.92\textwidth]{figures/phan_ra_thoi_gian.png}
+\end{center}
+\caption{Thời gian phân rã theo số đỉnh trên sáu vùng ở Bảng~\ref{pr:tab:thoigian} và thời gian của từng bước. Ba đường nét đứt $n$, $n\log_2 n$ và $n^2$ đi qua phép đo đầu tiên của cây AVL}
+\label{pr:fig:thoigian}
+\end{figure}
+
+Vị trí vật cản cũng ảnh hưởng tới thời gian. Với cùng $h$ lỗ chữ nhật, đặt các lỗ thẳng hàng theo chiều đứng tạo $h+3$ ô và tối đa $2h+2$ cạnh hoạt động. Đặt nối tiếp theo chiều ngang tạo $3h+1$ ô nhưng chỉ có tối đa 4 cạnh hoạt động. Với $h=512$, cả hai vùng có 2052 đỉnh, và thời gian trung vị tương ứng là 58,91\,ms và 74,05\,ms. Trường hợp có nhiều cạnh hoạt động hơn lại tạo ít ô hơn, nên từ thời gian tổng thể không tách được chi phí của riêng cây AVL.
+
+Để đo riêng phép cập nhật, ta giữ nguyên một dãy $m$ cạnh ngang, chèn từ trên xuống và xóa từ dưới lên. Danh sách đã sắp phải dịch $m(m-1)$ vị trí qua $2m$ thao tác. Ta thử với $m$ bằng 16, 64, 256, 1024 và 4096, đảo thứ tự hai cách sau mỗi lượt đo và lấy trung vị của năm lượt. Với 4096 cạnh, cây AVL có chiều cao 13 và mất 72,29\,ms. Danh sách đã sắp dịch 16\,773\,120 vị trí nhưng chỉ mất 17,80\,ms. Số vị trí phải dịch tăng theo bình phương của $m$, song ở các kích thước đã thử, cây AVL chưa có lợi thế về thời gian, vì các vòng lặp Python và việc cân bằng cây có chi phí lớn trong thực tế.
+
+Cuối cùng, ta so sánh theo cặp trên 60 vùng khác. Mỗi mức 5, 10, 20, 40, 80 và 120 lỗ có 10 vùng ngẫu nhiên. Trên mỗi vùng, thứ tự đo được đảo giữa các lượt và kết quả là trung vị của ba lần đo. Có hai phép đo: chạy toàn bộ phép phân rã, và phát lại cùng một dãy sự kiện trên hai cấu trúc dữ liệu. Ở phép đo thứ nhất, hai cách phải cho cùng số ô. Ở phép đo thứ hai, hai cấu trúc phải trả về cùng thứ hạng và cùng các cạnh kề tại từng truy vấn.
+
+\Needspace*{122pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|C|C|C|C|}
+\caption{Thời gian của cây AVL trừ thời gian của danh sách đã sắp trên 60 vùng, tính bằng ms}\label{pr:tab:sauchuc}\\
+\hline
+\textbf{Phép đo} & \textbf{Tứ phân vị thứ nhất} & \textbf{Trung vị} & \textbf{Tứ phân vị thứ ba} & \textbf{$p$} \\
+\hline
+\endfirsthead
+\caption[]{Thời gian của cây AVL trừ thời gian của danh sách đã sắp trên 60 vùng, tính bằng ms (tiếp theo)}\\
+\hline
+\textbf{Phép đo} & \textbf{Tứ phân vị thứ nhất} & \textbf{Trung vị} & \textbf{Tứ phân vị thứ ba} & \textbf{$p$} \\
+\hline
+\endhead
+Phân rã toàn vùng & 2,50 & 5,17 & 12,49 & $1{,}73\cdot10^{-18}$ \\
+\hline
+Phát lại sự kiện & 0,43 & 1,03 & 2,64 & $1{,}73\cdot10^{-18}$ \\
+\hline
+\end{xltabular}
+\endgroup
+
+Danh sách đã sắp nhanh hơn trên cả 60 vùng trong cả hai phép đo, như trong Bảng~\ref{pr:tab:sauchuc} và Hình~\ref{pr:fig:sauchuc}. Giá trị $p$ được tính bằng kiểm định Wilcoxon hai phía, một phép kiểm định theo cặp dựa trên thứ hạng của các chênh lệch. Phép kiểm định bỏ các chênh lệch bằng 0 và dùng hạng trung bình khi hai trị tuyệt đối bằng nhau. Các giá trị $p$ trong báo cáo chưa được hiệu chỉnh cho nhiều phép so sánh. Kết quả chỉ mô tả bộ sinh vùng và máy đã thử.
+
+\begin{figure}[H]
+\begin{center}
+\includegraphics[width=0.95\textwidth]{figures/phan_ra_60_vung.png}
+\end{center}
+\caption{Trung vị thời gian trên 10 vùng ở mỗi mức số lỗ. Dải màu nối tứ phân vị thứ nhất với tứ phân vị thứ ba}
+\label{pr:fig:sauchuc}
+\end{figure}

@@ -1,0 +1,389 @@
+\section{Thực nghiệm và mô phỏng}
+\label{sec:thucnghiem}
+
+\subsection{Dữ liệu}
+\label{tn:sec:dulieu}
+
+Dữ liệu gồm 30 vùng ngẫu nhiên và hai vùng có sẵn. Các vùng ngẫu nhiên có cạnh khoảng 100\,m, với số lỗ $h\in\{0,1,2,4,6,8\}$ và 5 vùng cho mỗi mức. Hai vùng có sẵn là một file mẫu của ETH Zürich~\cite{ethz} và một thửa ruộng rộng 3,09\,ha lấy từ OpenStreetMap~\cite{osm}.
+
+Biên ngoài của mỗi vùng ngẫu nhiên là một đa giác hình sao, tức là đa giác có một điểm nhìn thấy được mọi điểm của đa giác. Bộ sinh lấy ngẫu nhiên các góc quanh một tâm, sắp xếp các góc rồi gán cho mỗi góc một bán kính ngẫu nhiên. Khi nối các đỉnh theo thứ tự góc, các cạnh không cắt nhau. Mỗi lỗ là một đa giác lồi nhỏ, được sinh thử rồi bị bỏ nếu không nằm hẳn trong vùng hoặc nằm quá gần lỗ khác. Bộ sinh dùng seed cố định nên cùng seed luôn cho cùng một vùng. Hình~\ref{tn:fig:vung} là sáu vùng minh họa.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.78\textwidth]{figures/tn_vung_ngau_nhien.png}
+\end{center}
+\caption{Sáu vùng do bộ sinh tạo ra, có từ 0 tới 8 lỗ. Màu xám là vật cản}
+\label{tn:fig:vung}
+\end{figure}
+
+File mẫu của ETH Zürich nằm trong bộ mã nguồn mở đi kèm phương pháp lập đường bay bằng GTSP~\cite{bahnemann,ethz}. Mỗi file ghi biên ngoài, danh sách các lỗ và độ cao bay. File được dùng là một hình vuông $100\times100$\,m có hai lỗ. Bộ 320 bản đồ trong nghiên cứu này~\cite{bahnemann} không có trong mã nguồn được công bố, nên nhóm tự sinh 30 vùng ngẫu nhiên.
+
+\subsection{Cách so sánh}
+\label{tn:sec:cachsosanh}
+
+Mọi phương pháp bay trên cùng một vùng, cùng nhà và cùng khoảng cách lượt quét $d$. Trên các vùng ngẫu nhiên, $d$ bằng 5\,\% cạnh dài nhất của hình chữ nhật bao quanh vùng, còn nhà là đỉnh đầu tiên của biên ngoài. Bảng~\ref{tn:tab:phuongphap} liệt kê ba phương pháp. Cả ba dùng cùng một phép phân rã, theo hướng có bề rộng nhỏ nhất của cả vùng, gọi là hướng mặc định. Nhờ vậy, khác biệt chỉ đến từ cách chọn hướng quét và thứ tự ô.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.6cm}|>{\raggedright\arraybackslash}p{4.2cm}|L|}
+\caption{Ba phương pháp được so sánh}\label{tn:tab:phuongphap}\\
+\hline
+\textbf{Phương pháp} & \textbf{Hướng quét} & \textbf{Thứ tự ô} \\
+\hline
+\endfirsthead
+\caption[]{Ba phương pháp được so sánh (tiếp theo)}\\
+\hline
+\textbf{Phương pháp} & \textbf{Hướng quét} & \textbf{Thứ tự ô} \\
+\hline
+\endhead
+Một hướng + DFS & Một hướng cho cả vùng & Duyệt theo chiều sâu trên đồ thị kề của các ô \\
+\hline
+Một hướng + TSP & Một hướng cho cả vùng & Nearest Neighbor kết hợp 2-opt, sau đó DP Selector chọn điểm vào và điểm ra \\
+\hline
+GTSP & Mọi hướng hợp lệ của từng ô & GTSP giải bằng LNS gốc, khởi đầu từ lời giải của Một hướng + TSP \\
+\hline
+\end{xltabular}
+\endgroup
+
+GTSP trong toàn bộ mục này được giải bằng LNS gốc ở mục~\ref{gt:sec:lns}, không dùng LNS cải tiến. Mỗi lần giải chạy 400 vòng lặp thay cho giới hạn thời gian. Mỗi vòng phá từ một ô đến 30\,\% số ô, riêng những vùng ít ô được phá tới hai ô. Một lời giải kém hơn có thể được nhận với xác suất giảm dần, giống như phép luyện kim: nhiệt độ ban đầu bằng 2\,\% chi phí của lời giải đầu và được nhân với 0,99 sau mỗi vòng.
+
+Đường bay được đánh giá bằng các chỉ số ở mục~\ref{dq:sec:chiso} và thời gian lập đường bay. Các phép so sánh dùng kiểm định Wilcoxon hai phía theo cặp, mỗi vùng là một cặp. Các phép đo chạy trên máy tính cá nhân dùng Windows 11, bộ xử lý Intel Core i5-1135G7, bộ nhớ 8\,GB và Python 3.14. Thời gian đo được chỉ dùng để so sánh tương đối.
+
+\subsection{Lượt bay bù và kiểm tra đường bay}
+\label{tn:sec:baybu}
+
+Mẫu quét ở mục~\ref{sec:duongquet} có thể sót một phần nhỏ diện tích ở các góc nhọn của ô. Trong các thực nghiệm này, những chỗ sót được phủ bằng các lượt bay bù. Gọi $R=C_i\setminus Q$ là phần ô chưa được phủ. Khi $|R|>10^{-8}|C_i|$, thuật toán chọn một điểm bên trong $R$ và đặt tại đó một đoạn song song với hướng quét, dài tối đa $d$. Thuật toán giữ phần của đoạn này nằm trong ô và chứa điểm vừa chọn, rồi trừ dải quét mới khỏi $R$. Các lượt được sắp lại theo hình chiếu lên phương vuông góc với hướng quét trước khi tạo bốn mẫu quét. Gọi $m$ là số lượt ban đầu và $b$ là số tọa độ của biên ngoài, kể cả điểm đóng. Nếu diện tích sót không giảm, hoặc đã thêm $8(m+b)$ lượt mà chưa đạt ngưỡng, hướng quét này bị bỏ. Một mẫu quét chưa phủ đủ ô bị loại khỏi mô hình, và nếu một ô không còn mẫu quét nào thì chương trình báo lỗi.
+
+Trong một ô lõm, đoạn chuyển từ một lượt quét sang lượt tiếp theo có thể đi ra ngoài vùng bay. Khi đó, đoạn này được thay bằng đường vòng ngắn nhất trong vùng bay. Nếu đường vòng dài hơn đoạn thẳng một lượng $\Delta$ thì $\Delta$ được cộng vào chi phí của mọi cung đi vào mẫu quét đó. Mỗi hành trình đi vào mẫu quét đúng một lần nên lượng này cũng được tính đúng một lần.
+
+Khi xoay tọa độ ngược lại, sai số số thực có thể làm đầu một lượt quét vượt ra ngoài biên. Mỗi đầu lượt được thu vào một khoảng không quá giá trị nhỏ nhất trong ba giới hạn: 512 đơn vị làm tròn ở thang tọa độ của vùng, $10^{-7}$ đơn vị tọa độ và 1\,\% chiều dài lượt. Mẫu quét vẫn vượt biên bị loại, còn đường bay trùng với biên được chấp nhận. Độ phủ được kiểm tra lại sau khi thu đầu lượt.
+
+Với mỗi đường bay, chương trình kiểm tra ba điều: mỗi ô có đúng một mẫu quét, hành trình bắt đầu và kết thúc tại nhà, và chi phí bằng chiều dài thật của đường bay. Các phép kiểm tra dùng đa giác gốc, vì nới rộng vùng tự do dù rất ít cũng có thể làm biến mất một vật cản mỏng. Một ca kiểm thử đặt vật cản nằm giữa $x=3$ và $x=3+10^{-11}$, từ $y=2$ đến $y=8$. Đường nối từ $(1,5)$ đến $(9,5)$ phải vòng qua vật cản này, và cả ba phương pháp đều vượt qua.
+
+Hai ca kiểm thử khác dùng $d=1$. Trên tam giác có ba đỉnh $(0,0)$, $(100,0)$ và $(0,1)$, Một hướng + TSP và Held--Karp đều đạt độ phủ 100\,\% sau khi làm tròn, với độ dài lần lượt là 309,0009 và 249,0025\,đv. Trên hình chữ nhật $10\times4$ được xoay $15{,}45678932^\circ$, việc làm tròn góc tới sáu chữ số thập phân tạo ra 5 lượt quét thay vì 4. Vì vậy, chương trình giữ nguyên góc quét. Hai hướng chỉ được coi là trùng nhau nếu lệch không quá $10^{-10}$ độ, và tỉ số giữa bề rộng và $d$ được giảm một lượng bằng sai số làm tròn trước khi làm tròn lên. Khi đó cả Một hướng + TSP và Held--Karp đều cho đường bay dài 47\,đv.
+
+\subsection{Kết quả trên 30 vùng}
+\label{tn:sec:bamuoi}
+
+Bảng~\ref{tn:tab:ketqua} và Bảng~\ref{tn:tab:ketqua2} cho kết quả với hướng mặc định, trung bình trên 5 vùng ở mỗi mức số lỗ. Mức giảm là phần trăm độ dài mà GTSP ngắn hơn phương pháp tương ứng, được tính trên từng vùng rồi lấy trung bình. Hình~\ref{tn:fig:bieudo} vẽ các kết quả này, và Hình~\ref{tn:fig:vidu} là ba đường bay trên một vùng có 8 lỗ.
+
+\Needspace*{224pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|C|C|}
+\caption{Độ dài đường bay trên 30 vùng ngẫu nhiên với hướng mặc định}\label{tn:tab:ketqua}\\
+\hline
+& & & \multicolumn{3}{c|}{\textbf{Độ dài (m)}} & \multicolumn{2}{c|}{\textbf{GTSP giảm so với}} \\
+\cline{4-6}\cline{7-8}
+\textbf{Số lỗ} & \textbf{Số ô} & \textbf{Số đỉnh} & \textbf{Một hướng + DFS} & \textbf{Một hướng + TSP} & \textbf{GTSP} & \textbf{Một hướng + DFS} & \textbf{Một hướng + TSP} \\
+\hline
+\endfirsthead
+\caption[]{Độ dài đường bay trên 30 vùng ngẫu nhiên với hướng mặc định (tiếp theo)}\\
+\hline
+& & & \multicolumn{3}{c|}{\textbf{Độ dài (m)}} & \multicolumn{2}{c|}{\textbf{GTSP giảm so với}} \\
+\cline{4-6}\cline{7-8}
+\textbf{Số lỗ} & \textbf{Số ô} & \textbf{Số đỉnh} & \textbf{Một hướng + DFS} & \textbf{Một hướng + TSP} & \textbf{GTSP} & \textbf{Một hướng + DFS} & \textbf{Một hướng + TSP} \\
+\hline
+\endhead
+0 & 3,4 & 14 & 1778 & 1784 & 1648 & 7,3\,\% & 7,6\,\% \\
+\hline
+1 & 6,4 & 20 & 1773 & 1747 & 1549 & 12,1\,\% & 11,0\,\% \\
+\hline
+2 & 9,4 & 24 & 1808 & 1790 & 1543 & 14,6\,\% & 13,8\,\% \\
+\hline
+4 & 15,8 & 36 & 2044 & 2087 & 1751 & 14,1\,\% & 15,9\,\% \\
+\hline
+6 & 20,2 & 45 & 2016 & 1987 & 1779 & 11,9\,\% & 10,5\,\% \\
+\hline
+8 & 27,8 & 54 & 2200 & 2200 & 1948 & 11,4\,\% & 11,5\,\% \\
+\hline
+\end{xltabular}
+\endgroup
+
+\Needspace*{224pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|}
+\caption{Số lần quay, độ chồng lặp và thời gian lập đường bay trên 30 vùng ngẫu nhiên}\label{tn:tab:ketqua2}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Số lần quay}} & \multicolumn{2}{c|}{\textbf{GTSP}} \\
+\cline{2-3}\cline{4-5}
+\textbf{Số lỗ} & \textbf{Một hướng + TSP} & \textbf{GTSP} & \textbf{Độ chồng lặp (\%)} & \textbf{Thời gian lập (giây)} \\
+\hline
+\endfirsthead
+\caption[]{Số lần quay, độ chồng lặp và thời gian lập đường bay trên 30 vùng ngẫu nhiên (tiếp theo)}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Số lần quay}} & \multicolumn{2}{c|}{\textbf{GTSP}} \\
+\cline{2-3}\cline{4-5}
+\textbf{Số lỗ} & \textbf{Một hướng + TSP} & \textbf{GTSP} & \textbf{Độ chồng lặp (\%)} & \textbf{Thời gian lập (giây)} \\
+\hline
+\endhead
+0 & 55 & 73 & 10,8 & 0,12 \\
+\hline
+1 & 62 & 106 & 17,4 & 0,19 \\
+\hline
+2 & 76 & 123 & 24,9 & 0,27 \\
+\hline
+4 & 109 & 164 & 38,4 & 0,48 \\
+\hline
+6 & 126 & 170 & 51,0 & 0,75 \\
+\hline
+8 & 156 & 198 & 62,6 & 1,28 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/tn_bieu_do.png}
+\end{center}
+\caption{Độ dài so với Một hướng + DFS (trái), thời gian lập đường bay theo số đỉnh (giữa), số ô theo số lỗ và đường hồi quy (phải)}
+\label{tn:fig:bieudo}
+\end{figure}
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/tn_vi_du_duong_bay.png}
+\end{center}
+\caption{Đường bay của ba phương pháp trên một vùng có 8 lỗ. Nét liền là lượt quét, nét đứt đỏ là đường nối, tam giác là nhà}
+\label{tn:fig:vidu}
+\end{figure}
+
+GTSP ngắn hơn Một hướng + TSP ở 28 trong 30 vùng và bằng nhau ở hai vùng không có lỗ, với $p\approx7{,}5\cdot10^{-9}$. Mức giảm trung bình là 11,7\,\%, lớn nhất là 25,1\,\%. GTSP không thể dài hơn Một hướng + TSP trong phép so sánh này, vì mọi mẫu quét của Một hướng + TSP đều có trong mô hình GTSP và LNS khởi đầu từ chính lời giải đó. Khoảng 52\,\% mức giảm đến từ đường nối ngắn hơn, 38\,\% từ các lượt quét và 11\,\% từ các đoạn chuyển lượt. Ngược lại, khi hướng quét đã cố định, việc sắp lại thứ tự ô hầu như không giúp ích: Một hướng + TSP và Một hướng + DFS dài trung bình 1932\,m và 1936\,m.
+
+Cả 90 đường bay đều phủ kín vùng, với phần chưa phủ không quá $10^{-8}$ diện tích vùng. Đổi lại, các lượt bay bù làm đường bay dài hơn so với khi chấp nhận sót một phần nhỏ. Số lần quay trung bình trên 30 vùng tăng từ 97 với Một hướng + TSP lên 139 với GTSP, vì chi phí chỉ tính độ dài. Mục~\ref{tn:sec:thoigianbay} đưa số lần quay vào chi phí.
+
+Số ô tăng gần như tuyến tính theo số lỗ, xấp xỉ $3{,}4+2{,}98h$. Kết quả này khớp với công thức~\eqref{pr:eq:soo}, vì mỗi lỗ lồi có một sự kiện IN và một sự kiện OUT. Hằng số lớn hơn 1 do biên ngoài hình sao có những chỗ lõm. Về thời gian, Một hướng + DFS và Một hướng + TSP mất trung bình không quá 0,4 giây. GTSP mất khoảng 1,3 giây khi có 8 lỗ, trong đó dựng mô hình chiếm 0,98 giây và LNS chiếm 0,27 giây.
+
+\subsection{Mốc so sánh công bằng}
+\label{tn:sec:congbang}
+
+Trong phép so sánh trên, Một hướng + TSP chỉ dùng hướng mặc định. TSP dùng một hướng cho mọi ô, nên chỉ cần chọn đúng hướng đó cũng rút ngắn được đường bay đáng kể. Để so sánh công bằng, ta cho TSP thử hướng của mọi cạnh bao lồi, trung bình 8,6 hướng cho mỗi vùng. Mỗi hướng được phân rã lại từ đầu, và hướng cho đường bay ngắn nhất được giữ lại. Bảng~\ref{tn:tab:congbang} và Hình~\ref{tn:fig:congbang} so sánh GTSP với TSP theo ba cách chọn hướng phân rã.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\centering\arraybackslash}p{2.1cm}|>{\centering\arraybackslash}p{2cm}|C|>{\centering\arraybackslash}p{4cm}|>{\centering\arraybackslash}p{2.3cm}|C|}
+\caption{Mức giảm độ dài của GTSP so với TSP theo ba cách so sánh trên 30 vùng}\label{tn:tab:congbang}\\
+\hline
+\textbf{Hướng của GTSP} & \textbf{Hướng của TSP} & \textbf{Trung bình} & \textbf{Nhỏ nhất đến lớn nhất} & \textbf{Số vùng GTSP ngắn hơn} & \textbf{$p$} \\
+\hline
+\endfirsthead
+\caption[]{Mức giảm độ dài của GTSP so với TSP theo ba cách so sánh trên 30 vùng (tiếp theo)}\\
+\hline
+\textbf{Hướng của GTSP} & \textbf{Hướng của TSP} & \textbf{Trung bình} & \textbf{Nhỏ nhất đến lớn nhất} & \textbf{Số vùng GTSP ngắn hơn} & \textbf{$p$} \\
+\hline
+\endhead
+Mặc định & Mặc định & 11,7\,\% & 0,0\,\% đến 25,1\,\% & 28/30 & $7{,}5\cdot10^{-9}$ \\
+\hline
+Mặc định & Tốt nhất & 1,7\,\% & $-17{,}8$\,\% đến 13,6\,\% & 22/30 & 0,15 \\
+\hline
+Tốt nhất & Tốt nhất & 9,1\,\% & 1,1\,\% đến 20,6\,\% & 30/30 & $1{,}9\cdot10^{-9}$ \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/tn_cong_bang.png}
+\end{center}
+\caption{Mức giảm độ dài của từng vùng theo ba cách so sánh, vạch đen là trung bình (trái). Mức giảm thời gian bay so với TSP dùng hướng tốt nhất, theo thời gian của mỗi lần quay (phải)}
+\label{tn:fig:congbang}
+\end{figure}
+
+Khi chỉ TSP được chọn hướng, độ dài trung bình của TSP giảm từ 1932\,m xuống 1742\,m, gần bằng mức 1703\,m của GTSP trên hướng mặc định. GTSP còn ngắn hơn 1,7\,\%, dài hơn TSP ở 8 trong 30 vùng, và $p=0{,}15$ nên chưa đủ bằng chứng để nói GTSP ngắn hơn. Khi cả hai cùng dùng hướng tốt nhất của TSP, GTSP ngắn hơn trung bình 9,1\,\% và ngắn hơn ở mọi vùng. Mức 9,1\,\% là lợi ích của việc cho mỗi ô chọn hướng riêng. Như vậy, hướng phân rã quan trọng không kém bộ giải GTSP, và thử thêm vài hướng phân rã là một cách cải tiến đơn giản.
+
+\subsection{Thời gian bay}
+\label{tn:sec:thoigianbay}
+
+Đường bay ngắn nhất chưa chắc là đường bay nhanh nhất. Thời gian bay được tính bằng công thức~\eqref{gt:eq:thoigian} với $v=10$\,m/s và $t_q$ từ 0 đến 4 giây. Đây là các giá trị giả định, chưa được đo trên drone thật. GTSP được giải theo hai cách. Cách thứ nhất chỉ tính độ dài. Cách thứ hai cộng $v\,t_q$ mét vào ma trận chi phí cho mỗi lần quay bên trong mẫu quét. Các lần quay trên đường nối không có trong ma trận nhưng vẫn được đếm khi tính thời gian của đường bay cuối cùng. Với mỗi $t_q$, cả ba cách trong Bảng~\ref{tn:tab:quay} dùng chung hướng phân rã giúp TSP bay nhanh nhất. Số âm nghĩa là GTSP bay chậm hơn TSP.
+
+\Needspace*{184pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|C|C|C|}
+\caption{Thời gian bay $T$ và số lần quay $N_q$, trung bình trên 30 vùng}\label{tn:tab:quay}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{TSP hướng tốt nhất}} & \multicolumn{3}{c|}{\textbf{GTSP chỉ tính độ dài}} & \multicolumn{3}{c|}{\textbf{GTSP có tính quay}} \\
+\cline{2-3}\cline{4-6}\cline{7-9}
+\textbf{$t_q$ (giây)} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{Nhanh hơn (\%)} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{Nhanh hơn (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Thời gian bay $T$ và số lần quay $N_q$, trung bình trên 30 vùng (tiếp theo)}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{TSP hướng tốt nhất}} & \multicolumn{3}{c|}{\textbf{GTSP chỉ tính độ dài}} & \multicolumn{3}{c|}{\textbf{GTSP có tính quay}} \\
+\cline{2-3}\cline{4-6}\cline{7-9}
+\textbf{$t_q$ (giây)} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{Nhanh hơn (\%)} & \textbf{$T$ (giây)} & \textbf{$N_q$} & \textbf{Nhanh hơn (\%)} \\
+\hline
+\endhead
+0 & 174 & 100 & 158 & 125 & 9,1 & 158 & 125 & 9,1 \\
+\hline
+1 & 272 & 95 & 284 & 123 & $-4{,}0$ & 261 & 94 & 3,7 \\
+\hline
+2 & 366 & 93 & 414 & 125 & $-12{,}3$ & 355 & 91 & 2,9 \\
+\hline
+4 & 552 & 93 & 656 & 123 & $-18{,}0$ & 534 & 89 & 2,7 \\
+\hline
+\end{xltabular}
+\endgroup
+
+Nếu chỉ tối ưu độ dài, GTSP bay lâu hơn TSP ngay cả khi mỗi lần quay chỉ tốn 1 giây. Khi mỗi lần quay tốn 4 giây, GTSP chậm hơn 18,0\,\%. Khi đưa chi phí quay vào ma trận, GTSP lại nhanh hơn TSP ở 24 đến 28 trong 30 vùng tùy $t_q$, nhưng lợi ích chỉ còn khoảng 3\,\%. Ở vùng kém nhất, GTSP chậm hơn 2,3\,\%. Bộ giải không phải sửa gì, chỉ ma trận chi phí thay đổi.
+
+\subsection{Độ tin cậy của kết quả}
+\label{tn:sec:tincay}
+
+\subsubsection{Ảnh hưởng của khoảng cách lượt quét}
+\label{tn:sec:donhay}
+
+Bảng~\ref{tn:tab:donhay} lặp lại phép so sánh với ba giá trị của $d$ trên hướng mặc định. Mức giảm là trung bình của từng vùng nên không bằng tỉ số giữa hai cột độ dài. Mức giảm giữ ở khoảng 11 đến 14\,\%, nên kết luận không phụ thuộc vào việc chọn $d=5\,\%$. Độ chồng lặp tăng nhanh theo $d$, vì mỗi ô đều phải làm tròn số lượt quét lên. Mô hình chia ô không tự giảm được phần lãng phí này, và đây là phần mà LaneSearch ở mục~\ref{gt:sec:lanesearch} xử lý.
+
+\Needspace*{164pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|C|C|C|C|C|C|C|C|}
+\caption{Kết quả theo khoảng cách lượt quét, hướng mặc định, trung bình trên 30 vùng}\label{tn:tab:donhay}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Độ dài (m)}} & \multicolumn{2}{c|}{\textbf{GTSP so với TSP}} & \multicolumn{2}{c|}{\textbf{Số lần quay}} & \textbf{Độ chồng} \\
+\cline{2-3}\cline{4-5}\cline{6-7}
+\textbf{$d$} & \textbf{TSP} & \textbf{GTSP} & \textbf{Mức giảm} & \textbf{Số vùng ngắn hơn} & \textbf{TSP} & \textbf{GTSP} & \textbf{lặp của GTSP (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Kết quả theo khoảng cách lượt quét, hướng mặc định, trung bình trên 30 vùng (tiếp theo)}\\
+\hline
+& \multicolumn{2}{c|}{\textbf{Độ dài (m)}} & \multicolumn{2}{c|}{\textbf{GTSP so với TSP}} & \multicolumn{2}{c|}{\textbf{Số lần quay}} & \textbf{Độ chồng} \\
+\cline{2-3}\cline{4-5}\cline{6-7}
+\textbf{$d$} & \textbf{TSP} & \textbf{GTSP} & \textbf{Mức giảm} & \textbf{Số vùng ngắn hơn} & \textbf{TSP} & \textbf{GTSP} & \textbf{lặp của GTSP (\%)} \\
+\hline
+\endhead
+3\,\% & 2847 & 2525 & 11,3\,\% & 29/30 & 140 & 215 & 20 \\
+\hline
+5\,\% & 1932 & 1703 & 11,7\,\% & 28/30 & 97 & 139 & 34 \\
+\hline
+10\,\% & 1250 & 1072 & 13,6\,\% & 29/30 & 61 & 81 & 69 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\subsubsection{Ảnh hưởng của tính ngẫu nhiên và khoảng cách tới tối ưu}
+\label{tn:sec:ngaunhien}
+
+LNS có yếu tố ngẫu nhiên, nên trên mỗi vùng, LNS được chạy 30 lần với 30 seed khác nhau, cùng quy tắc khởi tạo và 400 vòng mỗi lần. Ta lấy độ dài của Một hướng + TSP trừ trung vị độ dài của LNS. LNS ngắn hơn trên 28 vùng và bằng nhau trên hai vùng. Ba tứ phân vị của chênh lệch lần lượt là 190,15, 227,32 và 268,15\,m. Kiểm định Wilcoxon hai phía trên 28 cặp khác 0 cho thống kê $W=0$ và $p\approx7{,}45\cdot10^{-9}$. Hai phương pháp khác nhau cả về tập hướng quét và thời gian tính toán, nên chưa thể quy toàn bộ chênh lệch cho riêng thuật toán sắp thứ tự.
+
+Trên 15 vùng có không quá 12 ô, lời giải của LNS được so với lời giải tối ưu của Held--Karp trên cùng tập mẫu quét. LNS dài hơn trung bình 0,08\,\%, lớn nhất 0,51\,\%, và đạt đúng lời giải tối ưu ở 10 vùng.
+
+\subsubsection{So với kết quả đã công bố}
+\label{tn:sec:congbo}
+
+Kết quả đã công bố cho thấy GTSP giảm chi phí tới 14\,\% so với hướng cố định tốt nhất~\cite{bahnemann}. Trên 30 vùng của nhóm, mức giảm tương ứng là trung bình 9,1\,\% và lớn nhất 20,6\,\% nếu tính độ dài, hoặc trung bình 2,7\,\% và lớn nhất 8,9\,\% nếu tính thời gian bay với $t_q=4$ giây. Hai kết quả này không so sánh trực tiếp được. Dữ liệu đã công bố được sinh từ ảnh mái nhà, còn dữ liệu của nhóm là vùng hình sao có lỗ lồi. Thời gian bay đã công bố có tính quá trình tăng tốc và giảm tốc, còn nhóm dùng một thời gian cố định cho mỗi lần quay. Tập hướng quét và bộ giải cũng khác nhau.
+
+\subsection{File mẫu của ETH Zürich}
+\label{tn:sec:eth}
+
+Với $d=5$\,m, vùng này được chia thành 7 ô. Biên của vùng có cạnh thẳng đứng, là trường hợp trùng hoành độ đã xử lý ở mục~\ref{sec:bcd}. GTSP cho đường bay dài 2582\,m, bằng mức tối ưu của Held--Karp trên cùng tập mẫu quét. Đường bay này ngắn hơn Một hướng + DFS, dài 2599\,m, là 0,7\,\% và ngắn hơn Một hướng + TSP, dài 2626\,m, là 1,7\,\%. Lợi ích nhỏ vì mọi ô đều hợp với cùng một hướng quét, như trong Hình~\ref{tn:fig:eth}. Một hướng + TSP dài hơn Một hướng + DFS vì thứ tự ô được xếp theo điểm đại diện của mỗi ô chứ không theo điểm vào và điểm ra thật. Số lần quay của ba phương pháp gần bằng nhau: 90 với Một hướng + DFS, 92 với Một hướng + TSP và 89 với GTSP.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/tn_ethz.png}
+\end{center}
+\caption{Đường bay trên file mẫu của ETH Zürich với $d=5$\,m, đơn vị trục là mét. Nét đứt đỏ là đường nối, tam giác là nhà}
+\label{tn:fig:eth}
+\end{figure}
+
+\subsection{Thửa ruộng từ OpenStreetMap}
+\label{tn:sec:osm}
+
+\subsubsection{Dữ liệu và thông số bay}
+\label{tn:sec:osmdulieu}
+
+Thửa ruộng nằm ở đồng bằng sông Cửu Long, gần $10{,}27^\circ$ vĩ bắc và $105{,}53^\circ$ kinh đông, được lấy từ bản đồ mở OpenStreetMap~\cite{osm}. Ruộng rộng 3,09\,ha và có một phần bị khoét bên trong. Kinh độ $\lambda$ và vĩ độ $\varphi$ được đổi sang mét bằng phép chiếu trụ đều quanh tâm ruộng $(\lambda_0,\varphi_0)$:
+\[
+  x = R_E\,(\lambda-\lambda_0)\cos\varphi_0, \qquad y = R_E\,(\varphi-\varphi_0),
+\]
+trong đó $R_E\approx6371$\,km là bán kính Trái Đất và góc tính bằng radian. Với vùng rộng vài trăm mét, sai số của phép chiếu nhỏ hơn nhiều so với sai số định vị GPS.
+
+Giả sử drone bay ở độ cao 40\,m, camera có trường nhìn $84^\circ$ và hai ảnh cạnh nhau chồng 70\,\% theo chiều ngang. Khi đó khoảng cách lượt quét là $d=2\cdot40\tan42^\circ\cdot(1-0{,}7)\approx21{,}6$\,m.
+
+\subsubsection{Kết quả}
+\label{tn:sec:osmketqua}
+
+Với hướng mặc định, ruộng được chia thành 12 ô. Bảng~\ref{tn:tab:osm} và Hình~\ref{tn:fig:osm} cho thấy GTSP ngắn hơn Một hướng + TSP 18,8\,\%, trong đó đường nối giảm từ 694\,m xuống 373\,m. Mọi đường bay đều phủ kín ruộng. Lời giải của LNS dài hơn lời giải tối ưu của Held--Karp 0,15\,\%.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|>{\raggedright\arraybackslash}p{3.8cm}|C|C|C|C|}
+\caption{Kết quả trên thửa ruộng từ OpenStreetMap với hướng mặc định, $d=21{,}6$\,m}\label{tn:tab:osm}\\
+\hline
+\textbf{Phương pháp} & \textbf{Độ dài (m)} & \textbf{Đường nối (m)} & \textbf{Số lần quay} & \textbf{Độ chồng lặp (\%)} \\
+\hline
+\endfirsthead
+\caption[]{Kết quả trên thửa ruộng từ OpenStreetMap với hướng mặc định, $d=21{,}6$\,m (tiếp theo)}\\
+\hline
+\textbf{Phương pháp} & \textbf{Độ dài (m)} & \textbf{Đường nối (m)} & \textbf{Số lần quay} & \textbf{Độ chồng lặp (\%)} \\
+\hline
+\endhead
+Một hướng + DFS & 3505 & 732 & 73 & 43,8 \\
+\hline
+Một hướng + TSP & 3466 & 694 & 72 & 43,8 \\
+\hline
+GTSP & 2814 & 373 & 92 & 47,4 \\
+\hline
+\end{xltabular}
+\endgroup
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=\textwidth]{figures/tn_ruong_osm.png}
+\end{center}
+\caption{Đường bay trên thửa ruộng từ OpenStreetMap với hướng mặc định, đơn vị trục là mét. Nét đứt đỏ là đường nối, tam giác là nhà, ô xám là phần bị khoét}
+\label{tn:fig:osm}
+\end{figure}
+
+Khi TSP được chọn hướng tốt nhất là $64{,}2^\circ$ và GTSP dùng cùng hướng phân rã đó, GTSP vẫn ngắn hơn TSP 9,5\,\%, như trong Bảng~\ref{tn:tab:osmtot}. Nếu mỗi lần quay tốn 4 giây, GTSP có tính quay bay nhanh hơn TSP 8,9\,\%, dù dài hơn đường bay ngắn nhất của GTSP 96\,m. Một trong tám hướng phân rã được thử bị loại, vì có một ô mà các lượt bay bù không tạo được mẫu quét phủ kín.
+
+\Needspace*{142pt}
+\begingroup
+\fontsize{11pt}{13pt}\selectfont
+\renewcommand{\arraystretch}{1.25}
+\begin{xltabular}{\textwidth}{|L|C|C|C|}
+\caption{Kết quả trên thửa ruộng từ OpenStreetMap với hướng chung tốt nhất, $v=10$\,m/s và $t_q=4$ giây}\label{tn:tab:osmtot}\\
+\hline
+\textbf{Phương pháp} & \textbf{Độ dài (m)} & \textbf{Số lần quay} & \textbf{Thời gian bay (giây)} \\
+\hline
+\endfirsthead
+\caption[]{Kết quả trên thửa ruộng từ OpenStreetMap với hướng chung tốt nhất, $v=10$\,m/s và $t_q=4$ giây (tiếp theo)}\\
+\hline
+\textbf{Phương pháp} & \textbf{Độ dài (m)} & \textbf{Số lần quay} & \textbf{Thời gian bay (giây)} \\
+\hline
+\endhead
+TSP & 2953 & 69 & 571 \\
+\hline
+GTSP chỉ tính độ dài & 2671 & 79 & 583 \\
+\hline
+GTSP có tính quay & 2767 & 61 & 521 \\
+\hline
+\end{xltabular}
+\endgroup
+
+Độ chồng lặp khá cao vì $d$ lớn so với bề rộng của nhiều ô. Con số này chưa gồm phần chồng 70\,\% có chủ đích để ghép ảnh, vì dải quét trong mô hình chỉ rộng $d$.
+
+\subsection{Mô phỏng}
+\label{tn:sec:mophong}
+
+Để so sánh trực quan, ta mô phỏng đường bay TSP và đường bay GTSP có tính quay ở Bảng~\ref{tn:tab:osmtot}, xuất phát cùng lúc trên cùng thửa ruộng. Drone bay 10\,m/s và mất 4 giây cho mỗi lần quay. Tại giây thứ 260, TSP phủ được 50\,\% ruộng, còn GTSP phủ được 68\,\%, như trong Hình~\ref{tn:fig:mophong}. Tại giây thứ 508, GTSP đã phủ hết ruộng và đang bay về nhà, còn TSP mới phủ được 95\,\%. GTSP bay xong sau 521 giây, sớm hơn TSP 50 giây.
+
+\begin{figure}[!htb]
+\begin{center}
+\includegraphics[width=0.85\textwidth]{figures/tn_mo_phong.png}
+\end{center}
+\caption{Mô phỏng TSP một hướng (trái) và GTSP có tính quay (phải) bay cùng lúc trên cùng một ruộng. Phần xanh đậm là diện tích đã phủ, chấm đỏ là drone, tam giác là nhà}
+\label{tn:fig:mophong}
+\end{figure}
