@@ -1,4 +1,5 @@
 % Phần báo cáo của TV3: T04 (tóm tắt tài liệu), T33 (thuật toán), T35 (phân tích), T37 (metaheuristic)
+% Bảng số liệu trong bang/ và hình trong figures/ sinh bằng: python TV3/bang_va_hinh.py
 % Biên dịch bằng pdfLaTeX (mặc định trên Overleaf).
 % Các hình trong figures/ được sinh khi chạy TV3_thu_tu_o.ipynb.
 \documentclass[11pt,a4paper]{article}
@@ -6,7 +7,7 @@
 \usepackage[T1,T5]{fontenc} % T5 = tiếng Việt (mặc định), T1 cho tên riêng tiếng Đức
 \usepackage[vietnamese]{babel}
 \usepackage[margin=2.3cm]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs,tabularx,array}
 \usepackage{enumitem}
@@ -21,6 +22,8 @@
 \newcommand{\Bah}{{\fontencoding{T1}\selectfont B\"ahnemann}} % tên riêng tiếng Đức
 \newcommand{\tn}[2]{\textbf{#1} (\emph{#2})} % thuật ngữ: tiếng Việt (tiếng Anh)
 \floatname{algorithm}{Thuật toán}
+\newtheorem{menhde}{Mệnh đề}
+\renewcommand{\proofname}{Chứng minh}
 \algrenewcommand\algorithmicrequire{\textbf{Vào:}}
 \algrenewcommand\algorithmicensure{\textbf{Ra:}}
 
@@ -29,18 +32,60 @@
 \author{Nhóm II -- Chủ đề 5: Boustrophedon decomposition \& CCPP như bài toán GTSP}
 \date{}
 
+% thu nhỏ bảng rộng hơn khổ chữ
+\newcommand{\vuakho}[1]{\resizebox{\ifdim\width>\linewidth\linewidth\else\width\fi}{!}{#1}}
 \begin{document}
 \maketitle
 
-\noindent\textbf{Phạm vi.} Vùng bay đã được chia thành $k$ ô (TV1). Mỗi ô có một số
-\tn{mẫu quét}{sweep pattern}, tức một cách bay zig-zag trong ô. Mỗi mẫu có hướng quét, điểm vào,
-điểm ra và độ dài; ma trận chi phí giữa các mẫu do TV2 dựng. Tài liệu này trả lời câu hỏi
-\emph{đi các ô theo thứ tự nào, và mỗi ô quét theo mẫu nào}. Ký hiệu theo Bảng ký hiệu chung
-(phần của TV1): $C_i$ là ô, $V_i$ là tập mẫu của ô $i$, $N=\sum|V_i|$, $V_0=\{o\}$ là điểm nhà.
-Mã nguồn và số liệu nằm trong notebook \texttt{TV3\_thu\_tu\_o.ipynb}.
+\tableofcontents
+
+%=========================================================
+\section{Giới thiệu}
+\subsection{Bài toán và phần việc của TV3}
+Một drone phải bay phủ kín một vùng có vật cản: chụp ảnh ruộng, phun thuốc, tìm người. Cách làm kinh điển gồm ba bước.
+\begin{enumerate}
+  \item Chia vùng bay thành $k$ ô không có vật cản bên trong bằng phân rã boustrophedon (phần của TV1).
+  \item Với mỗi ô, sinh nhiều \tn{mẫu quét}{sweep pattern}: mỗi mẫu là một cách bay zig-zag phủ ô, có hướng quét, điểm vào, điểm ra và
+        độ dài (phần của TV2).
+  \item Quyết định \emph{bay các ô theo thứ tự nào, và mỗi ô dùng mẫu nào} sao cho tổng chi phí nhỏ nhất. \textbf{Đây là phần của TV3.}
+\end{enumerate}
+Bước 3 không dễ, vì hai quyết định phụ thuộc nhau: mẫu tốt cho một ô khi đứng riêng có thể kết thúc ở xa ô kế tiếp. Với 10 ô và 16 mẫu mỗi ô đã có
+$10!\cdot16^{10}\approx4\cdot10^{18}$ phương án.
+
+\subsection{Đóng góp}
+\begin{itemize}
+  \item \textbf{Phần bắt buộc.} Cách cơ sở TSP một hướng quét; mô hình GTSP; phép biến đổi Noon--Bean sang ATSP; lời giải chính xác để đo khoảng cách tới tối ưu
+        (Mục~\ref{sec:baitoan}--\ref{sec:ketqua}).
+  \item \textbf{Mở rộng.} So sánh sáu metaheuristic và hai bộ giải ATSP (OR-Tools, LKH); một bước rút gọn có chứng minh và bản LNS cải tiến; giới hạn pin và nhiều drone; 49 ruộng thật;
+        bốn ứng dụng tính theo thời gian bay (Mục~\ref{sec:morong}).
+  \item \textbf{Đề xuất của nhóm.} LNS trên \emph{tập đường quét}: không giữ cố định các mẫu zig-zag của từng ô mà thay đổi chính các đường bay trong lúc
+        tìm kiếm, và vẫn bảo đảm độ phủ (Mục~\ref{sec:duongquet}).
+\end{itemize}
+
+\subsection{Yêu cầu của đề và nơi trả lời}
+\begin{table}[H]\centering\small
+\caption{Đối chiếu với đề bài. Phần hình học (sweep-line, rotating calipers) thuộc TV1 và TV2.}\label{tab:doichieu}
+\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\toprule
+Mục của đề & Yêu cầu & Nơi trả lời \\ \midrule
+3.1 & Độ phủ, độ dài, số lần quay, phần quét trùng, thời gian bay/năng lượng, thời gian tính & Bảng~\ref{tab:chiso}, \ref{tab:duongquet} \\
+3.2 (1) & Phát biểu hình thức, độ khó & Mục~\ref{sec:baitoan} \\
+3.2 (2) & Tính đúng, bất biến, điều kiện dừng, loại bảo đảm & Mục~\ref{sec:tinhdung}, Bảng~\ref{tab:baodam} \\
+3.2 (3) & Độ phức tạp thời gian và bộ nhớ & Bảng~\ref{tab:baodam} \\
+3.2 (4) & Kiểm chứng log--log, profiling & Mục~\ref{sec:loglog}, \ref{sec:profiling} \\
+3.2 (5) & Lý do thiết kế, ablation, độ nhạy tham số & Mục~\ref{sec:lydo}, \ref{sec:donhay} \\
+3.2 (6) & Khoảng cách tới tối ưu trên bài nhỏ & Bảng~\ref{tab:nhieu} \\
+3.3 & Seed cố định, tách vùng chỉnh và vùng báo cáo, $\ge30$ lần chạy, kiểm định, ngân sách bằng nhau, cấu hình máy & Mục~\ref{sec:thietlap}, Bảng~\ref{tab:ondinh} \\
+Chủ đề 5, tối thiểu & TSP (tham lam + 2-opt) và GTSP có chọn hướng quét & Mục~\ref{sec:thuattoan}, Bảng~\ref{tab:chiso} \\
+Chủ đề 5, phân tích & GTSP NP-khó, Noon--Bean sang ATSP, cận dưới trên bài nhỏ & Mục~\ref{sec:baitoan}, \ref{sec:noonbean}, \ref{sec:heldkarp} \\
+Chủ đề 5, mở rộng & So sánh metaheuristic; ràng buộc năng lượng; ruộng thật & Mục~\ref{sec:meta}, \ref{sec:morong}, \ref{sec:duongquet} \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 %=========================================================
 \section{Tóm tắt tài liệu (T04)}\label{sec:tomtat}
+\subsection{Hai bài báo nền tảng}
 \paragraph{\Bah{} và cộng sự, FSR 2019~\cite{bahnemann}.}
 \begin{itemize}
   \item Phân rã vùng thành ô (BCD hoặc phân rã hình thang). Với mỗi ô, sinh mọi mẫu quét: mỗi
@@ -51,7 +96,7 @@ Mã nguồn và số liệu nằm trong notebook \texttt{TV3\_thu\_tu\_o.ipynb}.
   \item Bài toán trở thành \textbf{E-GTSP}: tìm chu trình ngắn nhất đi qua \emph{đúng một} đỉnh
         của mỗi cụm. Bộ giải là thuật toán memetic của Gutin và Karapetyan~\cite{gutin}.
   \item Kết quả: đường bay ngắn hơn \emph{tới 14\%} so với quét một hướng cố định tốt nhất, và
-        BCD tốt hơn phân rã hình thang khoảng 29\%.
+        BCD tốt hơn phân rã hình thang \emph{tới} 29\%.
 \end{itemize}
 
 \paragraph{Noon và Bean, 1993~\cite{noonbean}.} Biến một GTSP có $N$ đỉnh thành một
@@ -64,42 +109,159 @@ Mã nguồn và số liệu nằm trong notebook \texttt{TV3\_thu\_tu\_o.ipynb}.
 \end{itemize}
 Sau đó có thể dùng bộ giải TSP mạnh (LKH, OR-Tools) thay vì phải viết bộ giải GTSP riêng.
 
+\subsection{Các hướng liên quan}
+\begin{table}[H]\centering\footnotesize
+\caption{Tài liệu liên quan tới phần sắp thứ tự, và điều nhóm rút ra.}\label{tab:tailieu}
+\begin{tabularx}{\linewidth}{@{}>{\hsize=.62\hsize}L>{\hsize=1.19\hsize}L>{\hsize=1.19\hsize}L@{}}
+\toprule
+Công trình & Nội dung chính & Liên hệ với phần này \\ \midrule
+Choset 2000~\cite{choset} & Phân rã boustrophedon: gộp các ô hình thang có thể quét liền, nên ít ô hơn & Cho tập ô đầu vào; chỉ cần mọi ô đều được ghé, chưa tối ưu thứ tự \\
+Huang 2001~\cite{huang} & Số lần quay tỉ lệ với bề rộng ô vuông góc hướng quét; mỗi ô có thể có hướng riêng & Lý do mỗi ô có nhiều mẫu, tức lý do cần GTSP thay cho TSP \\
+Galceran và Carreras 2013~\cite{galceran}; tổng quan 2026~\cite{survey} & Tổng quan các phương pháp quy hoạch đường phủ & Xác định vị trí bài toán: một thiết bị, biết trước bản đồ \\
+Gutin và Karapetyan 2010~\cite{gutin}; GLKH~\cite{glkh}; GLNS~\cite{glns} & Bộ giải GTSP tổng quát: memetic; Noon--Bean rồi LKH; LNS thích nghi & GLNS là họ hàng gần nhất của LNS ở đây. Khác biệt: cụm ở đây ít, nên việc chọn mẫu được giải \emph{chính xác} trong mọi bước \\
+Beasley 1983~\cite{beasley}; Prins 2004~\cite{prins} & Tìm một tour lớn trước, rồi cắt tối ưu thành nhiều chuyến & Cơ sở của phép cắt chuyến ở Mục~\ref{sec:morong} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent\textbf{Khoảng trống.} Các bài trên tách làm hai giai đoạn: hình học quyết định các đường bay, rồi tổ hợp sắp thứ tự chúng. Giai đoạn sau không sửa được
+phần lãng phí của giai đoạn trước. Mục~\ref{sec:duongquet} bàn riêng về điểm này, kèm bảy công trình gần nhất.
+
 %=========================================================
-\section{Thuật toán (T33)}\label{sec:thuattoan}
-\subsection{Cách cơ sở: một hướng quét, thứ tự TSP}
-Với một hướng quét cố định, mỗi ô chỉ còn 4 mẫu. Ta tìm thứ tự ô bằng
-\tn{TSP}{traveling salesman problem} trên các điểm đại diện của ô. Khoảng cách giữa hai điểm là
-đường ngắn nhất tránh vật cản.
+\section{Phát biểu bài toán và độ khó}\label{sec:baitoan}
+\subsection{Đầu vào, đầu ra, mục tiêu}
+Ký hiệu theo Bảng ký hiệu chung (phần của TV1).
 \begin{itemize}
-  \item \tn{Láng giềng gần nhất}{nearest neighbor}: từ nhà, luôn đi tới ô chưa thăm gần nhất.
-  \item \textbf{2-opt}: lấy một đoạn của tour rồi đảo ngược nó nếu làm tour ngắn đi. Lặp lại tới
-        khi không còn đoạn nào làm tour ngắn hơn. Kết quả gọi là \tn{tối ưu cục bộ}{local optimum}.
+  \item \textbf{Đầu vào.} Vùng bay $R$ (đa giác có lỗ), đã chia thành các ô $C_1,\dots,C_k$; bề rộng quét $d$; điểm nhà $o$. Mỗi ô $C_i$ có một tập mẫu $V_i$.
+        Mẫu $v$ có điểm vào $\mathrm{in}(v)$, điểm ra $\mathrm{out}(v)$ và độ dài $\ell(v)$. Đặt $V_0=\{o\}$, $N=\sum_i|V_i|$, $P=\max_i|V_i|$.
+  \item \textbf{Biến quyết định.} Một hoán vị $\pi$ của $\{1,\dots,k\}$ (thứ tự ô) và một mẫu $v_i\in V_i$ cho mỗi ô.
+  \item \textbf{Đầu ra.} Tour $o\to v_{\pi_1}\to\dots\to v_{\pi_k}\to o$, đổi được thẳng thành danh sách điểm bay.
+  \item \textbf{Mục tiêu.} Tối thiểu
+        \begin{equation}\label{eq:muctieu}
+          c(o,v_{\pi_1})+\sum_{j=1}^{k-1}c(v_{\pi_j},v_{\pi_{j+1}})+c(v_{\pi_k},o).
+        \end{equation}
+  \item \textbf{Ràng buộc.} Mỗi ô được quét đúng một lần; mọi đoạn bay nằm trong $R$ (không cắt vật cản); phủ ít nhất 99,9\% diện tích.
 \end{itemize}
 
-\subsection{Chọn mẫu tối ưu khi đã biết thứ tự ô}
-Khi thứ tự cụm $\pi=(0,\pi_1,\dots,\pi_k)$ đã cố định, việc chọn mẫu tốt nhất cho mỗi ô giải
-chính xác được bằng \tn{quy hoạch động}{dynamic programming}, giống
-\tn{thuật toán Viterbi}{Viterbi algorithm}: đi lần lượt qua các cụm, và với mỗi mẫu của cụm hiện tại,
-nhớ chi phí nhỏ nhất để tới nó.
+\noindent\textbf{Ma trận chi phí.} Với $u,v$ thuộc hai cụm khác nhau:
+\begin{equation}\label{eq:chiphi}
+  c(u,v)=\underbrace{\delta_R\big(\mathrm{out}(u),\mathrm{in}(v)\big)}_{\text{bay nối, tránh vật cản}}+\underbrace{\ell(v)}_{\text{quét ô}}
+  +\;\lambda\cdot\underbrace{q(u,v)}_{\text{số lần quay}},\qquad c(u,o)=\delta_R\big(\mathrm{out}(u),o\big)+\lambda\,q(u,o),
+\end{equation}
+trong đó $\delta_R$ là độ dài đường ngắn nhất nằm trong $R$ (qua đồ thị tầm nhìn), và $\lambda$ đổi một lần quay ra số mét bay tương đương. $\lambda=0$ khi chỉ tính độ dài.
+$c$ \emph{bất đối xứng}, vì $c(u,v)$ chứa $\ell(v)$ còn $c(v,u)$ chứa $\ell(u)$. Nhờ cách đặt này, tổng~\eqref{eq:muctieu} đúng bằng chi phí của cả đường bay.
+
+\subsection{Mô hình quy hoạch nguyên}
+Đặt $x_{uv}=1$ nếu bay từ mẫu $u$ sang mẫu $v$, và $y_v=1$ nếu mẫu $v$ được chọn. Theo dạng của Fischetti và cộng sự~\cite{fischetti}:
+\begin{align}
+  \min\ & \sum_{u,v} c(u,v)\,x_{uv} \notag\\
+  \text{với } & \sum_{v\in V_i}y_v=1 && i=0,\dots,k && \text{(mỗi ô đúng một mẫu)}\notag\\
+  & \sum_{u}x_{uv}=\sum_{w}x_{vw}=y_v && \forall v && \text{(vào và ra mỗi mẫu được chọn)}\notag\\
+  & \sum_{u\in V(S)}\sum_{w\notin V(S)}x_{uw}\ge1 && \emptyset\ne S\subseteq\{1,\dots,k\} && \text{(không có chu trình con)}\notag\\
+  & x_{uv},y_v\in\{0,1\}, \notag
+\end{align}
+với $V(S)=\bigcup_{i\in S}V_i$. Nhóm dùng mô hình này để \emph{định nghĩa} bài toán; lời giải chính xác được tính bằng Held--Karp
+(Mục~\ref{sec:heldkarp}), không dùng bộ giải quy hoạch nguyên.
+
+\subsection{Độ khó}\label{sec:dokho}
+\begin{menhde}\label{md:npkho}
+Bài toán quyết định ``có tour chi phí không quá $K$ hay không'' là NP-đầy đủ; do đó bài toán tối ưu~\eqref{eq:muctieu} là NP-khó.
+\end{menhde}
+\begin{proof}
+\emph{Thuộc NP}: cho trước một tour, kiểm tra mỗi cụm có đúng một mẫu và cộng $k+1$ chi phí trong $O(k)$.
+\emph{NP-khó}: quy dẫn từ TSP dạng quyết định, vốn NP-đầy đủ~\cite{karp}. Cho một bài TSP có $n$ thành phố với khoảng cách $w$ và ngưỡng $K$. Lấy một thành phố làm nhà $o$; mỗi thành phố
+còn lại thành một cụm chỉ gồm một mẫu; đặt $c=w$. Phép dựng này tốn $O(n^2)$. Mỗi tour của bài này ứng với đúng một tour của bài kia và có cùng chi phí, nên hai câu trả lời trùng nhau.
+\end{proof}
+\noindent Ngay cả khi không chia ô, bài toán phủ một vùng có lỗ bằng đường ngắn nhất cũng NP-khó (bài toán cắt cỏ~\cite{arkin}). Số phương án của~\eqref{eq:muctieu} là
+$k!\prod_i|V_i|$. Vì vậy nhóm dùng lời giải chính xác cho bài nhỏ để đo chất lượng, và dùng heuristic cho bài lớn.
+
+%=========================================================
+\section{Thuật toán (T33)}\label{sec:thuattoan}
+\subsection{Tổng quan và lý do thiết kế}\label{sec:lydo}
+Mọi bộ giải trong phần này theo cùng một khuôn: \emph{tìm kiếm chỉ đi trên các thứ tự ô; với mỗi thứ tự, mẫu quét được chọn tối ưu bằng quy hoạch động}. Lý do:
+\begin{itemize}
+  \item Chọn mẫu cho một thứ tự đã biết là bài đa thức ($O(kP^2)$), nên không có lý do gì để heuristic phải đoán phần đó.
+  \item Không gian tìm kiếm giảm từ $k!\prod|V_i|$ xuống $k!$.
+  \item Mọi thuật toán dùng chung một bước chấm điểm, nên khác biệt giữa chúng chỉ đến từ cách tìm thứ tự.
+\end{itemize}
+Chuỗi xử lý: vùng bay $\to$ các ô $\to$ các mẫu $\to$ ma trận $c$ $\to$ bỏ mẫu bị trội (Mục~\ref{sec:rutgon}) $\to$ tìm thứ tự (Mục~\ref{sec:meta}, \ref{sec:lnscaitien}) $\to$ ghép thành đường
+bay $\to$ đo lại mọi chỉ số \emph{trên đường bay đã ghép}.
+
+\subsection{Cách cơ sở: TSP với một hướng quét}
+Mọi ô quét theo cùng một hướng, nên chỉ còn phải chọn thứ tự ô.
+\begin{enumerate}
+  \item \textbf{Thứ tự ô.} Lấy một điểm đại diện trong mỗi ô; khoảng cách là đường ngắn nhất tránh vật cản.
+        \tn{Láng giềng gần nhất}{nearest neighbor} dựng tour đầu, rồi \textbf{2-opt}~\cite{croes} đảo ngược một
+        đoạn của tour chừng nào tour còn ngắn đi.
+  \item \textbf{Hướng quét.} Thử \emph{mọi} hướng ứng viên và giữ hướng cho đường bay ngắn nhất. Nếu cố định tùy ý
+        một hướng, cách cơ sở sẽ yếu đi giả tạo: trên vùng mẫu, quét cố định $90^\circ$ dài 242,65, còn hướng
+        tốt nhất ($2{,}9^\circ$) chỉ dài 218,55.
+  \item \textbf{Điểm vào, điểm ra.} Chọn bằng Thuật toán~\ref{alg:dp}.
+\end{enumerate}
+\begin{algorithm}[H]
+\caption{Cách cơ sở (\texttt{SingleDirectionTsp})}\label{alg:tsp}
+\begin{algorithmic}[1]
+\Require khoảng cách $w$ giữa các điểm đại diện (điểm 0 là nhà), ma trận $c$, tập hướng $\Theta$
+\State $T\gets[0]$; lặp: thêm vào $T$ ô chưa thăm gần ô cuối nhất \Comment{láng giềng gần nhất}
+\Repeat \Comment{2-opt}
+  \For{mỗi cặp $1\le i<j\le k$}
+    \State $a,b,b',a'\gets T[i-1],T[i],T[j],T[j+1]$ \Comment{$T[k+1]$ là nhà}
+    \If{$w(a,b)+w(b',a')>w(a,b')+w(b,a')$} đảo ngược đoạn $T[i..j]$ \EndIf
+  \EndFor
+\Until{một lượt không có phép đảo nào}
+\For{mỗi hướng $\theta\in\Theta$} \State chỉ giữ các mẫu có hướng gần $\theta$ nhất trong mỗi ô; chạy Thuật toán~\ref{alg:dp} với thứ tự $T$ \EndFor
+\State \Return tour rẻ nhất trong $|\Theta|$ tour
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Chọn cách quét tối ưu khi đã biết thứ tự ô}\label{sec:dp}
+Khi thứ tự cụm $\pi=(\pi_1,\dots,\pi_k)$ đã cố định, việc chọn mẫu cho mỗi ô giải chính xác được bằng
+\tn{quy hoạch động}{dynamic programming}, giống \tn{thuật toán Viterbi}{Viterbi algorithm}.
 
 \begin{algorithm}[H]
-\caption{\texttt{order\_dp}: chọn mẫu tối ưu cho thứ tự cụm cho trước}\label{alg:dp}
+\caption{Chọn mẫu tối ưu cho thứ tự cụm cho trước (\texttt{PatternSelector})}\label{alg:dp}
 \begin{algorithmic}[1]
 \Require ma trận chi phí $c$, thứ tự cụm $\pi_1,\dots,\pi_k$
 \Ensure tour tốt nhất có đúng thứ tự đó
-\State $f(v)\gets c(o,v)$ với mọi $v\in V_{\pi_1}$
+\State $f_1(v)\gets c(o,v)$ với mọi $v\in V_{\pi_1}$
 \For{$j=2,\dots,k$}
   \For{mỗi $v\in V_{\pi_j}$}
-    \State $f(v)\gets \min_{u\in V_{\pi_{j-1}}} f(u)+c(u,v)$; nhớ $u$ đạt min
+    \State $f_j(v)\gets \min_{u\in V_{\pi_{j-1}}} f_{j-1}(u)+c(u,v)$; nhớ $u$ đạt min
   \EndFor
 \EndFor
-\State chọn $v^\ast=\arg\min_{v\in V_{\pi_k}} f(v)+c(v,o)$; lần ngược theo các $u$ đã nhớ
+\State chọn $v^\ast=\arg\min_{v\in V_{\pi_k}} f_k(v)+c(v,o)$; lần ngược theo các $u$ đã nhớ
 \end{algorithmic}
 \end{algorithm}
-\noindent Độ phức tạp là $O(kP^2)$, với $P$ là số mẫu nhiều nhất của một ô. Thuật toán này được dùng
-lại trong mọi bộ giải ở sau.
 
-\subsection{Phép biến đổi Noon--Bean và OR-Tools}
+\paragraph{Ví dụ tính tay.}\label{vd:nho} Ba ô, mỗi ô hai mẫu: $\{a_1,a_2\},\{b_1,b_2\},\{c_1,c_2\}$. Bảng~\ref{tab:vidu} cho ma trận chi phí. Với thứ tự $(a,b,c)$:
+\begin{table}[H]\centering\small
+\caption{Ma trận chi phí $c(u,v)$ của ví dụ; hàng là $u$, cột là $v$.}\label{tab:vidu}
+\begin{tabular}{@{}c|ccccccc@{}}
+\toprule
+ & $o$ & $a_1$ & $a_2$ & $b_1$ & $b_2$ & $c_1$ & $c_2$ \\ \midrule
+$o$ & -- & 4 & 6 & 9 & 7 & 5 & 8 \\
+$a_1$ & 5 & -- & -- & 3 & 8 & 9 & 6 \\
+$a_2$ & 4 & -- & -- & 7 & 2 & 6 & 9 \\
+$b_1$ & 8 & 4 & 7 & -- & -- & 2 & 7 \\
+$b_2$ & 6 & 8 & 3 & -- & -- & 6 & 3 \\
+$c_1$ & 3 & 7 & 9 & 5 & 4 & -- & -- \\
+$c_2$ & 9 & 5 & 4 & 8 & 6 & -- & -- \\ \bottomrule
+\end{tabular}
+\end{table}
+\begin{itemize}
+  \item Bước 1: $f_1(a_1)=4$, $f_1(a_2)=6$.
+  \item Bước 2: $f_2(b_1)=\min(4+3,\,6+7)=7$; $f_2(b_2)=\min(4+8,\,6+2)=8$.
+  \item Bước 3: $f_3(c_1)=\min(7+2,\,8+6)=9$; $f_3(c_2)=\min(7+7,\,8+3)=11$.
+  \item Về nhà: $\min(9+3,\,11+9)=12$. Lần ngược được $o\to a_1\to b_1\to c_1\to o$.
+\end{itemize}
+Sáu thứ tự có chi phí tốt nhất lần lượt là 12, 22, 19, 18, 20, 16, nên 12 là tối ưu toàn cục. Held--Karp và vét cạn trong mã nguồn cho cùng kết quả.
+
+\paragraph{Quy hoạch động tăng dần.} Tìm kiếm cục bộ thử rất nhiều thứ tự $\pi'$ chỉ khác thứ tự hiện tại $\pi$ ở
+một đoạn. Ta lưu bảng đi xuôi $f_j$ và bảng đi ngược $g_j(v)$, tức chi phí nhỏ nhất đi từ $v\in V_{\pi_j}$ qua các
+cụm còn lại rồi về nhà. Nếu $\pi'$ trùng $\pi$ ở $a$ cụm đầu và ở các cụm từ vị trí $b$ trở đi, chỉ cần tiếp tục
+truy hồi từ $f_a$ qua đoạn giữa, rồi ghép với $g_b$. Kết quả vẫn chính xác, còn chi phí giảm từ $O(kP^2)$ xuống
+$O(\ell P^2)$, với $\ell$ là độ dài đoạn bị đổi.
+
+\subsection{Phép biến đổi Noon--Bean, OR-Tools và LKH}\label{sec:noonbean}
 \begin{algorithm}[H]
 \caption{GTSP $\to$ ATSP (Noon--Bean)}\label{alg:nb}
 \begin{algorithmic}[1]
@@ -111,155 +273,735 @@ lại trong mọi bộ giải ở sau.
 \State $A[x,w]\gets c(\mathrm{succ}(x),w)+M$ khi $x,w$ khác cụm
 \end{algorithmic}
 \end{algorithm}
-\noindent\textbf{Giải mã.} Tour ATSP vào cụm tại đỉnh $u$, đi hết vòng (chi phí 0), rồi rời cụm từ
-đỉnh đứng ngay trước $u$, gọi là $x$, với $\mathrm{succ}(x)=u$. Cung rời cụm có chi phí
-$c(u,w)+M$. Vậy mẫu được chọn là \emph{đỉnh đầu tiên gặp ở mỗi cụm}. Ví dụ $5\times5$ trong
-notebook kiểm chứng điều này.
+\noindent\textbf{Ánh xạ ngược.} Tour ATSP vào cụm tại $u$, đi hết vòng (chi phí 0), rồi rời cụm từ đỉnh $x$ đứng ngay
+trước $u$, với $\mathrm{succ}(x)=u$, nên trả đúng $c(u,w)+M$. Vậy mẫu được chọn là \emph{đỉnh đầu tiên gặp ở mỗi cụm}.
 
-\noindent\textbf{Bộ giải.} OR-Tools, với \tn{tìm kiếm cục bộ có dẫn hướng}{guided local search}
-trong 2 giây. Có hai cách khởi đầu:
-\begin{itemize}
-  \item \emph{lạnh}: OR-Tools tự dựng lời giải đầu;
-  \item \emph{ấm}: nạp sẵn tour TSP ở trên, đã đổi sang dạng ATSP.
-\end{itemize}
-Sau khi giải mã, chạy lại Thuật toán~\ref{alg:dp} trên thứ tự cụm tìm được.
+\noindent\textbf{Ví dụ.} Với Bảng~\ref{tab:vidu}: $k=3$, $\max c=9$ nên $M=4\cdot9+1=37$. Tour ATSP tối ưu là
+$o\to a_1\to a_2\to b_1\to b_2\to c_1\to c_2\to o$, với chi phí
+\[ \begin{aligned} &\underbrace{(4+37)}_{o\to a_1}+0+\underbrace{(c(a_1,b_1)+37)}_{a_2\to b_1}+0+\underbrace{(c(b_1,c_1)+37)}_{b_2\to c_1}+0+\underbrace{(c(c_1,o)+37)}_{c_2\to o}\\ &=41+40+39+40=160=4M+12. \end{aligned} \]
+Đỉnh gặp đầu tiên ở mỗi cụm là $a_1,b_1,c_1$, đúng tour tối ưu ở trên. Cung $a_2\to b_1$ rời cụm từ $a_2$ nhưng trả chi phí của $a_1$: đó là lý do công thức dùng $\mathrm{succ}(x)$.
 
-\subsection{Lời giải chính xác: Held--Karp cho GTSP}
-Gọi $D[S,v]$ là chi phí nhỏ nhất đi từ nhà, qua đúng các cụm trong tập $S$, và kết thúc ở mẫu
-$v$ (với $v$ thuộc một cụm trong $S$). Khi đó
-\[
+\noindent\textbf{Hai bộ giải ATSP.} (1) OR-Tools~\cite{ortools} với \tn{tìm kiếm cục bộ có dẫn hướng}{guided local search}. \emph{Khởi
+đầu lạnh}: OR-Tools tự dựng lời giải đầu. \emph{Khởi đầu ấm}: nạp lời giải tham lam đã đổi sang dạng ATSP.
+(2) LKH~\cite{lkh}, cài đặt của Helsgaun cho thuật toán Lin--Kernighan, chạy như một chương trình riêng với tham số mặc định, một lượt, dừng theo thời gian. LKH chỉ nhận trọng số nguyên nên ma trận được nhân lên rồi làm tròn; cung bị cấm mang trọng số lớn nhất, vốn không nhỏ hơn $M$ nên
+tour tối ưu không dùng tới. Với cả hai, sau khi ánh xạ ngược, Thuật toán~\ref{alg:dp} chọn lại mẫu theo thứ tự cụm tìm được.
+
+\subsection{Lời giải chính xác: Held--Karp cho GTSP}\label{sec:heldkarp}
+Gọi $D[S,v]$ là chi phí nhỏ nhất đi từ nhà, qua đúng các cụm trong tập $S$, và kết thúc ở mẫu $v$ thuộc một cụm trong $S$:
+\begin{equation}\label{eq:hk}
   D[S,v]=\min_{u\,\in\, V_j,\; j\in S\setminus\{\mathrm{cl}(v)\}} D\big[S\setminus\{\mathrm{cl}(v)\},u\big]+c(u,v),
-\]
-trong đó $\mathrm{cl}(v)$ là cụm chứa $v$. Đáp án là $\min_v D[\{1..k\},v]+c(v,o)$. Đây là mở
-rộng của thuật toán Held--Karp cho TSP~\cite{heldkarp}. Nhóm dùng nó cho $k\le14$ ô.
+\end{equation}
+trong đó $\mathrm{cl}(v)$ là cụm chứa $v$. Đáp án là $\min_v D[\{1..k\},v]+c(v,o)$. Đây là mở rộng của thuật toán
+Held--Karp cho TSP~\cite{heldkarp}; nhóm dùng cho $k\le14$ ô.
+\begin{algorithm}[H]
+\caption{Held--Karp cho GTSP (\texttt{HeldKarpSolver})}\label{alg:hk}
+\begin{algorithmic}[1]
+\Require ma trận $c$, các cụm $V_1,\dots,V_k$
+\Ensure tour tối ưu
+\State $D[\{i\},v]\gets c(o,v)$ với mọi $i$ và $v\in V_i$
+\For{mỗi tập $S\subseteq\{1..k\}$ có $|S|\ge2$, theo thứ tự tăng của mã nhị phân} \Comment{mọi tập con của $S$ đã tính xong}
+  \For{mỗi $i\in S$, mỗi $v\in V_i$} \State tính $D[S,v]$ theo~\eqref{eq:hk}; nhớ $u$ đạt min \EndFor
+\EndFor
+\State $v^\ast\gets\arg\min_v D[\{1..k\},v]+c(v,o)$; lần ngược từ $v^\ast$
+\end{algorithmic}
+\end{algorithm}
+\noindent Tính đúng: đường tốt nhất kết thúc ở $v$ sau khi qua $S$ phải có phần trước $v$ cũng tốt nhất trong các đường qua $S\setminus\{\mathrm{cl}(v)\}$ kết thúc ở cùng đỉnh $u$. Quy nạp theo $|S|$ cho~\eqref{eq:hk}.
+Trong bài báo cáo này, đây là \emph{cận dưới chặt} (chính là giá trị tối ưu) dùng để đo khoảng cách của các heuristic.
 
-\subsection{Metaheuristic (T26)}
-\tn{Metaheuristic}{metaheuristic} là chiến lược tìm kiếm chung, không đảm bảo tối ưu nhưng
-thường cho lời giải tốt nhanh. Cả hai thuật toán dưới đây chỉ tìm \emph{thứ tự cụm}; việc chọn mẫu
-luôn giao cho Thuật toán~\ref{alg:dp}.
+\subsection{Metaheuristic (T26)}\label{sec:meta}
+Mọi thuật toán dưới đây chỉ tìm \emph{thứ tự cụm}, xuất phát từ cùng lời giải tham lam; việc chọn mẫu luôn giao cho
+Thuật toán~\ref{alg:dp}.
+
+\begin{algorithm}[H]
+\caption{Tìm kiếm lân cận lớn (LNS)}\label{alg:lns}
+\begin{algorithmic}[1]
+\Require thứ tự ban đầu $\pi$, tỉ lệ phá $\rho$, nhiệt độ $\tau$, ngân sách
+\State $\pi^\ast\gets\pi$
+\While{còn ngân sách}
+  \State chọn $q$ ngẫu nhiên trong $1..\lceil\rho k\rceil$; bỏ $q$ ô khỏi $\pi$, rải rác hoặc theo một đoạn liền \Comment{phá}
+  \State chèn lại từng ô vào vị trí và mẫu làm tour tăng ít nhất, được $\pi'$ \Comment{sửa}
+  \State $\Delta\gets\mathrm{cost}(\pi')-\mathrm{cost}(\pi)$ \Comment{Thuật toán~\ref{alg:dp}}
+  \If{$\Delta<0$ hoặc với xác suất $e^{-\Delta/T}$} $\pi\gets\pi'$ \EndIf
+  \If{$\mathrm{cost}(\pi)<\mathrm{cost}(\pi^\ast)$} $\pi^\ast\gets\pi$ \EndIf
+  \State $T\gets\tau\cdot\mathrm{cost}(\pi^\ast)\cdot(1-\text{phần ngân sách đã dùng})$
+\EndWhile
+\State \Return $\pi^\ast$ cùng các mẫu tối ưu của nó
+\end{algorithmic}
+\end{algorithm}
 \begin{itemize}
-  \item \tn{Tìm kiếm lân cận lớn}{large neighborhood search, LNS}: mỗi vòng lặp \emph{phá} tour
-        bằng cách bỏ ngẫu nhiên 1 tới 30\% số cụm, rồi \emph{sửa} bằng cách chèn từng cụm vào vị trí
-        và mẫu rẻ nhất. Lời giải kém hơn vẫn có thể được nhận, với xác suất
-        $e^{-\Delta/T}$, trong đó $T$ giảm dần (giống \tn{luyện kim mô phỏng}{simulated
-        annealing}). Có 400 vòng lặp; tour đầu là tour TSP.
-  \item \tn{Giải thuật memetic}{memetic algorithm} = \tn{giải thuật di truyền}{genetic
-        algorithm} + tìm kiếm cục bộ, cùng họ với bộ giải mà \Bah{} dùng. Quần thể có 20 thứ tự
-        cụm và chạy 40 thế hệ. Các phép toán gồm:
-        \begin{itemize}
-          \item lai ghép thứ tự (\emph{order crossover}, OX);
-          \item đột biến bằng cách đảo một đoạn;
-          \item tìm kiếm cục bộ: thử 8 phép đảo đoạn ngẫu nhiên cho mỗi cá thể con.
-        \end{itemize}
+  \item \textbf{LNS}~\cite{shaw,lnsbook}: Thuật toán~\ref{alg:lns}, mặc định $\rho=0{,}4$, $\tau=0{,}01$.
+  \item \textbf{Memetic}: \tn{giải thuật di truyền}{genetic algorithm} cộng tìm kiếm cục bộ, cùng họ với bộ giải mà
+        \Bah{} dùng~\cite{gutin}. Quần thể 20 thứ tự, lai ghép thứ tự (\emph{order crossover}), đột biến đảo đoạn, mỗi
+        cá thể con được thử 30 phép đảo đoạn ngẫu nhiên.
+  \item \textbf{ILS} (\emph{iterated local search}): leo tới cực trị cục bộ bằng 2-opt và dời khối 1--3 ô, xáo nhẹ
+        (\emph{double bridge}), rồi leo lại.
+  \item \textbf{ACO} (\tn{đàn kiến}{ant colony optimization}): Thuật toán~\ref{alg:aco}, biến thể MAX--MIN Ant
+        System~\cite{mmas} với mức mùi chuẩn hóa về đoạn $[\,1/(2(k+1)),\,1\,]$ như khung hyper-cube~\cite{hypercube}. Đàn kiến
+        đã được dùng cho GTSP~\cite{pintea}, nhưng ở đó kiến chọn từng \emph{đỉnh}; ở đây kiến chọn từng \emph{ô}.
+  \item \textbf{LNS+Q}: LNS có \tn{học tăng cường}{reinforcement learning}. Tác tử Q-learning dạng bảng chọn một trong 8
+        hành động (kiểu phá, tỉ lệ phá, có leo cục bộ hay không) theo trạng thái ``đã bao lâu chưa cải thiện''.
+        Thưởng khi phá kỷ lục, chia cho lượng tính toán đã dùng. Tác tử học ngay trong lúc giải.
+  \item \textbf{LNS+LS}: giống LNS+Q nhưng chọn hành động \emph{ngẫu nhiên đều}. Đây là đối chứng để biết riêng việc học
+        có ích hay không.
 \end{itemize}
+
+\begin{algorithm}[H]
+\caption{Memetic (\texttt{MemeticSearch})}\label{alg:memetic}
+\begin{algorithmic}[1]
+\State quần thể $\gets$ lời giải tham lam và các hoán vị ngẫu nhiên, mỗi cá thể được \textsc{CảiThiện}, cho tới đủ 20
+\While{còn ngân sách}
+  \State chọn cha và mẹ: mỗi người là cá thể tốt hơn trong 2 cá thể ngẫu nhiên \Comment{đấu loại}
+  \State con $\gets$ một đoạn ngẫu nhiên của cha, các ô còn lại điền theo thứ tự của mẹ \Comment{lai ghép}
+  \State với xác suất 0,3: đảo ngược một đoạn ngẫu nhiên của con \Comment{đột biến}
+  \State con $\gets$ \textsc{CảiThiện}(con): thử 30 phép đảo đoạn ngẫu nhiên, giữ phép nào làm giảm chi phí
+  \State thêm con; nếu quá 20 cá thể thì bỏ cá thể tệ nhất
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+\begin{algorithm}[H]
+\caption{Tìm kiếm cục bộ lặp (\texttt{IteratedLocalSearch})~\cite{ils}}\label{alg:ils}
+\begin{algorithmic}[1]
+\State $\pi\gets$ \textsc{Leo}(lời giải tham lam)
+\While{còn ngân sách}
+  \State cắt $\pi$ tại ba điểm ngẫu nhiên thành $A\,B\,C\,D$; $\pi'\gets$ \textsc{Leo}$(A\,C\,B\,D)$ \Comment{double bridge~\cite{doublebridge}}
+  \If{$\mathrm{cost}(\pi')\le\mathrm{cost}(\pi)$} $\pi\gets\pi'$ \EndIf
+\EndWhile
+\Statex \textsc{Leo}: duyệt mọi phép đảo đoạn, rồi mọi phép dời khối 1--3 ô (xuôi hoặc ngược); nhận ngay phép đầu tiên làm giảm chi phí và duyệt lại; dừng khi không còn phép nào.
+\end{algorithmic}
+\end{algorithm}
+\begin{algorithm}[H]
+\caption{Đàn kiến MAX--MIN (\texttt{AntColony})}\label{alg:aco}
+\begin{algorithmic}[1]
+\Require số kiến mỗi đợt $m$, tỉ lệ bay hơi $\eta$, độ tham $\beta$, xác suất dùng kỷ lục $\sigma$
+\State mùi $\tau_{ab}\gets1$ với mọi cặp cụm $(a,b)$; $\pi^\ast\gets$ lời giải tham lam
+\While{còn ngân sách}
+  \For{mỗi con kiến trong đợt gồm $m$ con}
+    \State $a\gets$ nhà; $F(v)\gets c(\text{nhà},v)$ với mọi đỉnh $v$ \Comment{$F(v)$: chi phí rẻ nhất tới $v$ qua các ô đã đi}
+    \While{còn ô chưa đi}
+      \State $h_b\gets\min_{v\in V_b}F(v)-\min_{u\in V_a}F_{\text{trước}}(u)$ với mỗi ô $b$ chưa đi \Comment{chi phí thêm nếu đi tới $b$}
+      \State chọn ô $b$ với xác suất tỉ lệ thuận với $\tau_{ab}\,h_b^{-\beta}$
+      \State $F_{\text{trước}}\gets F|_{V_b}$;\quad $F(v)\gets\min_{u\in V_b}\big(F_{\text{trước}}(u)+c(u,v)\big)$;\quad $a\gets b$
+    \EndWhile
+    \State chi phí của thứ tự vừa dựng là $F(\text{nhà})$; cập nhật $\pi^\ast$ \Comment{chính xác, không cần chấm lại}
+  \EndFor
+  \State $\pi_{\text{dẫn}}\gets$ \textsc{Leo}(con tốt nhất của đợt), như ở Thuật toán~\ref{alg:ils}; cập nhật $\pi^\ast$
+  \State với xác suất $\sigma$: $\pi_{\text{dẫn}}\gets\pi^\ast$
+  \State $\tau\gets(1-\eta)\tau$; cộng $\eta$ vào $\tau_{ab}$ trên mỗi chặng $(a,b)$ của $\pi_{\text{dẫn}}$; nâng các giá trị dưới $\frac{1}{2(k+1)}$ lên mức đó
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+\noindent\textbf{Điểm riêng của bản ACO này.} Thông tin dẫn đường $h_b$ lấy từ bảng đi xuôi của Thuật toán~\ref{alg:dp}: khi cân nhắc ô $b$, các ô đã đi được phép \emph{chọn lại mẫu} cho hợp với $b$.
+Vì vậy kiến không bị kẹt với mẫu đã chọn sớm, và khi về tới nhà thì đã có đúng chi phí tối ưu của thứ tự đó. Đổi lại, mỗi con kiến tốn $O(kPN)$ thay vì $O(kP^2)$. Cận dưới $\frac{1}{2(k+1)}$ giữ cho mọi chặng luôn còn
+cơ hội được chọn; $\tau\le1$ tự thỏa vì mỗi lần cập nhật là một trung bình có trọng số giữa $\tau$ và 0 hoặc 1.
+
+\noindent\textbf{Tham số ACO.} Nhóm thử đủ 144 tổ hợp trên 10 vùng riêng (seed 201--210, 5 seed chạy, 0,5 giây CPU) và lấy tổ hợp có khoảng cách trung bình nhỏ nhất, theo quy tắc đặt ra trước khi chạy: $m=10$, $\eta=0{,}3$, $\beta=2$, $\sigma=1$, có leo cục bộ.
+Tổ hợp này cách lời giải tốt nhất 0,66\%; tổ hợp tốt nhất \emph{không} leo cục bộ cách tới 6,47\%. Nghĩa là phần lớn chất lượng của ACO ở đây đến từ bước leo cục bộ, cùng bước mà ILS dùng. ACO là metaheuristic được chỉnh kỹ nhất trong bảng so sánh;
+các bộ khác dùng giá trị mặc định đặt từ đầu.
+
+\noindent\textbf{Q-learning trong LNS+Q.} Trạng thái $s\in\{0,1,2\}$ là $\min(2,\lfloor\log_6(1+g)\rfloor)$, với $g$ là số vòng liên tiếp chưa phá kỷ lục. Hành động $a$ là một trong
+$2\times2\times2=8$ tổ hợp: phá rải rác hay theo đoạn; phá 15\% hay 40\% số ô; có leo cục bộ hay không. Sau mỗi vòng:
+\[ Q(s,a)\gets Q(s,a)+\alpha\big[r+\gamma\max_{a'}Q(s',a')-Q(s,a)\big],\qquad \alpha=0{,}2,\ \gamma=0{,}6, \]
+chọn hành động $\varepsilon$-tham lam với $\varepsilon=0{,}2$. Thưởng $r$ bằng 1 nếu phá kỷ lục, 0,3 nếu chỉ tốt hơn tour hiện tại, 0 nếu không, rồi chia cho $1+$ số lần chấm điểm$/k^2$ để hành
+động đắt phải có ích hơn hẳn mới được ưu tiên. Bảng $Q$ khởi đầu bằng 1, nên lúc đầu mọi hành động đều được thử.
+
+\subsection{Rút gọn bài toán}\label{sec:rutgon}
+Mẫu $v$ \emph{bị trội} bởi mẫu $s$ cùng ô nếu thay $v$ bằng $s$ không bao giờ làm tour dài hơn, tức là
+\begin{equation}\label{eq:troi}
+  \max_{u}\big[c(u,s)-c(u,v)\big]+\max_{w}\big[c(s,w)-c(v,w)\big]\le 0,
+\end{equation}
+với $u,w$ chạy trên mọi đỉnh ngoài ô. Ta bỏ lần lượt các mẫu bị trội trước khi giải. Ý tưởng rút gọn GTSP theo hướng này có ở Gutin và Karapetyan~\cite{rutgon}.
+\begin{menhde}\label{md:rutgon}
+Bỏ một mẫu bị trội không làm thay đổi chi phí tối ưu.
+\end{menhde}
+\begin{proof}
+Lấy một tour tối ưu. Nếu nó không dùng $v$ thì vẫn còn nguyên. Nếu nó đi $u\to v\to w$, thay $v$ bằng $s$ làm chi phí đổi $[c(u,s)-c(u,v)]+[c(s,w)-c(v,w)]$, không
+quá vế trái của~\eqref{eq:troi}, tức không dương. Vậy có tour tối ưu không dùng $v$. Lặp lại cho từng mẫu bị bỏ, mỗi lần xét trên bài toán còn lại.
+\end{proof}
+\noindent\textbf{Cách tính nhanh.} So mọi cặp mẫu của mọi ô tốn $O(N\sum_iP_i^2)$. Nếu $s$ trội $v$ thì chi phí trung bình của $s$ không lớn hơn của $v$, nên chỉ cần duyệt các mẫu từ rẻ tới đắt và so với những mẫu
+\emph{đã giữ}. Ngoài ra mỗi cặp được thử trước trên khoảng 48 đỉnh $u,w$; cặp nào đã trượt ở đó thì chắc chắn trượt trên toàn bộ, vì lấy max trên ít đỉnh hơn chỉ cho giá trị nhỏ hơn. Với $R$ là số mẫu giữ lại của mỗi ô,
+chi phí còn $O(N\sum_iP_iR_i)$, và kết quả không đổi.
+
+\subsection{LNS cải tiến}\label{sec:lnscaitien}
+Bản này giữ khung của Thuật toán~\ref{alg:lns} và đổi ba điểm:
+\begin{itemize}
+  \item \textbf{Chèn chính xác.} Bước sửa gốc chèn một ô khi các ô khác giữ nguyên mẫu. Bản mới giữ bảng đi xuôi và đi ngược của Thuật toán~\ref{alg:dp}, nên chi phí của mỗi chỗ chèn đã
+        tính cả việc \emph{mọi ô khác chọn lại mẫu}. Mỗi lần chèn vẫn tốn $O(kP^2)$.
+  \item \textbf{Số ô bị phá có đuôi nặng}: $P(q)=\log\frac{q+1}{q}/\log(k+1)$ trên $1..k$, thay cho tỉ lệ phá $\rho$. Đa số vòng phá ít, thỉnh thoảng phá rất nhiều, và không còn tham số phải chỉnh.
+        Ý tưởng lấy từ đột biến đuôi nặng trong giải thuật tiến hóa~\cite{duoinang}.
+  \item \textbf{Biên dịch}: vòng lặp lõi viết bằng Numba~\cite{numba}.
+\end{itemize}
+
+\subsection{Cài đặt và kiểm thử}\label{sec:caidat}
+Mã nằm ở \texttt{TV3/ordering/}. Mọi bộ giải kế thừa lớp \texttt{Solver} (nhận một \texttt{GtspProblem}, trả một \texttt{Solution}), nên có thể thay cho nhau mà phần còn lại không đổi.
+\begin{table}[H]\centering\footnotesize
+\caption{Các mô-đun chính và điều được kiểm thử.}\label{tab:maduan}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\hsize=.85\hsize}L>{\hsize=1.15\hsize}L@{}}
+\toprule
+Tệp & Nội dung & Unit test kiểm tra \\ \midrule
+\texttt{problem.py}, \texttt{selector.py} & mô hình GTSP; Thuật toán~\ref{alg:dp}, bản tăng dần & DP bằng vét cạn mọi mẫu; bản tăng dần bằng bản tính lại từ đầu \\
+\texttt{tsp.py} & Thuật toán~\ref{alg:tsp} & 2-opt không còn phép đảo có lợi; hướng tốt nhất đúng là tốt nhất \\
+\texttt{noon\_bean.py} & Thuật toán~\ref{alg:nb}, OR-Tools, LKH & tối ưu của ATSP trừ $(k+1)M$ bằng tối ưu của GTSP; ánh xạ ngược; làm tròn trọng số cho LKH không đổi tour tối ưu \\
+\texttt{exact.py} & Thuật toán~\ref{alg:hk}, vét cạn & Held--Karp bằng vét cạn \\
+\texttt{metaheuristics.py}, \texttt{learning.py} & LNS, memetic, ACO, ILS, Q-learning & lời giải hợp lệ, không kém lời giải đầu, lặp lại được theo seed; chi phí kiến tự tính khớp Thuật toán~\ref{alg:dp} \\
+\texttt{reduction.py}, \texttt{compiled.py} & rút gọn; LNS cải tiến (Numba) & rút gọn không đổi giá trị tối ưu; bản biên dịch khớp bản Python \\
+\texttt{fleet.py} & pin và nhiều drone & cắt tối ưu và lời giải chính xác bằng vét cạn \\
+\texttt{duong\_quet.py} (ngoài gói) & Thuật toán~\ref{alg:lane} & chi phí khớp đường bay; tỉa không mất độ phủ; không ra ngoài vùng; từ chối phương án rẻ hơn mà có chỗ hở \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\noindent Tổng cộng 381 ca kiểm thử, tất cả đều đạt ở lần chạy cuối trên Kaggle.
 
 %=========================================================
 \section{Phân tích (T35)}\label{sec:phantich}
-\paragraph{GTSP là NP-khó.} Cho mỗi cụm đúng một đỉnh và $\ell\equiv0$ thì GTSP chính là TSP,
-mà TSP là NP-khó. Do đó GTSP cũng NP-khó, và không có thuật toán chính xác nào được biết chạy
-trong thời gian đa thức.
+Độ khó đã xét ở Mục~\ref{sec:dokho}. Phần này xét tính đúng, độ phức tạp, và kiểm chứng cả hai bằng đo đạc.
 
-\paragraph{Noon--Bean giữ nguyên lời giải tối ưu.} Phép biến đổi có ba tính chất:
-\begin{enumerate}
-  \item Mọi tour GTSP có chi phí không quá $(k+1)\max c < M$.
-  \item Một tour ATSP rời mỗi cụm đúng một lần dùng $k+1$ cung giữa cụm. Nó phải đi hết vòng
-        trong cụm, vì các cung khác trong cụm bằng $\infty$. Chi phí của nó là
-        $(k+1)M+{}$\emph{chi phí tour GTSP tương ứng}.
-  \item Một tour rời một cụm hai lần trở lên dùng ít nhất $k+2$ cung giữa cụm, nên chi phí
-        $\ge(k+2)M$. Con số này lớn hơn mọi tour ở ý 2.
-\end{enumerate}
-Do đó tour ATSP tối ưu ứng với đúng tour GTSP tối ưu. Notebook kiểm tra điều này trên các
-bài nhỏ (so với vét cạn).
+\subsection{Tính đúng và loại bảo đảm}\label{sec:tinhdung}
+\begin{menhde}\label{md:dp}
+Thuật toán~\ref{alg:dp} trả về tour rẻ nhất trong các tour có thứ tự cụm $\pi$. Phép tính tăng dần cho cùng kết quả.
+\end{menhde}
+\begin{proof}
+Quy nạp theo $j$: $f_j(v)$ là chi phí nhỏ nhất đi từ nhà qua $\pi_1,\dots,\pi_j$ và kết thúc ở $v$, vì đường tốt nhất tới
+$v$ phải đi qua một $u\in V_{\pi_{j-1}}$, và phần tới $u$ cũng phải tốt nhất. Đối xứng, $g_j(v)$ là chi phí nhỏ nhất từ
+$v$ về nhà. Với $\pi'$, bảng xuôi ở $a$ cụm đầu và bảng ngược từ vị trí $b$ chỉ phụ thuộc phần chung nên không đổi; mọi
+tour theo $\pi'$ được tách tại hai mốc đó, và lấy min trên các đỉnh ghép cho đúng chi phí tốt nhất.
+\end{proof}
 
-\paragraph{Vì sao Noon--Bean + OR-Tools kém trong thực tế.} Hằng số $M$ rất lớn so với chi phí
-thật. Mọi phép thay đổi cục bộ làm vỡ một vòng trong cụm đều tốn thêm ít nhất $M$, nên bị loại ngay.
-Vì vậy bộ giải gần như chỉ còn các bước đi rất hạn chế. Thêm nữa, số đỉnh ATSP là $N$ (140 tới 344),
-lớn hơn nhiều so với số ô $k$ (9 tới 23). Các bộ giải chuyên cho ATSP như LKH xử lý tốt hơn, nhưng
-nhóm chưa thử.
+\begin{menhde}\label{md:nb}
+Chi phí ATSP tối ưu bằng chi phí GTSP tối ưu cộng $(k+1)M$, và ánh xạ ngược cho một tour GTSP tối ưu.
+\end{menhde}
+\begin{proof}
+Mọi tour GTSP dùng $k+1$ cung nên có chi phí không quá $(k+1)\max c<M$. Một tour ATSP rời mỗi cụm đúng một lần phải đi
+hết vòng của cụm liền mạch, vì các cung khác trong cụm bằng $\infty$; chi phí của nó là $(k+1)M$ cộng chi phí tour GTSP
+tương ứng. Một tour rời cụm nào đó từ hai lần trở lên dùng ít nhất $k+2$ cung giữa cụm, nên có chi phí
+$\ge(k+2)M$, lớn hơn mọi tour loại trước. Vậy tour ATSP tối ưu thuộc loại trước và ứng với tour GTSP tối ưu.
+\end{proof}
+
+\begin{menhde}\label{md:lns}
+LNS luôn dừng khi hết ngân sách; mọi thứ tự nó xét đều cho tour hợp lệ; chi phí trả về không tăng theo thời gian và không lớn
+hơn chi phí lời giải ban đầu.
+\end{menhde}
+\begin{proof}
+\emph{Bất biến}: $\pi$ luôn là một hoán vị của $k$ ô. Bước phá bỏ $q$ ô khác nhau, bước sửa chèn lại đúng $q$ ô đó, mỗi ô
+một lần. Thuật toán~\ref{alg:dp} chọn đúng một mẫu cho mỗi ô, và mọi cung giữa hai cụm đều hữu hạn, nên tour hợp lệ. Mỗi
+vòng lặp gồm hữu hạn phép tính và ngân sách giảm sau mỗi vòng, nên thuật toán dừng. $\pi^\ast$ chỉ bị thay khi chi phí
+giảm thật sự, và ban đầu bằng $\pi$.
+\end{proof}
+
+\noindent\textbf{Điều LNS không bảo đảm.} Nó không bảo đảm tối ưu và không có tỉ lệ xấp xỉ; memetic, ACO, ILS và Noon--Bean kết
+hợp OR-Tools hay LKH cũng vậy. Vì thế chất lượng phải được đo bằng khoảng cách tới lời giải chính xác. Bảng~\ref{tab:baodam} tóm tắt.
 
 \begin{table}[H]\centering\small
-\caption{Độ phức tạp các bước ($k$ ô, $N$ mẫu, $P$ mẫu nhiều nhất mỗi ô).}\label{tab:dophuctap}
-\begin{tabularx}{\linewidth}{@{}lLl@{}}
+\caption{Bảo đảm, điều kiện dừng và độ phức tạp. $k$: số ô; $N$: số mẫu; $P$: số mẫu nhiều nhất mỗi ô; $q$: số ô bị phá;
+$\ell$: độ dài đoạn bị đổi.}\label{tab:baodam}
+\begin{tabularx}{\linewidth}{@{}lLLll@{}}
 \toprule
-Bước & Ghi chú & Thời gian \\ \midrule
-Láng giềng gần nhất & trên $k$ điểm đại diện & $O(k^2)$ \\
-2-opt & mỗi lượt duyệt mọi cặp & $O(k^2)$ mỗi lượt \\
-\texttt{order\_dp} & chính xác cho một thứ tự & $O(kP^2)$ \\
-Noon--Bean & dựng ma trận $A$ & $O(N^2)$ \\
-Held--Karp GTSP & chính xác; bộ nhớ $O(2^kN)$ & $O(2^kN^2)$ \\
-LNS, một vòng & chèn lại $q$ cụm, rồi \texttt{order\_dp} & $O(qkP^2+kP^2)$ \\
-Memetic, một thế hệ & 10 con, mỗi con 9 lần \texttt{order\_dp} & $O(90\,kP^2)$ \\
+Thuật toán & Bảo đảm & Dừng khi & Thời gian & Bộ nhớ \\ \midrule
+Láng giềng gần nhất & hợp lệ & thăm hết ô & $O(k^2)$ & $O(k^2)$ \\
+2-opt & cực trị cục bộ & hết phép đảo có lợi & $O(k^2)$ mỗi lượt & $O(k^2)$ \\
+Chọn mẫu (DP) & tối ưu cho thứ tự đó & hết ô & $O(kP^2)$ & $O(kP)$ \\
+DP tăng dần & như trên & hết đoạn đổi & $O(\ell P^2)$ & $O(kP)$ \\
+Held--Karp & \textbf{tối ưu toàn cục} & hết tập con & $O(2^kN^2)$ & $O(2^kN)$ \\
+Biến đổi Noon--Bean & giữ nguyên tối ưu & hết cung & $O(N^2)$ & $O(N^2)$ \\
+LNS, một vòng & hợp lệ, không xấu đi & hết ngân sách & $O(qkP+kP^2)$ & $O(N^2)$ \\
+ACO, một con kiến & hợp lệ, không xấu đi & hết ngân sách & $O(kPN)$ & $O(N^2)$ \\
+Tìm kiếm cục bộ, một lượt & cực trị cục bộ nếu đủ ngân sách & hết láng giềng tốt hơn & $O(k^3P^2)$ & $O(N^2)$ \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\paragraph{Cận dưới.} Với $k\le14$, Held--Karp cho \emph{đúng} chi phí tối ưu. Đây là cận dưới
-chặt nhất có thể, nên đo được chính xác \tn{khoảng cách tối ưu}{optimality gap}:
-$(\text{chi phí}-\text{tối ưu})/\text{tối ưu}$. Với $k=20$ và $23$, Held--Karp cần quá nhiều bộ
-nhớ; khi đó nhóm so với lời giải tốt nhất tìm được. Cận dưới bằng \tn{quy hoạch nguyên}{integer
-linear programming, ILP} chưa được làm.
+\noindent\textbf{Vì sao có các bậc này.} \emph{DP}: có $k-1$ bước, mỗi bước lấy min trên $P\times P$ cặp. \emph{Held--Karp}: có $2^k$ tập $S$; với mỗi $S$, mỗi đỉnh $v$ (tối đa $N$) lấy min trên tối đa $N$ đỉnh $u$; phải nhớ
+$D$ và đỉnh trước cho mỗi cặp $(S,v)$. \emph{LNS}: chèn một ô thử mọi chỗ ($\le k$) và mọi mẫu ($\le P$), làm $q$ lần; sau đó chấm điểm một lần bằng DP. \emph{ACO}: ở mỗi bước trong $k$ bước,
+kiến tính $F(v)$ cho cả $N$ đỉnh, mỗi đỉnh lấy min trên tối đa $P$ đỉnh của ô vừa đi. Ma trận $c$ lưu dạng mảng đặc $N\times N$ nên truy cập $O(1)$ và chiếm $8N^2$ byte.
+
+\subsection{Kiểm chứng độ phức tạp bằng thực nghiệm}\label{sec:loglog}
+Ta đo thời gian CPU trên các bài ngẫu nhiên, thay đổi từng kích thước một, rồi khớp đường thẳng trên thang log--log. Nếu
+thời gian tỉ lệ với $x^\alpha$ thì hệ số góc là $\alpha$.
+
+\begin{table}[H]\centering\small
+\caption{Hệ số góc trên thang log--log, kèm khoảng tin cậy 95\%.}\label{tab:loglog}
+\input{bang/do_phuc_tap}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv3_do_phuc_tap.png}
+\caption{Thời gian theo kích thước. Trái: các phép tính đa thức. Phải: Held--Karp trên thang nửa log.}\label{fig:loglog}
+\end{figure}
+\begin{itemize}
+  \item Bậc theo $k$ của DP, bậc của việc duyệt lân cận và của Noon--Bean khớp lý thuyết.
+  \item Theo $P$, hệ số đo được (1,58) \emph{thấp hơn} 2. Truy hồi được tính bằng phép toán mảng, nên ở $P$ nhỏ, chi phí gọi
+        hàm (không phụ thuộc $P$) còn chiếm phần lớn. Hệ số góc giữa hai điểm liên tiếp là 1,2 ở đầu dải và 1,6--1,8 ở
+        cuối dải. $O(kP^2)$ vẫn là cận trên đúng.
+  \item Một vòng LNS có hệ số 1,19, nằm giữa 1 và 2: số hạng $kP^2$ lấn át khi $k$ nhỏ, số hạng $qkP$ với $q\sim k$ lấn át
+        khi $k$ lớn.
+  \item Held--Karp tăng 2,1--2,7 lần khi thêm một ô, và tiến dần tới đường lý thuyết $k(k-1)2^k$.
+\end{itemize}
+
+\subsection{Profiling và bộ nhớ}\label{sec:profiling}
+\begin{table}[H]\centering\small
+\begin{minipage}[t]{0.56\linewidth}\centering
+\caption{Các hàm tốn thời gian nhất của LNS (bản Python; vùng 112: 26 ô, 666 mẫu sau rút gọn, 3000 vòng). Tỉ lệ là thời gian riêng của hàm.}\label{tab:profile}
+\input{bang/profile}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}\centering
+\caption{Bộ nhớ đỉnh trên cùng vùng đó, ngoài ma trận $C$ có sẵn.}\label{tab:bonho}
+\input{bang/bo_nho_bo_giai}
+\end{minipage}
+\end{table}
+\noindent Tính cả các hàm được gọi bên trong, bước \emph{sửa} chiếm 77\% thời gian và việc chấm điểm bằng DP chiếm 18\%. Phần lớn
+thời gian nằm ở nhiều phép toán mảng nhỏ; đây là lý do Mục~\ref{sec:lnscaitien} biên dịch vòng lặp lõi. Tỉ lệ này đo khi bật bộ đo; không bật thì 3000 vòng mất 5,3 giây thay vì
+8,6 giây. LNS cần thêm khoảng 2\,MB ngoài ma trận chi phí.
+
+\begin{table}[H]\centering\small
+\caption{Bộ nhớ đỉnh của Held--Karp ($P=16$).}\label{tab:hkmem}
+\input{bang/bo_nho}
+\end{table}
+\noindent Bộ nhớ của Held--Karp gấp đôi sau mỗi ô, đúng với $O(2^kN)$: bảng $D$ và bảng truy vết chiếm $12\cdot2^kN$ byte. Với
+$k=14$ chỉ cần 42\,MB, nhưng với $k=20$ thì riêng hai bảng đã cần khoảng 3,8\,GB, và thời gian tăng hơn 60 lần.
 
 %=========================================================
 \section{Kết quả (T33, T37)}\label{sec:ketqua}
-\paragraph{Vùng mẫu.} Vùng mẫu có 9 ô. Một hướng quét cho 36 mẫu; mọi hướng hợp lệ cho
-$N=140$ mẫu. Trên 9 điểm đại diện, láng giềng gần nhất cho ngay lời giải tối ưu (bằng Held--Karp),
-và 2-opt không cải thiện thêm. Bảng~\ref{tab:demo} so sánh các phương pháp với lời giải tối ưu.
-
-\begin{table}[H]\centering\small
-\caption{Vùng mẫu: chi phí (độ dài đường bay), khoảng cách tới tối ưu và thời gian.}\label{tab:demo}
-\begin{tabular}{@{}lrrr@{}}
-\toprule
-Phương pháp & Chi phí & Khoảng cách & Thời gian (s) \\ \midrule
-Một hướng + DFS (Choset) & 227,74 & 8,18\% & -- \\
-Một hướng + TSP (2-opt) & 218,55 & 3,81\% & -- \\
-GTSP: Noon--Bean + OR-Tools & 214,36 & 1,82\% & 2,01 \\
-GTSP: LNS & 211,50 & 0,46\% & 0,17 \\
-GTSP: memetic & 210,53 & 0\% & 0,94 \\
-GTSP: Held--Karp (tối ưu) & 210,53 & -- & 0,16 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.9\linewidth]{figures/tv3_tsp.png}
-\caption{Thứ tự ô tìm bằng TSP trên điểm đại diện của các ô (tam giác: điểm nhà). Trái: láng giềng gần nhất; phải: sau 2-opt. Cả hai dài 27,58, bằng tối ưu.}\label{fig:tsp}
-\end{figure}
-
-\paragraph{Sáu vùng ngẫu nhiên.} Các vùng có 10 tới 23 ô và 164 tới 344 mẫu
-(Bảng~\ref{tab:nhieu}).
-
-\begin{table}[H]\centering\small
-\caption{Khoảng cách tới tối ưu. Với seed 5 và 6 (dấu $^\ast$), so với lời giải tốt nhất tìm được.
-``Lạnh/ấm'': OR-Tools tự khởi đầu hoặc khởi đầu từ tour TSP. Thời gian: NB 2\,s; LNS 0,2--0,4\,s;
-memetic 1,0--2,2\,s; Held--Karp 0,2--7,4\,s (tuỳ lần chạy).}\label{tab:nhieu}
-\begin{tabular}{@{}rrr|rrrr|r@{}}
-\toprule
-Seed & Ô & Mẫu & NB lạnh & NB ấm & LNS & Memetic & Tối ưu \\ \midrule
-1 & 11 & 184 & 7,43\% & 1,48\% & 0\% & 0\% & 1337,4 \\
-2 & 10 & 164 & 7,53\% & 2,57\% & 0\% & 0\% & 1368,2 \\
-3 & 14 & 192 & 9,63\% & 8,43\% & 1,67\% & 0,77\% & 1344,1 \\
-4 & 13 & 196 & 10,12\% & 7,41\% & 1,37\% & 0\% & 1447,8 \\
-5 & 20 & 292 & 9,50\% & 7,55\% & 0\% & 0,28\% & 1569,5$^\ast$ \\
-6 & 23 & 344 & 17,66\% & 6,30\% & 0\% & 0,84\% & 1510,5$^\ast$ \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[H]\centering
-\includegraphics[width=0.75\linewidth]{figures/tv3_hoi_tu.png}
-\caption{Đường hội tụ trên seed 3: chi phí tốt nhất theo thời gian.}\label{fig:hoitu}
-\end{figure}
-
-\paragraph{Nhận xét.}
+\subsection{Thiết lập}\label{sec:thietlap}
 \begin{itemize}
-  \item LNS và memetic luôn cách tối ưu dưới 2\%. LNS nhanh nhất (0,2--0,4\,s), nên được chọn làm
-        bộ giải mặc định của pipeline. Memetic chậm hơn nhưng ổn định hơn trên các bài cỡ vừa.
-  \item Noon--Bean + OR-Tools với khởi đầu lạnh kém hơn cả cách cơ sở TSP ở mọi vùng ngẫu nhiên
-        (7--18\%). Khởi đầu ấm giúp nhiều, nhưng ở 5/6 vùng nó không cải thiện được tour ban đầu.
-        Riêng vùng mẫu nhỏ, khởi đầu lạnh lại tốt hơn (211,71 so với 215,39). Phương pháp này phụ
-        thuộc nhiều vào lời giải đầu, đúng như phân tích về hằng số $M$ ở mục~\ref{sec:phantich}.
-  \item Held--Karp nhanh khi $k\le14$ (dưới 8\,s), nên đủ dùng làm mốc đo khoảng cách trên các
-        vùng thực tế cỡ nhỏ.
+  \item \textbf{Dữ liệu.} 12 vùng ngẫu nhiên (seed 101--112, 2--7 lỗ, 7--26 ô) \emph{chỉ dùng để báo cáo}. Tham số được chọn và độ
+        nhạy được đo trên các vùng khác.
+  \item \textbf{Mô hình.} Mỗi ô được quét theo hướng mọi cạnh của vùng. Bước chuyển giữa hai lượt đi theo đường ngắn nhất \emph{trong} vùng bay, vì nối thẳng có thể cắt vật cản ở ô lõm. Chi phí của
+        một mẫu cộng thêm công ước tính để bay vét phần nó bỏ sót. Mọi bộ giải nhận cùng bài toán đã rút gọn (Mục~\ref{sec:rutgon}).
+  \item \textbf{Số lần chạy.} 30 seed cho mỗi cặp (thuật toán, vùng); báo cáo median của khoảng cách tới lời giải tham chiếu.
+  \item \textbf{Ngân sách bằng nhau.} 0,5 giây CPU mỗi lần chạy. Dùng giây CPU của tiến trình thay cho đồng hồ, vì máy có thể chạy
+        việc khác cùng lúc. Một giây CPU trên máy đang bận làm được ít việc hơn, nên ở mỗi seed mọi bộ giải chạy lần lượt ngay sau nhau: máy nhanh hay chậm thì tất cả cùng chịu.
+  \item \textbf{Tham chiếu.} Lời giải Held--Karp khi $k\le14$; nếu không, lời giải tốt nhất mọi thuật toán tìm được (dấu $^\ast$).
+        Khi đó khoảng cách thật tới tối ưu có thể lớn hơn số trong bảng.
+  \item \textbf{Kiểm định.} Wilcoxon ghép cặp hai phía trên median của 12 vùng, hiệu chỉnh Holm.
+  \item \textbf{Máy.} Kaggle, Linux, 4 CPU x86-64, Python 3.13.16, NumPy 2.1.3, SciPy 1.16.3, Shapely 2.2.0, OR-Tools 9.15.
+\end{itemize}
+
+\subsection{Các chỉ số bắt buộc của bài toán phủ}\label{sec:chiso}
+Đề yêu cầu báo cáo độ phủ, độ dài, số lần quay, phần quét chồng và thời gian chạy. Bảng~\ref{tab:chiso} đo cả năm trên \emph{đường bay thật} của ba cách: TSP một hướng tốt nhất (T),
+GTSP giải bằng LNS (G, trung vị 30 seed) và cách đề xuất ở Mục~\ref{sec:duongquet} (Đ, trung vị 3 seed). Ở đây mục tiêu chỉ là độ dài, chưa tính công quay.
+\begin{table}[H]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\caption{Năm chỉ số bắt buộc trên 12 vùng báo cáo. Bề rộng vệt quét: 5 đơn vị.}\label{tab:chiso}
+\input{bang/chi_so}
+\end{table}
+\begin{itemize}
+  \item \textbf{Độ phủ và an toàn.} Mọi lượt chạy phủ từ 99,90\% diện tích trở lên và không có đoạn nào ra ngoài vùng bay.
+  \item \textbf{Độ dài.} GTSP ngắn hơn TSP ở cả 12 vùng, trung bình 5,9\% (0,9--17,4\%). Cách đề xuất ngắn hơn GTSP ở cả 12 vùng, trung bình 24,5\% (12,7--34,8\%). Cả hai có $p<0{,}001$ (Wilcoxon).
+  \item \textbf{Vì sao giảm được nhiều như vậy.} Khi mỗi ô tự quét trọn vẹn, các vệt ở ranh giới ô đè lên nhau: trung bình 33,2\% diện tích bị quét lặp. Cách đề xuất chỉ còn 4,8\%.
+  \item \textbf{Số lần quay thì không tốt nhất.} Trung bình TSP quay 78 lần, cách đề xuất 82, GTSP 95. Khi mục tiêu chỉ là độ dài, thuật toán sẵn sàng quay thêm để bay ngắn hơn. Mục~\ref{sec:ungdung} và~\ref{sec:duongquet} tính
+        cả thời gian quay vào mục tiêu.
+  \item \textbf{Thời gian chạy.} Phần lớn là dựng mô hình (đường bay an toàn giữa mọi cặp mẫu). Cách đề xuất tốn thêm khoảng nửa phút một vùng.
+\end{itemize}
+
+\subsection{So sánh các bộ giải}
+\begin{table}[H]\centering\small
+\caption{Median khoảng cách (\%) tới lời giải tham chiếu, 30 seed, 0,5 giây CPU. Cột TSP: một hướng quét tốt nhất. NB: Noon--Bean, giải bằng OR-Tools từ lời giải tự dựng (\emph{lạnh}) hay từ lời giải tham lam (\emph{ấm}), hoặc bằng LKH.}\label{tab:nhieu}
+\vuakho{\input{bang/so_sanh}}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Tóm tắt trên 12 vùng: trung bình của median và của IQR, lần chạy kém nhất, tỉ lệ lần chạy trúng lời giải tham chiếu, giây CPU thật.}\label{tab:tomtatbogiai}
+\input{bang/tom_tat_bo_giai}
+\end{table}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Khoảng tứ phân vị (Q1--Q3) của khoảng cách (\%) trong 30 seed.}\label{tab:iqr}
+\vuakho{\input{bang/so_sanh_iqr}}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{LNS so với từng bộ giải khác trên 12 vùng.}\label{tab:wilcoxon}
+\input{bang/wilcoxon}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.75\linewidth]{figures/tv3_so_sanh_30_seed.png}
+\caption{Phân bố median khoảng cách trên 12 vùng.}\label{fig:sosanh}
+\end{figure}
+\begin{itemize}
+  \item \textbf{Trong các bộ giải dùng đúng 0,5 giây, LNS tốt nhất}: trung bình các median là 0,33\%, và bằng 0\% ở cả bốn vùng biết lời giải tối ưu. Sau hiệu chỉnh Holm, nó hơn có ý nghĩa so với Noon--Bean + OR-Tools, memetic và LNS+Q; so với
+        LNS+LS ($p=0{,}078$), ACO ($p=0{,}094$) và ILS ($p=0{,}22$) thì \emph{chưa đủ bằng chứng}.
+  \item \textbf{Noon--Bean + LKH có sai số thấp nhất, 0,13\%, nhưng tốn gần gấp ba thời gian} (trung vị 1,46 giây CPU), vì phần chuẩn bị của LKH không ngắt được. Khác biệt với LNS chưa có ý nghĩa thống kê ($p=0{,}22$). Bảng~\ref{tab:lkh} so sánh khi thời gian bằng nhau.
+  \item \textbf{ACO tốt ở bài nhỏ, kém dần khi bài lớn}: tới 17 ô thì bằng 0\% ở 6 trong 8 vùng (hai vùng kia 0,14\% và 0,36\%), nhưng 4,68\% ở 26 ô, và lần chạy tệ nhất cách tới 12,19\%. Lý do có lẽ là bài càng lớn thì càng ít đợt kiến chạy xong trong 0,5 giây. Nhìn chung ACO (0,80\%) không khác có ý nghĩa so với ILS,
+        LNS+Q và LNS+LS, dù là bộ được chỉnh kỹ nhất.
+  \item \textbf{Học tăng cường không giúp ích.} LNS+Q và đối chứng chọn ngẫu nhiên LNS+LS cùng cách 0,58\%, và cả hai kém LNS thường. Khi theo dõi quá trình học của bản biên dịch trên hai vùng phát triển, 99\% mức cải
+        thiện xảy ra trong 2--4\% đầu của ngân sách. Sau đó hầu như không còn phần thưởng, nên bảng Q gần bằng 0 và không có gì để học.
+  \item \textbf{Memetic kém dần khi bài lớn}: 0\% ở 7--9 ô nhưng 10,81\% ở 26 ô.
+  \item \textbf{Noon--Bean + OR-Tools yếu nhất} (cách khoảng 14\%), trong khi cùng phép biến đổi đó mà giải bằng LKH thì gần tối ưu. Vậy khó khăn nằm ở \emph{tìm kiếm}, không ở phép biến đổi (Mệnh đề~\ref{md:nb}): mọi bước dời nhỏ đều làm vỡ vòng của một cụm và phải trả thêm $M$, còn bước dời
+        nhiều cạnh cùng lúc của LKH thì vượt qua được. Ngoài ra hàm chi phí truyền vào OR-Tools viết bằng Python nên chậm hơn khả năng thật của thư viện; từ 12 ô trở lên, khởi đầu lạnh và ấm cho cùng kết quả, tức là 0,5 giây hầu như chỉ đủ dựng lời giải đầu.
+  \item \textbf{Lợi ích của việc chọn hướng quét.} TSP một hướng tốt nhất kém lời giải tham chiếu 1,4--17,7\%, trung bình 10,6\%, dù hai bên được chọn từ cùng một tập hướng.
+\end{itemize}
+
+\begin{table}[H]\centering\small
+\caption{Khi LNS được dùng đúng số giây CPU mà LKH đã dùng: median khoảng cách (\%), 30 seed. Lượt chạy riêng; tham chiếu là lời giải tối ưu, hoặc lời giải tốt nhất trong lượt này (dấu $^\ast$).}\label{tab:lkh}
+\input{bang/so_voi_lkh}
+\end{table}
+\noindent\textbf{Khi thời gian bằng nhau thì ba cách gần như ngang nhau}: LNS cải tiến 0,07\%, LKH 0,10\%, LNS 0,13\%, không cặp nào khác nhau có ý nghĩa thống kê ($p\ge0{,}25$). Vậy với cỡ bài ở đây, viết riêng một bộ giải GTSP không cho lời giải tốt hơn hẳn so với đổi sang ATSP rồi dùng LKH. Cái lợi của LNS
+là dừng được bất cứ lúc nào và dùng lại được cho giới hạn pin, nhiều drone (Mục~\ref{sec:morong}) và tập đường quét thay đổi (Mục~\ref{sec:duongquet}), những bài mà một ma trận ATSP cố định không diễn tả trực tiếp được.
+
+\subsection{LNS cải tiến: vùng để dành và bộ chuẩn}\label{sec:chamdiem}
+LNS cải tiến được phát triển trên vùng 201--210 và các bài ngẫu nhiên. Nó được chấm một lần trên hai bộ không dùng để chỉnh: 20 vùng seed 301--320, và 57 bài GTSPLIB~\cite{gtsplib} (10--89 cụm)
+có lời giải tốt nhất đã công bố. (Một bài GTSPLIB, \texttt{10att48}, từng được chạy thử bằng bản cũ để kiểm bộ đọc.) Với GTSPLIB, ngân sách được giảm từ 5 giây và 10 seed xuống 2 giây và 5 seed vì
+thiếu giờ máy, trước khi xem kết quả.
+\begin{table}[H]\centering\small
+\caption{Vùng để dành: trung bình median khoảng cách tới lời giải tốt nhất từng thấy, 30 seed. $p$: so với bản ở dòng cuối.}\label{tab:chamdiem}
+\input{bang/cham_diem_cuoi}
+\end{table}
+\begin{table}[H]\centering\footnotesize
+\caption{Khoảng cách tới lời giải tốt nhất đã công bố trên GTSPLIB.}\label{tab:gtsplib}
+\input{bang/gtsplib}
+\end{table}
+\begin{itemize}
+  \item \textbf{Bản đầy đủ tốt hơn rõ}: khoảng cách giảm từ 0,88\% xuống 0,16\%; hơn bản Python ở 17 vùng, bằng ở 3, không kém ở vùng nào.
+  \item \textbf{Hai thay đổi phải đi cùng nhau.} Chỉ dùng LNS cải tiến mà không rút gọn thì không hơn bản Python (0,94\% so với 0,88\%), vì chèn chính xác tốn $O(kP^2)$ và $P$ còn lớn.
+  \item \textbf{GTSPLIB}: đạt lời giải tốt nhất đã công bố ở 56/57 bài (bản Python: 45/57); bài còn lại cách 2,22\%.
+  \item \textbf{Điểm yếu}: trên bài có chi phí hoàn toàn ngẫu nhiên (không có hình học), bản này vẫn cách lời giải tốt nhất khoảng 10\%.
+\end{itemize}
+
+\subsection{Ablation và độ nhạy tham số của LNS}\label{sec:donhay}
+Mỗi lần đổi một tham số và giữ các tham số khác ở mặc định; 10 vùng riêng (seed 201--210), 15 seed, 0,5 giây CPU, bản Python. Các giá trị trong
+Bảng~\ref{tab:donhay} là toàn bộ không gian tham số đã thử ở bước này.
+
+\begin{table}[H]\centering\small
+\caption{Độ nhạy của LNS. Hai cột cuối so từng biến thể với cấu hình mặc định.}\label{tab:donhay}
+\input{bang/do_nhay}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/tv3_do_nhay.png}
+\caption{Median khoảng cách theo tỉ lệ phá (trái) và nhiệt độ (phải).}\label{fig:donhay}
+\end{figure}
+\begin{itemize}
+  \item Sau hiệu chỉnh Holm, \textbf{không khác biệt nào có ý nghĩa thống kê}; các nhận xét sau chỉ là xu hướng.
+  \item \textbf{Tỉ lệ phá}: $\rho=0{,}1$ kém mặc định ở 9/10 vùng (0,94\% so với 0,50\%), vì bỏ quá ít ô thì khó thoát cực trị cục bộ. Trong khoảng 0,2--0,8 kết quả gần như nhau.
+  \item \textbf{Nhiệt độ}: quá cao ($0{,}1$) kém hơn ở 7 vùng và bằng ở 3 vùng.
+  \item \textbf{Kiểu phá}: chỉ phá theo đoạn cho trung bình tốt hơn một chút (0,36\%). Nhóm giữ cấu hình mặc định đã chọn từ trước, không đổi theo kết quả này.
+\end{itemize}
+
+%=========================================================
+\section{Mở rộng: giới hạn pin và nhiều drone}\label{sec:morong}
+\subsection{Bài toán}
+Drone thật có pin hữu hạn, và nhiều việc dùng nhiều drone cùng lúc. Đường bay được chia thành các \emph{chuyến}: mỗi chuyến xuất phát từ nhà, quét trọn vài ô, rồi về nhà. Với các chuyến có chi phí
+$t_1,\dots,t_r$:
+\begin{itemize}
+  \item \textbf{Giới hạn pin}: một drone thay pin giữa các chuyến. Tối thiểu $\sum_i t_i$ với $t_i\le B$.
+  \item \textbf{Nhiều drone}: $m$ drone bay cùng lúc. Tối thiểu $\max_i t_i$ với $r\le m$.
+\end{itemize}
+Cả hai đều NP-khó: với $m=1$, bài thứ hai chính là GTSP; với $B$ đủ lớn, bay một chuyến là tối ưu (ghé nhà giữa chừng không làm đường ngắn
+hơn, do bất đẳng thức tam giác), nên bài thứ nhất cũng là GTSP. Cách làm thường gặp là tối ưu một tour liền rồi
+mới cắt~\cite{beasley,prins}. Phần này tối ưu \emph{đồng thời} thứ tự ô, cách quét và chỗ cắt.
+
+\subsection{Cắt tối ưu một thứ tự cho trước}
+Gọi $t(i,j)$ là chi phí nhỏ nhất của chuyến quét các ô $\pi_{i+1},\dots,\pi_j$, tính bằng Thuật toán~\ref{alg:dp}. Đặt $t(i,j)=\infty$ nếu
+vượt $B$. Gọi $E_r(j)$ là mục tiêu tốt nhất khi quét $j$ ô đầu với tối đa $r$ chuyến:
+\begin{equation}\label{eq:split}
+  E_r(j)=\min\Big\{E_{r-1}(j),\ \min_{0\le i<j} E_{r-1}(i)\oplus t(i,j)\Big\},\qquad E_0(0)=0,
+\end{equation}
+với $\oplus$ là phép cộng (pin) hoặc phép lấy max (nhiều drone).
+\begin{menhde}\label{md:split}
+Với thứ tự $\pi$ cho trước, \eqref{eq:split} cho cách cắt và cách quét tối ưu, trong $O(k^2P^2+rk^2)$.
+\end{menhde}
+\begin{proof}
+Hai chuyến chỉ gặp nhau ở nhà, nên cách quét của chuyến này không ảnh hưởng chi phí chuyến kia. Cả $+$ và $\max$ đều không giảm theo
+từng đối số, và ràng buộc $t\le B$ càng dễ thỏa khi $t$ nhỏ. Vì vậy trong một lời giải tối ưu có thể thay mỗi chuyến bằng chuyến rẻ nhất
+trên cùng đoạn ô mà không làm xấu mục tiêu. Bài toán còn lại là chọn các mốc cắt, và \eqref{eq:split} đúng bằng quy nạp theo số
+chuyến. Tính $t(i,\cdot)$ cho một $i$ tốn $O(kP^2)$, nên mọi cặp tốn $O(k^2P^2)$.
+\end{proof}
+\noindent\textbf{Tìm thứ tự.} LNS (Thuật toán~\ref{alg:lns}) dùng \eqref{eq:split} để chấm điểm thứ tự. Bước sửa chèn ô vào một chặng của
+một chuyến, kể cả chặng rời nhà và về nhà; với nhiều drone thì ưu tiên chuyến đang ngắn. Chuyến vượt pin bị phạt nặng hơn mọi lời giải
+hợp lệ.
+
+\noindent\textbf{Lời giải chính xác} cho $k\le12$: bảng \eqref{eq:hk} cho chuyến rẻ nhất của \emph{mọi} tập ô, sau đó quy hoạch động chia tập tất
+cả các ô thành các chuyến, tốn $O(2^kN^2+r3^k)$. Unit test đối chiếu cả hai thuật toán với vét cạn.
+
+\subsection{Kết quả trên vùng ngẫu nhiên}
+$B_0$ là pin nhỏ nhất đủ quét riêng từng ô. Bốn cách làm dùng cùng 0,3 giây CPU:
+\begin{itemize}
+  \item \emph{Cắt tham lam}: tối ưu một tour liền, bay tới khi hết pin thì về. Với $m$ drone, mỗi chuyến đầy tới $1/m$ độ dài tour,
+        drone cuối nhận phần còn lại.
+  \item \emph{Cắt tối ưu}: cùng tour đó, cắt bằng \eqref{eq:split}.
+  \item \emph{Đồng thời}: một nửa thời gian tìm tour liền, một nửa tối ưu thẳng mục tiêu nhiều chuyến.
+  \item \emph{Cắt của TV2}: cùng tour đó, cắt bằng \texttt{split\_by\_battery}, vốn được phép dừng \emph{giữa} một ô.
+\end{itemize}
+\begin{table}[H]\centering\small
+\caption{Thay đổi trung bình của mục tiêu so với cắt tham lam (âm là tốt hơn), 12 vùng, 30 seed. $p$: Wilcoxon giữa đồng thời và cắt tối
+ưu. Cột cuối: khoảng cách của cách đồng thời tới lời giải chính xác, trên ba vùng có $k\le12$.}\label{tab:doibay}
+\input{bang/doi_bay}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.65\linewidth]{figures/tv3_doi_bay.png}
+\caption{Chuyến dài nhất theo số drone.}\label{fig:doibay}
+\end{figure}
+\begin{itemize}
+  \item \textbf{Tối ưu đồng thời tốt hơn cắt tối ưu} ở cả sáu bài toán, và khác biệt có ý nghĩa ($p\le0{,}005$ sau hiệu chỉnh Holm).
+        Lý do: tour liền ngắn nhất không nhất thiết là tour dễ cắt nhất.
+  \item \textbf{Với nhiều drone, phần lớn lợi ích đến từ cách cắt.} Với 3 drone, chỉ thay cắt tham lam bằng \eqref{eq:split} đã giảm 25,2\%;
+        tối ưu đồng thời nâng lên 28,8\%. Cắt tham lam yếu vì drone cuối phải nhận mọi ô còn lại (Hình~\ref{fig:doibay}).
+  \item \textbf{Pin càng nhỏ thì lợi ích càng lớn}: từ 4,1\% ở $2B_0$ lên 8,0\% ở $1{,}1B_0$, vì phải cắt nhiều hơn.
+  \item \textbf{So với cách cắt của TV2}, cách đồng thời ngắn hơn ở cả 12 vùng với cả ba mức pin, dù không được dừng giữa ô. Tuy vậy cách của
+        TV2 vẫn cần thiết khi pin không đủ cho trọn một ô ($B<B_0$), trường hợp mà mô hình ở đây không giải được.
+  \item \textbf{Khoảng cách tới tối ưu} trung bình không quá 0,42\%, nhưng chỉ đo được trên ba vùng nhỏ nhất (7, 9 và 12 ô). Trên các vùng lớn hơn thì
+        không biết lời giải còn cách tối ưu bao xa.
+\end{itemize}
+
+\subsection{Ruộng thật: Fields2Benchmark}\label{sec:ruongthat}
+Bộ dữ liệu Fields2Benchmark~\cite{f2b} (CC BY 4.0) gồm 350 ruộng ở Hà Lan, Estonia và Litva. Nhóm dùng \emph{tất cả 49 ruộng có vật cản}.
+Kinh/vĩ độ được chiếu sang mét. Biên số hóa có tới hàng trăm đỉnh, nên được giảm đỉnh (Douglas--Peucker, sai lệch tối đa 1\% cạnh dài), và
+vật cản nhỏ hơn 0,1\% diện tích ruộng bị bỏ qua. Diện tích sai khác sau khi giảm đỉnh trung bình 1,7\% (0,2--5,3\%). Các ruộng rộng
+0,5--20,4\,ha và phân rã thành 4--23 ô.
+
+\noindent\textbf{Ruộng và vật cản đều là thật.} Tệp dữ liệu ghi kinh độ, vĩ độ, nên có thể đặt từng ruộng lên ảnh chụp từ trên cao. Nhóm lấy ảnh từ dịch vụ bản đồ công khai của Cục Đất đai và Không gian Estonia~\cite{maaamet} cho 26 ruộng ở nước này
+(dịch vụ tương ứng của Litva không cho truy cập tự động). Hình~\ref{fig:vatcan} cho thấy biên trong dữ liệu chạy đúng mép ruộng, và các lỗ đúng là ao, cụm cây, nhà ở. Dữ liệu và ảnh có thể khác năm chụp, nên có chỗ lệch nhỏ.
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/tv3_vat_can_that.png}
+\caption{Sáu ruộng thật ở Estonia, chọn để thấy các loại vật cản khác nhau. Viền trắng: vùng bay sau khi giảm đỉnh, tức đúng dữ liệu mà thuật toán nhận. Vùng đỏ: vật cản.}\label{fig:vatcan}
+\end{figure}
+
+\noindent\textbf{Chất lượng tìm kiếm} (chi phí là độ dài, 30 seed, 0,3 giây CPU). Rút gọn (Mục~\ref{sec:rutgon}) chỉ giữ lại trung bình 25\% số mẫu quét. Trong 45 ruộng
+giải được chính xác, trung vị của LNS đạt đúng tối ưu ở 44 ruộng; ruộng còn lại cách 0,14\%. Phần lớn ruộng chỉ có 4--10 ô nên đây là các bài dễ. Với \textbf{ba drone},
+tối ưu đồng thời giảm chuyến dài nhất trung bình 20,3\% so với cắt tham lam và 4,3\% so với cắt tối ưu; so với cắt tối ưu, nó tốt hơn ở 23 ruộng, bằng ở 26 và không kém ở ruộng nào
+($p<0{,}001$).
+
+\noindent\textbf{Chọn cả hướng chia ô} (chi phí là thời gian chụp ảnh, Mục~\ref{sec:ungdung}, 3 seed). Mỗi hướng chia ô cho một bài GTSP khác. Nhóm xếp các hướng cạnh của ruộng và vật cản
+theo tổng bề rộng nhỏ nhất của các ô, rồi giải đầy đủ 5 hướng đứng đầu. TSP được dùng cùng 5 hướng đó và cũng tự giữ hướng tốt nhất.
+\begin{table}[H]\centering\small
+\caption{Lợi ích của thứ tự bay và của hướng chia ô, 49 ruộng thật.}\label{tab:huongchiao}
+\input{bang/huong_chia_o}
+\end{table}
+\begin{itemize}
+  \item Giữ nguyên hướng chia ô, GTSP nhanh hơn TSP trung bình 6,2\%. Chọn thêm hướng chia ô thì đạt 11,3\%.
+  \item Hướng chia ô có ích cho \emph{cả hai} cách: riêng TSP cũng nhanh hơn 5,5\%. Vì vậy so sánh công bằng là dòng cuối: khi cả hai cùng được chọn hướng, GTSP hơn TSP 6,1\%.
+  \item Mọi phương án phủ ít nhất 99,90\% và không bay ra ngoài vùng. Số lần quay trung bình giảm từ 33,3 xuống 30,1.
+\end{itemize}
+
+\subsection{Bốn ứng dụng: thời gian bay gồm cả lúc quay}\label{sec:ungdung}
+Các phần trên chỉ tính độ dài. Thiết bị thật còn phải hãm, quay rồi tăng tốc lại, nên ở đây chi phí là \emph{thời gian}:
+\[ T=\frac{\text{độ dài}}{v}+t_q\cdot(\text{số lần quay}). \]
+Số lần quay trên đường nối từ mẫu $u$ sang mẫu $v$ chỉ phụ thuộc cặp $(u,v)$: hướng rời $u$, các góc của đường nối ngắn nhất và hướng vào
+$v$ đều đã biết. Vì vậy $T$ cộng được thẳng vào $C[u,v]$, mọi thuật toán giữ nguyên, và giá trị mô hình khớp với thời gian đo lại trên đường
+bay đã ghép ở mọi lần chạy (sai khác dưới $10^{-9}$ giây).
+
+\begin{table}[H]\centering\small
+\caption{Thiết lập của bốn ứng dụng. Các số này là \textbf{giả định} theo cỡ thiết bị, không phải số đo. $B_1$: pin nhỏ nhất để quét
+riêng được từng ô khi mọi ô cùng một hướng.}\label{tab:thietlapud}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Ứng dụng & $v$ (m/s) & $t_q$ (s) & Bề rộng quét (m) & Mục tiêu \\ \midrule
+Chụp ảnh & 10 & 4 & 20 & tổng thời gian, một drone \\
+Phun thuốc & 5 & 3 & 6 & tổng thời gian, mỗi chuyến tối đa $1{,}5B_1$ \\
+Cứu nạn & 12 & 4 & 30 & chuyến lâu nhất trong ba drone \\
+Robot cắt cỏ & 1 & 5 & 2 & tổng thời gian, một robot \\ \bottomrule
+\end{tabular}
+\end{table}
+\noindent\textbf{Hình của vệt quét.} Theo quy ước đo chung của nhóm, vệt của một lượt quét là hình chữ nhật rộng $d$, nhô thêm $d/2$ ở hai đầu: đó là khung ảnh \emph{vuông} của máy ảnh. Bảng~\ref{tab:ungdung} dùng quy ước này cho cả bốn
+ứng dụng, vì ở đây cả hai cách đều bay hết các lượt quét của ô. Đầu phun và đĩa cắt thì không trùm ra trước như khung ảnh; Mục~\ref{sec:bonungdung} dùng vệt \emph{tròn} cho hai ứng dụng đó.
+
+\noindent Mỗi ứng dụng chạy trên cả 49 ruộng, 10 seed. Cách cơ sở là TSP với hướng quét tốt nhất \emph{theo chính mục tiêu đó}, rồi cắt chuyến
+tối ưu; hai bên được chọn từ cùng một tập hướng.
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{GTSP theo ô (cột \emph{Đề xuất}) so với TSP: thời gian trung bình trên 49 ruộng (trung vị 10 seed của mỗi ruộng).}\label{tab:ungdung}
+\vuakho{\input{bang/ung_dung}}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.85\linewidth]{figures/tv3_ung_dung.png}
+\caption{Mức giảm thời gian trên từng ruộng.}\label{fig:ungdung}
+\end{figure}
+\begin{itemize}
+  \item \textbf{Vì sao mức lợi khác nhau.} Quãng đường quét tối thiểu xấp xỉ diện tích chia bề rộng quét. TSP bay gấp trung bình 1,11 lần mức đó với robot
+        cắt cỏ, 1,36 lần khi phun thuốc, 1,95 lần khi chụp ảnh và 3,05 lần khi cứu nạn; mức giảm tăng đúng theo thứ tự này. Dải quét càng rộng so với
+        ruộng thì phần bay ngoài quét càng lớn, và đó là phần duy nhất cách theo ô rút ngắn được.
+  \item \textbf{Phun thuốc và robot cắt cỏ gần như không lợi thêm} (1,2\% và 0,4\%). Với dải quét hẹp, một hướng quét tốt là đủ.
+  \item \textbf{Số lần quay cũng giảm} khi được tính vào chi phí: 34,1 xuống 30,7 lần khi chụp ảnh, trong khi ở mô hình chỉ tính độ dài nó tăng.
+  \item \textbf{Độ phủ.} Mọi phương án phủ ít nhất 99,90\% và không bay ra ngoài vùng.
+  \item \textbf{Cứu nạn chưa ổn định giữa các seed}: ở ruộng xấu nhất, lần chạy tệ nhất lâu hơn lần tốt nhất 24\%. Nên chạy vài lần rồi lấy kết quả tốt nhất.
+\end{itemize}
+
+%=========================================================
+\section{Đề xuất: LNS trên tập đường quét}\label{sec:duongquet}
+\subsection{Chỗ còn lãng phí của mô hình theo ô}
+GTSP theo ô tối ưu trên các mẫu zig-zag \emph{có sẵn} của từng ô. Mỗi ô tự chia các lượt quét của mình, nên số lượt được làm tròn lên ở từng ô,
+vệt quét chồng nhau ở chỗ giáp ranh, và đã vào ô là phải quét xong mới được ra. Không thứ tự ô nào bỏ được phần lãng phí đó.
+
+\noindent\textbf{Các công trình gần nhất.} Tất cả đều chọn tập đường quét (hoặc tập mẫu quét) \emph{trước}, rồi mới tối ưu thứ tự:
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}l>{\hsize=1.05\hsize}L>{\hsize=.95\hsize}L@{}}
+\toprule
+Công trình & Tập đường được chọn thế nào & Phần được tối ưu sau đó \\ \midrule
+Hameed và cộng sự 2011~\cite{hameed} & cả ruộng một hướng, tìm hướng tốt & thứ tự các đường (di truyền) \\
+Zhou và cộng sự 2014~\cite{zhou} & một hướng, chia khối quanh vật cản & thứ tự các khối \\
+Bochkarev và Smith 2016~\cite{bochkarev} & chia vùng sao cho ít đường nhất & tour trên các đường (GTSP) \\
+Ramesh và cộng sự 2022~\cite{ramesh} & ít đường nhất, song song trục, bằng quy hoạch tuyến tính & tour trên các đường (GTSP) \\
+Höffmann và cộng sự 2023~\cite{hoffmann}, Fields2Cover~\cite{f2c} & chia ô, mỗi ô một hướng & thứ tự các đường hoặc các ô \\
+PUGS 2026~\cite{pugs} & phân rã mới, vài mẫu zig-zag cho mỗi phần & đồng thời mẫu và thứ tự các phần \\
+MRCPP 2026~\cite{mrcpp} & cả vùng một hướng & chia đường cho các robot (mTSP) \\
+Xue và Jalaeian-Farimani 12/2026~\cite{xue} & cả vùng một hướng & thứ tự, và \emph{điểm đầu, điểm cuối} của từng đường (máy kéo) \\
+\textbf{Đề xuất} & \textbf{thay đổi trong lúc tìm kiếm} & \textbf{đồng thời tập đường và thứ tự} \\ \bottomrule
+\end{tabularx}
+\end{table}
+\noindent Trong phạm vi tài liệu đã tra, nhóm chưa thấy công trình nào thêm, bỏ và đổi hướng các đường quét trong lúc tối ưu thứ tự. Gần nhất là Xue và Jalaeian-Farimani, đăng ngày 1/12/2026: họ dời hai đầu của từng đường trong lúc định tuyến. Nhóm chưa rà soát đầy đủ nên không khẳng định là đầu tiên.
+
+\subsection{Thuật toán}
+Lời giải là một tập đường quét $L$ và một tour. Mỗi đường là một cụm GTSP có hai đỉnh, ứng với hai chiều bay. Vệt quét $S(l)$ của đường $l$ là phần được phủ khi bay dọc $l$, cắt với vùng bay $R$. Với máy ảnh, đó là hình chữ nhật rộng $d$,
+nhô thêm $d/2$ ở hai đầu (khung ảnh vuông); với đầu phun và đĩa cắt, hai đầu là nửa hình tròn đường kính $d$. Một điểm lệch ngang $s$ so với đường thì được phủ khi đường tới cách nó không quá $h(s)$ theo chiều dọc: $h(s)=d/2$ với khung vuông, $h(s)=\sqrt{d^2/4-s^2}$ với hình tròn.
+\begin{algorithm}[H]
+\caption{LNS trên tập đường quét (\texttt{LaneSearch})}\label{alg:lane}
+\begin{algorithmic}[1]
+\Require một hay nhiều phương án phủ đủ (ở đây: GTSP theo ô, và cả ruộng một hướng), ngân sách
+\State tỉa các lượt quét của mỗi phương án, xếp tour bằng LNS; $L\gets$ tập đường rẻ nhất
+\While{còn ngân sách}
+  \State bỏ $m$ đường gần một đường ngẫu nhiên, $P(m)=\log\frac{m+1}{m}/\log(|L|+1)$ \Comment{phá}
+  \State lấp mỗi mảnh hở bằng các đường song song cách nhau không quá $d$, theo một hướng cạnh ngẫu nhiên \Comment{phủ}
+  \State với mỗi đường $l$ mới hoặc chạm đường mới, theo thứ tự ngẫu nhiên: \Comment{tỉa}
+  \Statex \hspace{2.6em} $E\gets S(l)\setminus\bigcup_{l'\ne l}S(l')$; bỏ $l$ nếu $E=\emptyset$, nếu không thì rút ngắn $l$ vừa đủ phủ $E$
+  \State chèn chính xác các đường đã đổi vào tour, rồi chạy LNS thứ tự một số vòng cố định \Comment{xếp}
+  \State nhận nếu tổng chi phí giảm và độ phủ, tính lại trên cả vùng, vẫn đạt ngưỡng
+\EndWhile
+\end{algorithmic}
+\end{algorithm}
+\noindent Chỗ hở sau khi phá chỉ có thể nằm trong vệt quét của các đường vừa bỏ, nên bước phủ chỉ xét vùng đó chứ không tính lại cả ruộng. Luật chọn $m$ trải đều trên thang log của $1..|L|$ nên không cần tham số tỉ lệ phá. Ma trận chi phí chỉ được tính lại ở các hàng và cột của đường mới. Vì bay
+ngược cả chặng tốn như bay xuôi, các cột suy ra được từ các hàng. Với $r$ đường mới, $|L|$ đường và $h$ góc của vùng bay, cập nhật ma trận tốn $O(rh^2+r|L|h)$, và mỗi lần chèn chính xác một đường tốn $O(|L|)$. Khi đo thực tế, phần lớn
+thời gian nằm ở các phép giao, hợp và hiệu đa giác của bước phủ và bước tỉa.
+
+\begin{menhde}\label{md:tia}
+Phép tỉa giữ nguyên $\bigcup_{l\in L}S(l)$, và xét mỗi đường một lần là đủ: sau đó không đường nào còn rút ngắn thêm được.
+\end{menhde}
+\begin{proof}
+Phần $S(l)\setminus E$ đã được các đường khác phủ, nên chỉ cần $S(l)$ mới chứa $E$. Gọi $t$ là tọa độ dọc trục và $s$ là độ lệch ngang của một điểm thuộc $E$. Đoạn $[a,b]$ phủ điểm đó khi $a\le t+h(s)$ và $b\ge t-h(s)$, nên
+rút $l$ còn $a=\min_E(t+h(s))$, $b=\max_E(t-h(s))$ thỏa điều này. Vì $h$ lõm, hai cực trị đạt ở đỉnh của $E$ nên chỉ cần xét các đỉnh, và chỉ bỏ $l$ khi $E=\emptyset$. Vậy hợp không đổi sau mỗi bước. Mỗi bước chỉ làm vệt của $l$ nhỏ đi, nên phần riêng $E$ của các đường khác chỉ
+có thể lớn lên; đường đã xét không rút ngắn thêm được.
+\end{proof}
+\noindent Hệ quả: mọi phương án được nhận đều phủ ít nhất 99,9\% vùng bay (ngưỡng của bước phủ), và chi phí không bao giờ tăng so với phương án ban đầu. Giống LNS, thuật toán
+không bảo đảm tối ưu. Mệnh đề~\ref{md:tia} giả định số học chính xác; khi lập trình thì không có điều đó. Phép hiệu đa giác nhanh của thư viện GEOS có lần trả về hình không hợp lệ
+(diện tích âm) mà không báo lỗi, làm một trong 147 lần chạy đầu tiên trên ruộng thật chỉ phủ 99,1\%. Vì vậy hình không hợp lệ được tính lại với tọa độ làm tròn tới $10^{-6}$\,m, và mỗi phương án
+rẻ hơn chỉ được nhận sau khi độ phủ của cả vùng được tính lại theo cách làm tròn đó. Đường ngắn nhất là 5\,cm để vẫn có hướng bay.
+
+\subsection{Thiết lập}\label{sec:thietlapdq}
+Chi phí là thời gian bay kể cả lúc quay, theo thiết lập \emph{chụp ảnh} và \emph{cứu nạn} ở Bảng~\ref{tab:thietlapud}. Mọi cách phải phủ ít nhất 99,9\% và không ra ngoài vùng. Các mốc:
+\begin{itemize}
+  \item \textbf{TSP theo ô} và \textbf{GTSP theo ô}: như Mục~\ref{sec:thuattoan}, không đổi các lượt quét.
+  \item Ba mốc chọn tập đường \emph{trước}, tỉa, rồi chỉ tối ưu thứ tự: \textbf{TSP theo ô, được tỉa}; \textbf{ít lượt nhất mỗi ô} (ý tưởng của \cite{bochkarev,hoffmann}); \textbf{một hướng cả ruộng}, không chia ô,
+        thử mọi hướng cạnh (ý tưởng của \cite{hameed}, và của \cite{mrcpp} khi có nhiều drone).
+\end{itemize}
+Ba mốc sau là bản cài đặt lại \emph{ý tưởng}, không phải mã của các tác giả. Chúng còn được thêm bước bay vét, bước tỉa và bộ giải thứ tự của nhóm, nên mạnh hơn cách làm gốc. Ba mốc này và cách đề xuất có cùng 20 giây CPU
+cho mỗi lần chạy; mỗi vùng chạy 3 seed và lấy trung vị. Cách đề xuất xuất phát từ GTSP theo ô và một hướng cả ruộng; thời gian dựng hai phương án này không tính vào 20 giây.
+
+Thuật toán chỉ được chỉnh trên các vùng 201--207. Bản đầu tiên đã được chấm trên vùng 301--320 và lộ ra rằng mốc \emph{một hướng cả ruộng} mạnh hơn hẳn TSP theo ô; vì vậy nhóm sửa điểm xuất phát, coi bộ 301--320 là đã dùng, và chấm
+bản cuối trên bộ \emph{vùng để dành} mới, seed 321--340 (bề rộng quét bằng $1/16$ căn bậc hai diện tích, một lần quay bằng hai bề rộng quét). \textbf{Năng lượng} tính theo mô hình của TV2: $E=\text{độ dài}+0{,}6\,d\cdot(\text{số lần quay})$.
+
+\subsection{Kết quả}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{2.8pt}
+\caption{Mức giảm thời gian bay (\%) của cách đề xuất so với từng mốc (trung vị 3 seed mỗi vùng). Cột cuối: mức giảm năng lượng trung bình (\%). Số âm: cách đề xuất kém hơn. \emph{Mốc tốt nhất}: ở mỗi vùng lấy mốc nhanh nhất. $p$: Wilcoxon ghép cặp theo vùng, hiệu chỉnh Holm chung cho cả
+bảng.}\label{tab:duongquet}
+\input{bang/duong_quet}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=0.95\linewidth]{figures/tv3_duong_quet.png}
+\caption{Mức giảm thời gian trên từng ruộng thật, một drone.}\label{fig:duongquet}
+\end{figure}
+\begin{figure}[H]\centering
+\includegraphics[width=0.8\linewidth]{figures/tv3_buoc_chup_anh.jpg}
+\caption{Từng bước của ba cách bay trên ảnh chụp từ trên cao của ruộng thật~\cite{maaamet}, ở 25, 50, 75 và 100\% thời gian của mỗi cách. Phần tối là chỗ chưa quét; nét đứt là khung ảnh 20\,m dưới drone. Đường bay dừng cách mép ruộng 10\,m vì khung ảnh đã trùm tới mép.}\label{fig:duongquetvidu}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Độ ổn định: trung vị (IQR) của 30 seed trên ba ruộng, chụp ảnh. $p$: Mann--Whitney trong từng ruộng, hiệu chỉnh Holm.}\label{tab:ondinh}
+\input{bang/on_dinh}
+\end{table}
+\begin{itemize}
+  \item \textbf{Một drone, 49 ruộng thật: tốt hơn mọi mốc ở cả 49 ruộng.} So với TSP theo ô, thời gian trung bình giảm từ 434 xuống 300 giây, quãng đường từ 2976 xuống 2195\,m, số lần quay từ 34,1 xuống 20,1. Mốc mạnh nhất là một hướng
+        cả ruộng; so với nó mức giảm còn 9,4\%, dao động từ 0,3\% đến 44,2\%.
+  \item \textbf{Lợi đến từ đâu.} Riêng việc tỉa các lượt quét của TSP đã giảm 434 xuống 381 giây. Phần còn lại đến từ việc bớt hẳn số lượt quét (16,0 còn 12,3 lượt) và cho phép mỗi chỗ có hướng riêng.
+  \item \textbf{Ba drone.} Chuyến về muộn nhất ngắn hơn mốc mạnh nhất 5,3\% (hơn ở 46/49 ruộng). Năng lượng thì không phải lúc nào cũng giảm: ở ruộng \texttt{ee\_field\_140}, mốc một hướng chỉ dùng hai drone, về sau 52,8 giây; cách đề xuất
+        dùng cả ba, về sau 46,1 giây nhưng tổng năng lượng gấp 2,1 lần. Mục tiêu ở đây là thời gian của drone về cuối, không phải tổng năng lượng.
+  \item \textbf{Vùng ngẫu nhiên để dành: gần như hòa với một hướng cả vùng.} Mức giảm thời gian có ý nghĩa thống kê ($p=0{,}031$) nhưng chỉ 0,7\%, hơn ở 14/20 vùng; năng lượng thì không khác có ý nghĩa ($p=0{,}17$ khi chưa hiệu chỉnh). Các vùng này lớn so với dải quét (khoảng 37 lượt, so với 12--13 lượt ở ruộng thật),
+        nên một hướng tốt đã gần hết chỗ để cải thiện. Mỗi vòng lặp cũng đắt hơn: trong 20 giây chỉ chạy được 230 vòng, so với 800 vòng ở ruộng thật.
+  \item \textbf{Độ phủ.} Thấp nhất trong mọi lần chạy là 99,90\%; không lần nào bay ra ngoài vùng.
+  \item \textbf{Bản mã.} Ruộng thật một drone chạy bằng bản mã cuối. Hai bộ còn lại chạy bằng bản ngay trước đó, chậm hơn 8--12\%; khi chạy cùng số vòng, hai bản cho kết quả giống hệt nhau. Vì vậy số của hai bộ này, nếu lệch, thì lệch về phía bất
+        lợi cho cách đề xuất.
+\end{itemize}
+
+\subsection{Cả bốn ứng dụng, thời gian và năng lượng}\label{sec:bonungdung}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Bốn ứng dụng trên 49 ruộng thật, trung bình trên các ruộng. Chụp ảnh và cứu nạn: trung vị 3 seed; phun thuốc và robot cắt cỏ: 1 seed. Hai cột \emph{Giảm}: cách đề xuất giảm bao nhiêu so với cách ở dòng đó. Năng lượng theo mô hình của TV2, quy ra km bay
+thẳng. \emph{Hơn/hòa/kém}: số ruộng, tính theo thời gian.}\label{tab:bonungdung}
+\vuakho{\input{bang/ung_dung_de_xuat}}
+\end{table}
+\begin{itemize}
+  \item \textbf{So với các mốc theo ô} (TSP, GTSP, ít lượt nhất mỗi ô), cách đề xuất nhanh hơn và tốn ít năng lượng hơn ở cả bốn ứng dụng, trên hầu hết các ruộng.
+  \item \textbf{So với một hướng cả ruộng}, mức lợi nhỏ hơn nhiều: 9,4\% khi chụp ảnh, 5,3\% khi cứu nạn bằng ba drone, 2,3\% khi phun thuốc. Dải quét càng hẹp so với ruộng thì càng ít chỗ để cải thiện.
+  \item \textbf{Robot cắt cỏ (2\,m): cách đề xuất thua một hướng cả ruộng}, trung bình 0,1\%, ở 33/49 ruộng. Mức thua nhỏ nhưng có ý nghĩa thống kê. Mỗi ruộng có trung bình 115 đường quét nên một hướng tốt đã gần hết chỗ cải thiện, và 20 giây chỉ đủ 64 vòng lặp (trung vị); trong khi đó mốc một hướng dùng cả 20 giây CPU
+        chỉ để xếp thứ tự, còn cách đề xuất phải chia cho việc đổi tập đường. Với ứng dụng này nên dùng luôn một hướng.
+  \item Sau hiệu chỉnh Holm trên 16 phép so sánh thời gian của bảng, mọi khác biệt đều có $p<0{,}01$. Mọi đường bay phủ ít nhất 99,90\% theo hình vệt của ứng dụng đó và không ra ngoài vùng.
+  \item Phun thuốc và robot chỉ có 1 seed mỗi ruộng, nên bảng này nói về trung bình trên 49 ruộng, không nói về độ ổn định trên từng ruộng.
+\end{itemize}
+\begin{figure}[H]\centering
+\includegraphics[width=0.66\linewidth]{figures/tv3_bay_cuu_nan_3_drone.jpg}\\[4pt]
+\includegraphics[width=0.66\linewidth]{figures/tv3_bay_phun_thuoc.jpg}\\[4pt]
+\includegraphics[width=0.66\linewidth]{figures/tv3_bay_robot_cat_co.jpg}
+\caption{Lúc bay xong, trên ảnh thật~\cite{maaamet} của ruộng có mức giảm trung vị. Từ trên xuống: cứu nạn bằng ba drone, phun thuốc, robot cắt cỏ. Từ trái sang: TSP, một hướng cả ruộng, đề xuất. Hình thứ ba cho thấy trường hợp cách đề xuất thua nhẹ.}\label{fig:baungdung}
+\end{figure}
+\noindent Video của cả bốn ứng dụng nằm trong \texttt{TV3/video/}: ba cách bay cùng lúc trên ảnh thật của ruộng có mức giảm \emph{trung vị}, thời gian trên video khớp với số đo.
+
+\subsection{So với bốn bài báo về nhiều drone, trên bản đồ của họ}\label{sec:mrcpp}
+Bài MRCPP~\cite{mrcpp} công bố bản đồ và đường bay của bốn phương pháp cho ba drone: MRCPP, EAMCMP~\cite{eamcmp}, DARP+MST~\cite{darp} và POPCORN+SALT~\cite{popcorn}. Nhóm không chạy lại mã của họ mà đo thẳng trên các đường bay đã công bố, rồi cho cách đề
+xuất bay cùng bản đồ, cùng điểm xuất phát, cùng bề rộng quét.
+\begin{itemize}
+  \item \textbf{Năng lượng} tính bằng Wh theo mô hình vật lý của EAMCMP và MRCPP (drone 3,2\,kg), do nhóm viết lại từ công thức. Kiểm tra: năng lượng tính lại khớp với số họ ghi trong cả 56 đường bay, sai dưới 0,1\%.
+  \item \textbf{Độ phủ phải công bằng.} Bài MRCPP không báo cáo độ phủ. Đo trên đường bay công bố, MRCPP chỉ phủ 78--92\%, vì họ chừa lề an toàn ở biên. Vì vậy có hai điều kiện: phủ \emph{ít nhất bằng} MRCPP, và phủ 99,9\% khi so với ba phương pháp còn lại.
+  \item Bỏ năm trường hợp mà chính bài MRCPP ghi là không có lời giải hợp lệ, nên số bản đồ khác nhau giữa các dòng.
+\end{itemize}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Ba drone trên bản đồ của bài MRCPP: năng lượng cả đội, của drone tốn nhất, và độ phủ. Đề xuất: trung vị 3 seed.}\label{tab:mrcpp}
+\vuakho{\input{bang/mrcpp}}
+\end{table}
+\begin{table}[H]\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Mức giảm của cách đề xuất so với từng phương pháp. Số âm: phương pháp của họ tốt hơn. $p$: Wilcoxon, hiệu chỉnh Holm trên cả bảng.}\label{tab:mrcpptom}
+\vuakho{\input{bang/mrcpp_tom}}
+\end{table}
+\begin{itemize}
+  \item \textbf{So với MRCPP ở cùng độ phủ}, cách đề xuất chia tải đều hơn: drone tốn nhất giảm trung bình 17,6\% (tốt hơn ở 6/7 bản đồ), tổng năng lượng giảm 3,5\% (4/7).
+  \item \textbf{So với DARP+MST thì ngang nhau} về năng lượng, còn độ dài thì họ ngắn hơn ở cả 7 bản đồ. So với EAMCMP và POPCORN+SALT, tổng năng lượng thấp hơn 9,4\% và 36,3\%.
+  \item \textbf{Phủ đủ 99,9\% thì tốn hơn MRCPP 9,4\%}: đó là giá của phần ruộng mà họ không phủ.
+  \item \textbf{Chưa kết luận được về mặt thống kê.} Chỉ có 3--7 bản đồ, nên sau hiệu chỉnh không chỉ tiêu nào có ý nghĩa ở mức 5\%. Thời gian tính cũng khác: MRCPP cần 0,4--4 giây, cách đề xuất dùng 20 giây CPU.
+\end{itemize}
+
+\subsection{So với PUGS (ICRA 2026) trên dữ liệu của họ}\label{sec:pugs}
+Đây là mốc duy nhất chạy từ \emph{mã của chính tác giả}~\cite{pugs}: nhóm chạy mã đó để sinh đường bay trên 13 vùng của họ, rồi chấm mọi đường bay bằng cùng một hàm đo. Bề rộng quét là 1 đơn vị (một ô lưới của họ). Vì họ phủ 100\%,
+ở đây cách đề xuất phải phủ ít nhất 99,99\%. Có hai luật chấm:
+\begin{itemize}
+  \item \textbf{Luật chung}: xuất phát và về cùng một điểm, không bay ra ngoài vùng. Đường của PUGS giữ nguyên các lượt quét và thứ tự, chỉ đoạn nối được đổi thành đường ngắn nhất trong vùng.
+  \item \textbf{Luật của họ}: đường mở, tính từ lượt quét đầu tới lượt quét cuối, và đường của PUGS được giữ nguyên bản. Đường nguyên bản có 4,7--50,3 đơn vị nằm ngoài vùng; đường của nhóm không có đoạn nào ra ngoài.
+\end{itemize}
+\begin{table}[H]\centering\footnotesize
+\caption{Độ dài / số lần quay trên 13 vùng của PUGS (trung vị 3 seed). \emph{Phí quay}: số đơn vị độ dài cộng thêm cho mỗi lần quay khi tối ưu. Hai cột cuối theo luật chung; \emph{từ PUGS} nghĩa là xuất phát từ các lượt quét của họ.}\label{tab:pugs}
+\input{bang/pugs}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Mức giảm chi phí (độ dài + phí quay $\times$ số lần quay) của cách đề xuất so với PUGS. Số âm: PUGS tốt hơn. $p$: Wilcoxon, hiệu chỉnh Holm trên cả 8 dòng.}\label{tab:pugstom}
+\input{bang/pugs_tom}
+\end{table}
+\begin{itemize}
+  \item \textbf{Khi chỉ tính độ dài và chấm theo luật của họ, PUGS tốt hơn} (đường của nhóm dài hơn trung bình 1,4\%). Đường của họ được phép cắt ra ngoài vùng, còn của nhóm thì không và cũng không được tối ưu cho đường mở.
+  \item \textbf{Khi cả hai phải ở trong vùng và quay về điểm xuất phát}, cách đề xuất ngắn hơn trung bình 6,0\%. Cần đọc số này thận trọng: PUGS không được thiết kế cho luật đó.
+  \item \textbf{Khi một lần quay có giá}, cách đề xuất tốt hơn theo cả hai luật, vì nó đổi được tập đường để bớt lượt quét.
+  \item \textbf{Xuất phát từ lượt quét của PUGS}, thuật toán rút được chi phí ở cả 13 vùng theo luật chung: 6,6\% với phí quay 0 và 9,9\% với phí quay 2.
+\end{itemize}
+
+%=========================================================
+\section{Kết luận và giới hạn}\label{sec:ketluan}
+\begin{itemize}
+  \item \textbf{Chọn hướng quét riêng cho từng ô là có ích.} So với TSP một hướng tốt nhất, mô hình GTSP rút ngắn đường bay 5,9\% trên 12 vùng ngẫu nhiên và 6,2\% thời gian chụp ảnh trên 49 ruộng thật. Với dải quét hẹp (phun thuốc, robot cắt cỏ) mức lợi chỉ còn 1,2\% và 0,4\%.
+  \item \textbf{Khi đã biết thứ tự ô thì chọn mẫu quét giải được chính xác bằng quy hoạch động}, nên mọi bộ giải chỉ cần tìm thứ tự ô. LNS đạt đúng tối ưu ở cả bốn vùng ngẫu nhiên và 44/45 ruộng thật kiểm tra được. Noon--Bean + LKH tốt ngang LNS cải tiến khi thời gian bằng nhau; Noon--Bean + OR-Tools thì kém xa.
+  \item \textbf{ACO, memetic và học tăng cường không vượt LNS} trong 0,5 giây. Riêng việc học không hơn chọn ngẫu nhiên.
+  \item \textbf{Phần lãng phí lớn nhất không nằm ở thứ tự ô mà ở chính tập đường phải bay.} Khi cho phép đổi tập đường quét, thời gian chụp ảnh trên ruộng thật giảm thêm 29,9\% so với GTSP theo ô; trên 12 vùng ngẫu nhiên, phần quét chồng giảm từ 33,2\% xuống 4,8\%. Độ phủ vẫn từ 99,90\%.
+  \item \textbf{Mốc mạnh nhất là bay cả ruộng theo một hướng, không chia ô.} So với mốc này, cách đề xuất nhanh hơn 9,4\% khi chụp ảnh, 5,3\% khi cứu nạn bằng ba drone, 2,3\% khi phun thuốc, và \emph{chậm hơn} 0,1\% với robot cắt cỏ. Cách đề xuất đáng dùng khi dải quét rộng so với ruộng;
+        khi dải quét rất hẹp thì nên dùng luôn một hướng.
+  \item \textbf{So với các bài báo gần đây}, kết quả tùy tiêu chí: với ba drone thì tổng năng lượng thấp hơn MRCPP 3,5\% ở cùng độ phủ, thấp hơn EAMCMP 9,4\% và ngang DARP+MST, nhưng chỉ có 3--7 bản đồ nên chưa có ý nghĩa thống kê; PUGS tốt hơn 1,4\% nếu chỉ tính độ dài theo luật của họ, kém hơn khi lần quay có giá.
+\end{itemize}
+
+\noindent\textbf{Giới hạn.}
+\begin{itemize}
+  \item Với $k>14$, khoảng cách tính theo lời giải tốt nhất tìm được, không phải tối ưu.
+  \item 12 vùng ngẫu nhiên do cùng một bộ sinh tạo ra. Các phép đo chạy trên máy ảo có việc khác chạy cùng.
+  \item Tốc độ, thời gian quay, bề rộng quét của các ứng dụng là giả định; chưa bay thử thiết bị thật. Mô hình chưa tính gió, độ cao, và quỹ đạo cong khi quay.
+  \item \textbf{Độ phủ phụ thuộc hình của vệt quét.} Con số 99,9\% khi chụp ảnh đúng với khung ảnh vuông xoay theo hướng bay. Cách đề xuất dừng trước mép ruộng nửa bề rộng quét nên dựa vào phần nhô đó nhiều hơn TSP: nếu chấm lại chính các đường bay chụp ảnh
+        bằng vệt tròn thì TSP còn phủ 99,99\%, cách đề xuất 99,48\% (trung vị 49 ruộng; thấp nhất 98,24\%); bằng một thanh ngang không có bề dày thì còn 99,74\% và 96,50\%. Máy ảnh có khung hẹp theo chiều bay phải bay dài thêm ở mỗi đầu lượt.
+  \item Ở Mục~\ref{sec:morong}, mỗi ô phải nằm trọn trong một chuyến, nên $B$ không được nhỏ hơn $B_0$. Các drone được giả định không va chạm nhau.
+  \item Trong Mục~\ref{sec:duongquet}, bảng chính chỉ có 3 seed mỗi ruộng vì mỗi lần chạy tốn 20 giây CPU cho từng phương pháp; độ ổn định được đo riêng với 30 seed (Bảng~\ref{tab:ondinh}), dự định trên 10 ruộng nhưng mới chạy xong 3.
+  \item Các mốc theo ý tưởng của bài báo là bản cài đặt lại của nhóm, trừ PUGS được chạy từ mã của tác giả.
+  \item ACO được chỉnh tham số bằng lưới 144 tổ hợp; memetic, ILS và Q-learning dùng giá trị đặt từ đầu, nên có thể còn tốt hơn nếu cũng được chỉnh.
+  \item Mô hình quy hoạch nguyên mới chỉ được phát biểu, chưa giải bằng máy.
 \end{itemize}
 
 %=========================================================
@@ -277,7 +1019,37 @@ Khoảng cách tối ưu & sai số tương đối so với lời giải tối �
 \bottomrule
 \end{tabularx}
 
-\begin{thebibliography}{9}
+\appendix
+\section{Chạy lại kết quả}
+Chạy mọi lệnh từ thư mục gốc của repo. Seed đặt trong mã; kết quả thô lưu ở \texttt{TV3/results/}.
+\begin{table}[H]\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{9cm}L@{}}
+\toprule
+Lệnh & Sinh ra \\ \midrule
+\texttt{python -m pytest TV3/tests} & 381 ca kiểm thử \\
+\texttt{python TV3/chi\_so\_bat\_buoc.py} & Bảng~\ref{tab:chiso} \\
+\texttt{python TV3/so\_sanh\_30\_seed.py} & Bảng~\ref{tab:nhieu}--\ref{tab:wilcoxon} \\
+\texttt{python TV3/phan\_tich.py do\_phuc\_tap} (hoặc \texttt{bo\_nho}, \texttt{profile}, \texttt{do\_nhay}) & Bảng~\ref{tab:loglog}--\ref{tab:hkmem}, \ref{tab:donhay} \\
+\texttt{python TV3/cham\_diem\_cuoi.py} & Bảng~\ref{tab:chamdiem}, \ref{tab:gtsplib} \\
+\texttt{python TV3/thi\_nghiem\_mo\_rong.py}, \texttt{huong\_chia\_o.py} & Bảng~\ref{tab:doibay}, \ref{tab:huongchiao} \\
+\texttt{python TV3/ung\_dung.py}, \texttt{ung\_dung\_de\_xuat.py} & Bảng~\ref{tab:ungdung}, \ref{tab:bonungdung} \\
+\texttt{python TV3/tai\_mrcpp.py}, \texttt{so\_sanh\_mrcpp.py} & bản đồ của bài MRCPP; Bảng~\ref{tab:mrcpp}, \ref{tab:mrcpptom} \\
+\texttt{python TV3/chinh\_aco.py}, \texttt{so\_voi\_lkh.py} & tham số ACO; Bảng~\ref{tab:lkh} \\
+\texttt{python TV3/chay\_duong\_quet.py}, \texttt{on\_dinh\_30\_seed.py}, \texttt{so\_sanh\_pugs.py} & các bảng ở Mục~\ref{sec:duongquet} \\
+\texttt{python TV3/tai\_anh\_ruong.py}, \texttt{video\_duong\_bay.py} & ảnh chụp từ trên cao; bốn video mô phỏng \\
+\texttt{python TV3/bang\_va\_hinh.py} & mọi bảng trong \texttt{bang/} và hình trong \texttt{figures/} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phân công và khai báo dùng AI}
+\begin{itemize}
+  \item \textbf{Phụ trách tài liệu này}: TV3 (T04, T16--T20, T26, T33, T35, T37). Phần chia ô, sinh mẫu quét và phép đo độ phủ dùng lại mã của TV1, TV2 và TV4.
+  \item \textbf{Công cụ AI}: Claude Code (Anthropic) đã được dùng để viết và sửa mã nguồn, viết unit test, chạy thí nghiệm trên Kaggle, tra cứu tài liệu và soạn thảo báo cáo này. Mọi số liệu
+        trong bảng đều được sinh từ kết quả chạy thật lưu trong \texttt{TV3/results/}.
+\end{itemize}
+
+\begin{thebibliography}{99}
 \bibitem{bahnemann} R.~\Bah{}, N.~Lawrance, J.~J.~Chung, M.~Pantic, R.~Siegwart, and J.~Nieto,
   ``Revisiting boustrophedon coverage path planning as a generalized traveling salesman problem,''
   in \emph{Field and Service Robotics (FSR 2019)}, Springer, 2021. arXiv:1907.09224.
@@ -292,8 +1064,56 @@ Khoảng cách tối ưu & sai số tương đối so với lời giải tối �
 \bibitem{shaw} P.~Shaw, ``Using constraint programming and local search methods to solve vehicle
   routing problems,'' in \emph{CP 1998}, LNCS 1520, Springer, pp.~417--431. (LNS)
 \bibitem{ortools} Google OR-Tools, \url{https://developers.google.com/optimization}.
-\bibitem{wiki} Wikipedia: \emph{Travelling salesman problem}, \emph{2-opt}, \emph{Held--Karp
-  algorithm}, \emph{Large neighborhood search}, \emph{Memetic algorithm}, \emph{Viterbi algorithm}.
+\bibitem{bochkarev} S.~Bochkarev and S.~L.~Smith, ``On minimizing turns in robot coverage path planning,'' in \emph{IEEE CASE},
+  2016. doi:10.1109/coase.2016.7743548.
+\bibitem{ramesh} M.~Ramesh, F.~Imeson, B.~Fidan, and S.~L.~Smith, ``Optimal partitioning of non-convex environments for minimum turn
+  coverage planning,'' \emph{IEEE Robotics and Automation Letters}, 2022. arXiv:2109.08185.
+\bibitem{rutgon} G.~Gutin and D.~Karapetyan, ``Generalized traveling salesman problem reduction algorithms,'' 
+  \emph{Algorithmic Operations Research}, vol.~4, no.~2, pp.~144--154, 2009. arXiv:0804.0735.
+\bibitem{duoinang} B.~Doerr, H.~P.~Le, R.~Makhmara, and T.~D.~Nguyen, ``Fast genetic algorithms,'' in \emph{GECCO}, 2017. doi:10.1145/3071178.3071301.
+\bibitem{gtsplib} D.~Karapetyan, ``GTSP Instances Library,'' \url{http://www.cs.nott.ac.uk/~dxk/gtsp.html}. Cách chia cụm theo~\cite{fischetti}.
+\bibitem{hameed} I.~A.~Hameed, D.~D.~Bochtis, and C.~G.~S{\fontencoding{T1}\selectfont\o}rensen, ``Driving angle and track sequence optimization for operational path planning using genetic
+  algorithms,'' \emph{Applied Engineering in Agriculture}, 2011. doi:10.13031/2013.40615.
+\bibitem{zhou} K.~Zhou, A.~L.~Jensen, C.~G.~S{\fontencoding{T1}\selectfont\o}rensen, P.~Busato, and D.~D.~Bochtis, ``Agricultural operations planning in fields with multiple obstacle areas,''
+  \emph{Computers and Electronics in Agriculture}, 2014. doi:10.1016/j.compag.2014.08.013.
+\bibitem{hoffmann} M.~H{\fontencoding{T1}\selectfont\"o}ffmann, S.~Patel, and C.~B{\fontencoding{T1}\selectfont\"u}skens, ``Optimal coverage path planning for agricultural vehicles with curvature constraints,''
+  \emph{Agriculture}, vol.~13, no.~11, 2112, 2023. doi:10.3390/agriculture13112112.
+\bibitem{f2c} G.~Mier, J.~Valente, and S.~de Bruin, ``Fields2Cover: An open-source coverage path planning library for unmanned agricultural vehicles,''
+  \emph{IEEE Robotics and Automation Letters}, 2023. doi:10.1109/LRA.2023.3248439.
+\bibitem{pugs} P.~A.~Alarc{\fontencoding{T1}\selectfont\'o}n Granadeno and J.~Cleland-Huang, ``Coverage path planning for holonomic UAVs via uniaxial-feasible, gap-severity guided decomposition,''
+  in \emph{IEEE ICRA}, 2026. arXiv:2505.08060.
+\bibitem{mrcpp} S.~Raxit \emph{et al.}, ``Energy-efficient multi-robot coverage path planning of non-convex regions of interests,''
+  \emph{IEEE Robotics and Automation Letters}, 2026. arXiv:2604.22189.
+\bibitem{eamcmp} D.~Datsko, F.~Nekovar, R.~Penicka, and M.~Saska, ``Energy-aware multi-UAV coverage mission planning with optimal speed of flight,''
+  \emph{IEEE Robotics and Automation Letters}, 2024. doi:10.1109/LRA.2024.3358581.
+\bibitem{darp} S.~Apostolidis, P.~Kapoutsis, A.~Kapoutsis, and E.~Kosmatopoulos, ``Cooperative multi-UAV coverage mission planning platform for remote sensing applications,''
+  \emph{Autonomous Robots}, 2022.
+\bibitem{popcorn} K.~Shah, A.~E.~Schmidt, G.~Ballard, and M.~Schwager, ``Large scale aerial multi-robot coverage path planning,''
+  \emph{Field Robotics}, 2022.
+\bibitem{xue} W.~Xue and M.~Jalaeian-Farimani, ``Coverage-aware routing of agricultural swaths with adjustable endpoints and continuous-curvature turns,''
+  arXiv:2612.01522, 2026.
+\bibitem{f2b} G.~Mier, A.~M.~Casado Faul\'{\i}, J.~Valente, and S.~de Bruin, ``Fields2Benchmark dataset,'' Zenodo, 2024.
+  \url{https://zenodo.org/records/14524735}. CC BY 4.0.
+\bibitem{choset} H.~Choset, ``Coverage of known spaces: The boustrophedon cellular decomposition,'' \emph{Autonomous Robots}, 2000. doi:10.1023/A:1008958800904.
+\bibitem{huang} W.~H.~Huang, ``Optimal line-sweep-based decompositions for coverage algorithms,'' in \emph{IEEE ICRA}, 2001. doi:10.1109/ROBOT.2001.932525.
+\bibitem{galceran} E.~Galceran and M.~Carreras, ``A survey on coverage path planning for robotics,'' \emph{Robotics and Autonomous Systems}, 2013. doi:10.1016/j.robot.2013.09.004.
+\bibitem{survey} Z.~Shen \emph{et al.}, ``Coverage path planning: Classical foundations, recent advances, and future directions,'' arXiv:2607.10649, 2026.
+\bibitem{glkh} K.~Helsgaun, ``Solving the equality generalized traveling salesman problem using the Lin--Kernighan--Helsgaun algorithm,'' \emph{Mathematical Programming Computation}, 2015. doi:10.1007/s12532-015-0080-8.
+\bibitem{lkh} K.~Helsgaun, ``An effective implementation of the Lin--Kernighan traveling salesman heuristic,'' \emph{European Journal of Operational Research}, vol.~126, no.~1, pp.~106--130, 2000. doi:10.1016/S0377-2217(99)00284-2. Bản dùng: LKH 2.0.12, \url{https://keldhelsgaun.github.io/LKH/}.
+\bibitem{mmas} T.~St{\fontencoding{T1}\selectfont\"u}tzle and H.~H.~Hoos, ``MAX--MIN Ant System,'' \emph{Future Generation Computer Systems}, vol.~16, no.~8, pp.~889--914, 2000. doi:10.1016/S0167-739X(00)00043-1.
+\bibitem{hypercube} C.~Blum and M.~Dorigo, ``The hyper-cube framework for ant colony optimization,'' \emph{IEEE Trans.\ Systems, Man, and Cybernetics, Part B}, vol.~34, no.~2, pp.~1161--1172, 2004. doi:10.1109/TSMCB.2003.821450.
+\bibitem{pintea} C.-M.~Pintea, P.~C.~Pop, and C.~Chira, ``The generalized traveling salesman problem solved with ant algorithms,'' \emph{Complex Adaptive Systems Modeling}, 2017. doi:10.1186/s40294-017-0048-9.
+\bibitem{glns} S.~L.~Smith and F.~Imeson, ``GLNS: An effective large neighborhood search heuristic for the generalized traveling salesman problem,'' \emph{Computers \& Operations Research}, 2017. doi:10.1016/j.cor.2017.05.010.
+\bibitem{beasley} J.~E.~Beasley, ``Route first--cluster second methods for vehicle routing,'' \emph{Omega}, 1983. doi:10.1016/0305-0483(83)90033-6.
+\bibitem{prins} C.~Prins, ``A simple and effective evolutionary algorithm for the vehicle routing problem,'' \emph{Computers \& Operations Research}, 2004. doi:10.1016/S0305-0548(03)00158-8.
+\bibitem{fischetti} M.~Fischetti, J.~J.~Salazar Gonz\'alez, and P.~Toth, ``A branch-and-cut algorithm for the symmetric generalized traveling salesman problem,'' \emph{Operations Research}, vol.~45, no.~3, pp.~378--394, 1997. doi:10.1287/opre.45.3.378.
+\bibitem{karp} R.~M.~Karp, ``Reducibility among combinatorial problems,'' in \emph{Complexity of Computer Computations}, 1972. doi:10.1007/978-1-4684-2001-2\_9.
+\bibitem{arkin} E.~M.~Arkin, S.~P.~Fekete, and J.~S.~B.~Mitchell, ``Approximation algorithms for lawn mowing and milling,'' \emph{Computational Geometry}, 2000. doi:10.1016/S0925-7721(00)00015-8.
+\bibitem{lnsbook} D.~Pisinger and S.~Ropke, ``Large neighborhood search,'' in \emph{Handbook of Metaheuristics}, Springer, 2010. doi:10.1007/978-1-4419-1665-5\_13.
+\bibitem{ils} H.~R.~Louren\c{c}o, O.~C.~Martin, and T.~St{\fontencoding{T1}\selectfont\"u}tzle, ``Iterated local search,'' in \emph{Handbook of Metaheuristics}, Springer, 2003. doi:10.1007/0-306-48056-5\_11.
+\bibitem{doublebridge} O.~Martin, S.~W.~Otto, and E.~W.~Felten, ``Large-step Markov chains for the traveling salesman problem,'' \emph{Complex Systems}, 1991.
+\bibitem{numba} S.~K.~Lam, A.~Pitrou, and S.~Seibert, ``Numba: a LLVM-based Python JIT compiler,'' in \emph{LLVM-HPC}, 2015. doi:10.1145/2833157.2833162.
+\bibitem{maaamet} Maa- ja Ruumiamet (Estonian Land and Spatial Development Board), lớp \emph{EESTIFOTO}, dịch vụ WMS \url{https://kaart.maaamet.ee/wms/fotokaart}.
 \end{thebibliography}
 
 \end{document}

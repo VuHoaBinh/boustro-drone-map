@@ -2,7 +2,7 @@
 
 Tài liệu này gom cả **cách làm** và **số liệu** của phần TV3 vào một chỗ: cách làm base, cách làm custom (đề xuất của nhóm), phần mở rộng, đối chiếu với đề (Chủ đề 5), cách chạy lại, và bảng số của từng ruộng ở phụ lục.
 
-> **Về số liệu.** Cập nhật ngày 25/12/2026. Mọi số lấy từ kết quả chạy thật trên Kaggle, lưu trong `results/`. Riêng bảng so sánh bộ giải ở mục 2.7 chưa có ACO và LKH: cả chín bộ giải đang được đo lại trong cùng một lượt.
+> **Về số liệu.** Cập nhật ngày 25/12/2026. Mọi số lấy từ kết quả chạy thật trên Kaggle, lưu trong `results/`.
 
 ---
 
@@ -156,21 +156,35 @@ Mọi thuật toán đều xuất phát từ cùng lời giải tham lam và ch�
 
 12 vùng ngẫu nhiên (7–26 ô), 30 seed, mỗi lần chạy 0,5 giây CPU. Số trong bảng là khoảng cách trung bình tới lời giải tham chiếu, càng nhỏ càng tốt. Tham chiếu là lời giải tối ưu của Held–Karp ở 4 vùng nhỏ, và lời giải tốt nhất từng thấy ở 8 vùng còn lại.
 
+| Bộ giải | Cách tham chiếu | Lần chạy kém nhất | Trúng lời giải tốt nhất | Giây CPU thật |
+|---|---|---|---|---|
+| Noon–Bean + LKH | **0,13%** | 2,23% | 62% | **1,46** (vượt mức 0,5) |
+| **LNS** | **0,33%** | 2,53% | 45% | 0,50 |
+| ILS | 0,51% | 4,31% | 39% | 0,50 |
+| LNS + Q-learning | 0,58% | 7,46% | 35% | 0,50 |
+| LNS + chọn ngẫu nhiên | 0,58% | 5,75% | 35% | 0,50 |
+| ACO | 0,80% | 12,19% | 47% | 0,50 |
+| Memetic | 3,70% | 14,90% | 18% | 0,50 |
+| TSP một hướng tốt nhất | 10,60% | | | |
+| Noon–Bean + OR-Tools, khởi đầu từ lời giải tham lam | 13,70% | 17,98% | 0% | 0,52 |
+| Noon–Bean + OR-Tools, tự khởi đầu | 14,02% | 17,98% | 0% | 0,54 |
+
+Ở mỗi seed, cả chín bộ giải chạy ngay sau nhau. Lý do: một giây CPU trên máy đang bận làm được ít việc hơn, nên hai bộ giải đo ở hai thời điểm khác nhau thì không so được với nhau.
+
+**Khi LNS được dùng đúng số giây CPU mà LKH đã dùng** (trung bình 1,36 giây, 30 seed):
+
 | Bộ giải | Cách tham chiếu |
 |---|---|
-| **LNS** | **0,28%** |
-| ILS | 0,44% |
-| LNS + Q-learning | 0,54% |
-| LNS + chọn ngẫu nhiên | 0,57% |
-| Memetic | 3,57% |
-| TSP một hướng tốt nhất | 10,53% |
-| Noon–Bean + OR-Tools, khởi đầu từ lời giải tham lam | 13,36% |
-| Noon–Bean + OR-Tools, tự khởi đầu | 13,96% |
+| **LNS cải tiến** (mục 3.A) | **0,07%** |
+| Noon–Bean + LKH | 0,10% |
+| LNS | 0,13% |
 
-- **Chọn hướng riêng cho từng ô có ích:** TSP một hướng kém khoảng 10,5%.
-- **LNS đạt đúng tối ưu** (trung vị 30 lần chạy) ở cả 4 vùng biết lời giải tối ưu. Nó hơn Noon–Bean và memetic có ý nghĩa thống kê, nhưng **chưa đủ bằng chứng** là hơn ILS (p = 0,25).
-- **Q-learning không giúp ích:** gần như bằng chọn ngẫu nhiên. Gần hết cải thiện xảy ra trong 2–4% đầu của thời gian chạy; sau đó không còn phần thưởng để học.
-- **Noon–Bean yếu** không phải vì phép biến đổi sai. Chỉ cần dời một đỉnh là vỡ vòng của cụm và bị phạt M, nên tìm kiếm cục bộ rất khó nhúc nhích. LKH vượt qua được chỗ này; số so sánh đang được đo.
+- **Chọn hướng riêng cho từng ô có ích:** TSP một hướng kém khoảng 10,6%.
+- **Trong các bộ giải dùng đúng 0,5 giây, LNS tốt nhất**, và đạt đúng tối ưu (trung vị 30 lần chạy) ở cả 4 vùng biết lời giải tối ưu. Nó hơn Noon–Bean + OR-Tools, memetic và LNS + Q-learning có ý nghĩa thống kê. So với chọn ngẫu nhiên (p = 0,078), ACO (p = 0,094) và ILS (p = 0,22) thì **chưa đủ bằng chứng**.
+- **LKH rất mạnh.** Khi thời gian bằng nhau, LNS cải tiến, LKH và LNS gần như ngang nhau, không cặp nào khác nhau có ý nghĩa thống kê (p ≥ 0,25). Cái lợi của LNS là dừng được bất cứ lúc nào, và dùng lại được cho giới hạn pin, nhiều drone và LaneSearch.
+- **ACO tốt ở bài nhỏ, kém dần khi bài lớn:** gần 0% tới 17 ô nhưng 4,68% ở 26 ô, dù là bộ được chỉnh tham số kỹ nhất.
+- **Q-learning không giúp ích:** đúng bằng chọn ngẫu nhiên. Gần hết cải thiện xảy ra trong 2–4% đầu của thời gian chạy; sau đó không còn phần thưởng để học.
+- **Noon–Bean + OR-Tools yếu là do tìm kiếm, không phải do phép biến đổi.** Chỉ cần dời một đỉnh là vỡ vòng của cụm và bị phạt M, nên tìm kiếm cục bộ rất khó nhúc nhích. Cùng phép biến đổi đó mà giải bằng LKH thì gần tối ưu.
 
 ---
 
@@ -449,7 +463,7 @@ Bài MRCPP (2026) công bố bản đồ và đường bay của bốn phương 
 
 ### 5.1. Bảng phân công của nhóm (`PhanCong_Nhom_CCPP.xlsx`)
 
-TV3 có 11 task. Tám task đã đủ sản phẩm. T26 và T37 (*khuyến khích*) đã có đủ mã, còn chờ số so sánh của ACO và LKH. T46 (video) chưa làm.
+TV3 có 11 task. Mười task đã đủ sản phẩm, kể cả T26 và T37 là hai task *khuyến khích*. T46 (video) chưa làm.
 
 | Task | Nội dung | Loại | Trạng thái |
 |---|---|---|---|
@@ -459,10 +473,10 @@ TV3 có 11 task. Tám task đã đủ sản phẩm. T26 và T37 (*khuyến khíc
 | T18 | Noon–Bean, giải bằng LKH **hoặc** OR-Tools, ánh xạ ngược | Bắt buộc | Đủ, dùng cả OR-Tools và LKH 2.0.12 |
 | T19 | Held–Karp **hoặc** ILP, đo optimality gap | Bắt buộc | Đủ, dùng Held–Karp. ILP chỉ viết công thức, chưa giải |
 | T20 | Unit test so với vét cạn, tới 8 ô | Bắt buộc | Đủ: `test_ordering_core.py` có ca 8 ô |
-| T26 | Memetic GA / LNS / ACO so với Noon–Bean + LKH | Khuyến khích | Đủ mã: memetic, LNS, ACO, ILS, Q-learning, Noon–Bean + OR-Tools, Noon–Bean + LKH. Đang đo lại cả chín trong cùng một lượt, 30 seed |
+| T26 | Memetic GA / LNS / ACO so với Noon–Bean + LKH | Khuyến khích | Đủ: memetic, LNS, ACO, ILS, Q-learning, Noon–Bean + OR-Tools, Noon–Bean + LKH; 12 vùng, 30 seed (mục 2.7) |
 | T33 | Báo cáo: mã giả, mô hình GTSP, biến đổi | Bắt buộc | Đủ |
 | T35 | Báo cáo: NP-hard, Noon–Bean, lower bound | Bắt buộc | Đủ |
-| T37 | Báo cáo: kết quả GA/LNS/ACO | Khuyến khích | Có GA và LNS; ACO đang đo |
+| T37 | Báo cáo: kết quả GA/LNS/ACO | Khuyến khích | Đủ: báo cáo, mục So sánh các bộ giải |
 | T46 | Quay video phần TV3 | Bắt buộc | Chưa làm |
 
 ### 5.2. Yêu cầu của đề
@@ -478,7 +492,7 @@ TV3 có 11 task. Tám task đã đủ sản phẩm. T26 và T37 (*khuyến khíc
 | **3.3:** báo cáo median **kèm IQR** | Có trong báo cáo |
 | **3.3:** kiểm định Wilcoxon, cùng thời gian chạy, ghi cấu hình máy | Đã có |
 | **Mở rộng:** memetic GA, LNS | Đã có |
-| **Mở rộng:** ACO | Đã viết, kiểm thử và chỉnh tham số; đang đo so sánh |
+| **Mở rộng:** ACO | Đã có, tham số chọn trên 10 vùng riêng |
 | **Mở rộng:** ràng buộc năng lượng, ruộng thật | Đã có |
 
 Sweep-line O(n log n) và rotating calipers thuộc phần TV1 và TV2.
@@ -489,7 +503,7 @@ Chạy từ thư mục `boustro-drone-map/`. Seed đặt sẵn trong mã. Kết 
 
 | Lệnh | Sinh ra |
 |---|---|
-| `python -m pytest TV3/tests` | 379 ca kiểm thử |
+| `python -m pytest TV3/tests` | 381 ca kiểm thử |
 | `python TV3/chi_so_bat_buoc.py` | Bảng năm chỉ số bắt buộc |
 | `python TV3/chinh_aco.py` | Tham số ACO |
 | `python TV3/so_sanh_30_seed.py` | So sánh chín bộ giải |

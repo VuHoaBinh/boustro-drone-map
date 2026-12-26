@@ -86,6 +86,13 @@ def test_or_tools_finds_the_optimum_of_a_tiny_problem():
     assert NoonBeanSolver(seconds=0.5).solve(problem).cost == pytest.approx(HeldKarpSolver().solve(problem).cost)
 
 
+@pytest.mark.parametrize("starter", [None, GreedySolver()])
+def test_or_tools_returns_its_first_tour_even_when_no_time_is_left(starter):
+    problem = random_problem(5, cells=12, per_cell=8)
+    found = NoonBeanSolver(0.0, starter=starter).solve(problem)
+    assert problem.is_feasible(found.tour)
+
+
 def test_warm_start_is_never_worse_than_its_starter():
     pytest.importorskip("ortools")
     problem = random_problem(9, cells=8)
